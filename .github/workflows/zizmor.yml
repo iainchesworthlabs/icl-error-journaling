@@ -13,4 +13,4 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/zizmor.yml@54f3b7ecd95fa07034f6f50a057c537ee98cd30d # v0.1.28
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/zizmor.yml@7343cae74fb2028b995b39cdec14a58b0f37f2e8 # v0.1.30

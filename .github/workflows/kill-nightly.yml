@@ -42,7 +42,7 @@ jobs:
       checks: read
     steps:
       - name: Say how the night went
-        uses: iainchesworthlabs/icl-common-infra/actions/nightly-report@54f3b7ecd95fa07034f6f50a057c537ee98cd30d # v0.1.28
+        uses: iainchesworthlabs/icl-common-infra/actions/nightly-report@7343cae74fb2028b995b39cdec14a58b0f37f2e8 # v0.1.30
         with:
           needs-json: ${{ toJSON(needs) }}
           gating-jobs: kill
