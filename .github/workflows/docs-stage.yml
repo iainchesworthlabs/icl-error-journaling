@@ -35,7 +35,7 @@ jobs:
     name: Build site
     permissions:
       contents: read
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs.yml@54f3b7ecd95fa07034f6f50a057c537ee98cd30d # v0.1.28
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs.yml@5e00da13f011eab1a5fd652d2c25639b0fa95d97 # v0.1.35
     with:
       site-artifact: docs-site
 
@@ -93,7 +93,7 @@ jobs:
 
       - name: Assume the preview role
         if: steps.where.outputs.deployed == 'true'
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           role-to-assume: ${{ secrets.DOCS_PREVIEW_ROLE_ARN }}
           aws-region: ap-southeast-2
@@ -159,7 +159,7 @@ jobs:
     steps:
       - name: Create a token for the release bot
         id: app
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
