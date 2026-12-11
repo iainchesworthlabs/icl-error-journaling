@@ -35,7 +35,7 @@ jobs:
     name: Build site
     permissions:
       contents: read
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs.yml@54f3b7ecd95fa07034f6f50a057c537ee98cd30d # v0.1.28
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
     with:
       site-artifact: docs-site
 
