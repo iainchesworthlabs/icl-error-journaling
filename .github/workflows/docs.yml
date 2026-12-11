@@ -37,7 +37,7 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     permissions:
       contents: read
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs.yml@54f3b7ecd95fa07034f6f50a057c537ee98cd30d # v0.1.28
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
     with:
       site-artifact: docs-site
 
@@ -46,7 +46,7 @@ jobs:
     if: github.event_name == 'push'
     permissions:
       contents: read
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs.yml@54f3b7ecd95fa07034f6f50a057c537ee98cd30d # v0.1.28
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
     with:
       site-artifact: docs-site
 
@@ -63,7 +63,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@54f3b7ecd95fa07034f6f50a057c537ee98cd30d # v0.1.28
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
     with:
       prefix: field-test
       production-ref: refs/heads/site
@@ -103,7 +103,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@54f3b7ecd95fa07034f6f50a057c537ee98cd30d # v0.1.28
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
     with:
       prefix: field-test
       preview: true
@@ -124,7 +124,7 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@54f3b7ecd95fa07034f6f50a057c537ee98cd30d # v0.1.28
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
     with:
       mode: remove-preview
       prefix: field-test

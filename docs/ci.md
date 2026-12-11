@@ -28,6 +28,10 @@ commit SHA. Dependabot proposes the SHA bump; the pull request also needs
 The Plan job reads `.github/ci/plan.json`. A change to documentation only builds nothing. A path
 the plan does not recognise builds everything.
 
+The CodeQL build runs with CMake's C++ module scan off, which the shared `codeql.yml` sets, because CodeQL skips
+every file compiled with the flags the scan adds and the run still passes. The log of the `Analyze (cpp)` job says
+how much was read: `CodeQL scanned N out of M C++ files`.
+
 ### A site update runs no build, and publishing it runs no CI
 
 The `docs` list of `plan.json` holds everything that only the site reads: the pages (`docs/*.md`, which also matches the
