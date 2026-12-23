@@ -245,6 +245,10 @@ opened (a newer schema, a file that is not ours) is repository calls that all an
 follower that keeps the controller on the open document, `BoardModel`, `InteractionBoardModel`, `PeopleModel`, `PeopleAdminModel`, `ErrorPickerModel`, `TimelineModel` (which follows the
 open log), `ShareService`, `DayWatcher`, `HistoryModel`, `ErrorCountsModel` and `CsvExportModel`.
 
+**Boards for each location.** `board_layout(configuration, location)` is the one place that decides which types are on the board: a
+location in use with a `Location::m_Board` has its own, and every other one has the common board of `ErrorType::m_BoardPosition`.
+The Log screen and Other ask for the location of the open log (`location_of`), and Settings for `SettingsModel::boardLocation`.
+
 **Counts and CSV.** `ErrorCountsModel` and `CsvExportModel` read a range of dates through `LogRangeReader`, which loads one log
 for each storage job, so a tap that is logged during a long read waits for one log at most. The CSV goes to the export folder as a
 file of its own and to the share sheet; it does not mark a log as shared.

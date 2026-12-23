@@ -974,3 +974,53 @@ TEST_CASE("config.export_phrase: an error type may have a phrase, read, written 
     CHECK(problem_of("\"" + std::string(501, 'x') + "\"") == Problem::TOO_LONG);
     CHECK(problem_of("7") == Problem::OTHER);
 }
+
+TEST_CASE("config.location_board: a location may have a board, read, written and refused", "[config][location_board]")
+{
+    const std::string wrong_response = "00000000-0000-4000-8000-0000000000a1";
+    const std::string incorrect_action = "00000000-0000-4000-8000-0000000000a3";
+    const std::string order = "\"sort_order\": 1,\n      \"retired\": false\n    },\n    {\n      \"id\": "
+                              "\"00000000-0000-4000-8000-0000000000b2\"";
+    const auto with_board = [&](const std::string& board)
+    {
+        std::string changed = order;
+        changed.insert(changed.find("false") + 5, ",\n      \"board\": " + board);
+        return edited(sample(), order, changed);
+    };
+
+    CHECK_FALSE(imported(sample()).m_Locations[0].m_Board.has_value());
+
+    // A short list leaves the last tiles empty.
+    const auto config = imported(with_board("[null, \"" + incorrect_action + "\", \"" + wrong_response + "\"]"));
+    REQUIRE(config.m_Locations[0].m_Board.has_value());
+    const auto& board = *config.m_Locations[0].m_Board;
+    CHECK_FALSE(board[0].has_value());
+    CHECK(board[1] == config.m_ErrorTypes[2].m_Id);
+    CHECK(board[2] == config.m_ErrorTypes[0].m_Id);
+    CHECK_FALSE(board[10].has_value());
+    CHECK_FALSE(config.m_Locations[1].m_Board.has_value());
+
+    // What the app writes, it reads as the same.
+    const auto written = ej::export_configuration(config);
+    CHECK(imported(written).m_Locations == config.m_Locations);
+    CHECK(ej::export_configuration(imported(written)) == written);
+
+    // A board with no types is a board of its own.
+    CHECK(imported(with_board("[]")).m_Locations[0].m_Board == ej::LocationBoard{});
+
+    const auto refused = [&](const std::string& text, const std::string& path)
+    {
+        const auto errors = errors_of(with_board(text));
+        REQUIRE(errors.size() == 1);
+        CHECK(errors[0].m_Path == path);
+        return errors[0].m_Code;
+    };
+    CHECK(refused("7", "/locations/0/board") == Code::WRONG_TYPE);
+    CHECK(refused("[null,null,null,null,null,null,null,null,null,null,null,null]", "/locations/0/board") ==
+          Code::OUT_OF_RANGE);
+    CHECK(refused("[7]", "/locations/0/board/0") == Code::WRONG_TYPE);
+    CHECK(refused("[\"nonsense\"]", "/locations/0/board/0") == Code::BAD_ID);
+    CHECK(refused("[null, \"00000000-0000-4000-8000-0000000000ff\"]", "/locations/0/board/1") == Code::BAD_ID);
+    CHECK(refused("[\"" + wrong_response + "\", \"" + wrong_response + "\"]", "/locations/0/board/1") ==
+          Code::DUPLICATE);
+}

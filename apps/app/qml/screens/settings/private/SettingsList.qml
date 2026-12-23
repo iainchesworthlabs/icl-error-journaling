@@ -33,6 +33,8 @@ SettingsPage {
     signal unitPrefixRequested
     signal errorPrefixRequested
     signal timeFormatRequested
+    // The Board for row was tapped: the sheet that selects the location whose board is shown.
+    signal boardLocationRequested
     // The Names in shared logs row was tapped.
     signal namesRequested
     signal importExportRequested
@@ -81,7 +83,6 @@ SettingsPage {
         }
     }
 
-    // The row of the time format says what the format is.
     // The words of the level of a name in text that leaves the device.
     function nameLevelText(level: string): string {
         if (level === "full")
@@ -91,6 +92,7 @@ SettingsPage {
         return qsTr("Initials");
     }
 
+    // The row of the time format says what the format is.
     function timeFormatText(style: string, seconds: bool): string {
         if (style === "12h")
             return seconds ? qsTr("12-hour with seconds") : qsTr("12-hour");
@@ -110,6 +112,21 @@ SettingsPage {
 
         function onWriteFailed(operation: string, text: string): void {
             root.show(text);
+        }
+    }
+
+    // Another board: no tile of it is selected yet.
+    Connections {
+        target: root.settings
+
+        property string shownLocation: root.settings.boardLocation
+
+        function onBoardLocationChanged(): void {
+            if (shownLocation === root.settings.boardLocation)
+                return;
+            shownLocation = root.settings.boardLocation;
+            root.followTypeId = "";
+            board.selectedPosition = 0;
         }
     }
 
@@ -170,6 +187,29 @@ SettingsPage {
             height: Theme.space.tileGap
         }
 
+        // Which board this is: the one of all locations, or the one of a location (docs/plan/v1.1.md, item 8). With no
+        // locations there is only one board, and no row.
+        GroupedList {
+            objectName: "settingsBoardForGroup"
+            width: parent.width
+            visible: root.settings.hasLocations
+
+            ListRow {
+                objectName: "settingsBoardFor"
+                text: qsTr("Board for")
+                value: root.settings.boardLocationName.length > 0 ? root.settings.boardLocationName : qsTr("All locations")
+                minimumHeight: Theme.size.rowHeightCompact
+                showChevron: true
+                onActivated: root.boardLocationRequested()
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: Theme.space.sectionGap
+            visible: root.settings.hasLocations
+        }
+
         // On the phone the board sits straight on the page. In a larger window it is in a card, as the iPad mock-ups draw it
         // (BoardSettings.ipad-*): the surface colour, 16 pt corners and 12 pt of padding.
         Rectangle {
@@ -221,6 +261,27 @@ SettingsPage {
         Item {
             width: parent.width
             height: board.selectedPosition > 0 ? Theme.space.tileGap : Theme.space.sectionGap * 3 / 2
+        }
+
+        GroupedList {
+            objectName: "settingsOwnBoardGroup"
+            width: parent.width
+            visible: root.settings.boardLocationHasOwn
+            footer: qsTr("This removes the %1 layout. The error types stay.").arg(root.settings.boardLocationName)
+
+            ListRow {
+                objectName: "settingsUseCommonBoard"
+                text: qsTr("Use the board for all locations here")
+                labelColour: Theme.colour.primaryText
+                minimumHeight: Theme.size.rowHeightCompact
+                onActivated: root.show(root.settings.removeLocationBoard())
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: Theme.space.sectionGap
+            visible: root.settings.boardLocationHasOwn
         }
 
         // The optional second board (Stage 14, I-5; SecondBoardSettings): one switch. Off, the app is as it was; turning it off

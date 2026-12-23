@@ -80,6 +80,16 @@ class SettingsModel : public QObject, public ConfigurationSource, public Configu
     Q_PROPERTY(QAbstractItemModel* locations READ locations CONSTANT)              // PRF-03
     Q_PROPERTY(QAbstractItemModel* templates READ templates CONSTANT)              // PRF-06
     Q_PROPERTY(QAbstractItemModel* boardLayout READ board_layout CONSTANT)         // PRF-05
+    // The board that Settings shows and changes (docs/plan/v1.1.md, item 8): the id of a location, or "" for the board
+    // of all locations. `boardLayout` and the positions in `errorTypes` follow it. An id that is not a location in use
+    // gives "". It is not saved.
+    Q_PROPERTY(QString boardLocation READ board_location WRITE set_board_location NOTIFY boardLocationChanged)
+    Q_PROPERTY(QString boardLocationName READ board_location_name NOTIFY boardLocationChanged) // "" for all locations
+    // Whether there is a location in use: without one there is nothing to select a board for.
+    Q_PROPERTY(bool hasLocations READ has_locations NOTIFY configurationChanged)
+    // Whether that location has a board of its own. Without one it shows the common board, and the first change to a
+    // tile gives it a copy of its own.
+    Q_PROPERTY(bool boardLocationHasOwn READ board_location_has_own NOTIFY boardLocationChanged)
     /// The miniature board of the second board: the same shape as `boardLayout`, over the interaction types in force.
     Q_PROPERTY(QAbstractItemModel* interactionLayout READ interaction_layout CONSTANT)
     // The interaction types of the second board that are not retired (Stage 14, 4.5).
@@ -88,7 +98,7 @@ class SettingsModel : public QObject, public ConfigurationSource, public Configu
     Q_PROPERTY(QString unitPrefixHint READ unit_prefix_hint CONSTANT)
     // The first board position (1 to 11) with no type on it, or 0 when the board is full: where `addErrorType` puts a
     // new type.
-    Q_PROPERTY(int firstEmptyPosition READ first_empty_position NOTIFY configurationChanged)
+    Q_PROPERTY(int firstEmptyPosition READ first_empty_position NOTIFY boardLocationChanged)
     // The colour slot (1 to 11) the next new error type gets: its colour follows from its place in the master list.
     Q_PROPERTY(int nextColourSlot READ next_colour_slot NOTIFY configurationChanged)
 
@@ -127,6 +137,11 @@ public:
     [[nodiscard]] QAbstractItemModel* locations() const;
     [[nodiscard]] QAbstractItemModel* templates() const;
     [[nodiscard]] QAbstractItemModel* board_layout() const;
+    [[nodiscard]] QString board_location() const;
+    void set_board_location(const QString& id);
+    [[nodiscard]] QString board_location_name() const;
+    [[nodiscard]] bool board_location_has_own() const;
+    [[nodiscard]] bool has_locations() const;
     [[nodiscard]] QAbstractItemModel* interaction_layout() const;
     [[nodiscard]] QAbstractItemModel* interaction_types() const;
     [[nodiscard]] QString unit_prefix_hint() const;
@@ -228,6 +243,10 @@ public:
     /// Puts the type on the tile. A type that is on the board elsewhere swaps places with the tile's type; one that is
     /// not takes the tile and sends the tile's type off the board.
     Q_INVOKABLE QString assignBoardTile(int position, const QString& errorTypeId);
+    /// Whether the location has a board of its own.
+    Q_INVOKABLE bool locationHasBoard(const QString& id) const;
+    /// Takes the board of `boardLocation` away, so that the location uses the common one again. The types stay.
+    Q_INVOKABLE QString removeLocationBoard();
 
     Q_INVOKABLE QString addTemplate(const QString& name, const QString& prompt, const QString& pattern);
     Q_INVOKABLE QString renameTemplate(const QString& id, const QString& name);
@@ -276,6 +295,7 @@ public:
 signals:
     /// Anything the properties show changed, or `load()` finished.
     void configurationChanged();
+    void boardLocationChanged();
     void savingChanged();
     /// The time format differs from what it was: tells a binding on `formatTime` to run again. Not emitted for a change
     /// of anything else.
@@ -361,6 +381,9 @@ private:
     std::optional<std::pair<QString, int>> m_PendingAdded;
 
     ObserverList<ConfigurationObserver> m_Observers;
+
+    /// The location whose board Settings shows, or none for the common one.
+    std::optional<LocationId> m_BoardLocation;
 
     ErrorTypeListModel* m_ErrorTypes;
     LocationListModel* m_Locations;

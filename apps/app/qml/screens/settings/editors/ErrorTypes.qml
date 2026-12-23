@@ -138,7 +138,7 @@ SheetHost {
                     wrapMode: Text.WordWrap
                     color: Theme.colour.textSecondary
                     font: Theme.font.bodySmall.font
-                    text: qsTr("Types with a position are on the board. The other types are in Other.")
+                    text: root.settings.boardLocationHasOwn ? qsTr("Types with a position are on the board of %1. The other types are in Other.").arg(root.settings.boardLocationName) : qsTr("Types with a position are on the board. The other types are in Other.")
                 }
 
                 Item {

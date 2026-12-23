@@ -499,6 +499,7 @@ Item {
                     exportPreferences: root.exportPreferences
                     about: root.about
                     timingText: root.bridge.timingSummary
+                    currentLocationId: root.session.locationId
                     // The type picker and the name sheet cover the tab bar, as every sheet does.
                     sheetLayer: root.sheetLayer
                     whatsNew: root.whatsNew

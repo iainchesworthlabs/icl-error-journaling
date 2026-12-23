@@ -66,7 +66,7 @@ QHash<int, QByteArray> BoardLayoutModel::roleNames() const
             {IS_OTHER, "isOther"}, {IS_EMPTY, "isEmpty"}, {ACCESSIBLE_NAME, "accessibleName"}};
 }
 
-void BoardLayoutModel::refresh(const Configuration& configuration)
+void BoardLayoutModel::refresh(const Configuration& configuration, const std::optional<LocationId>& at)
 {
     std::array<Tile, ROWS> next;
     next.back().m_IsOther = true;
@@ -89,7 +89,7 @@ void BoardLayoutModel::refresh(const Configuration& configuration)
     }
     else
     {
-        const BoardLayout layout = board_layout(configuration);
+        const BoardLayout layout = board_layout(configuration, at);
         for (std::size_t position = 0; position < layout.size(); ++position)
         {
             if (!layout[position])

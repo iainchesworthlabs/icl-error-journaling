@@ -18,6 +18,7 @@ struct LocationRow
 {
     LocationId m_Id;
     QString m_Name;
+    bool m_HasBoard = false; // a board of its own, and not the common one
 
     friend bool operator==(const LocationRow&, const LocationRow&) = default;
 };
@@ -34,9 +35,10 @@ public:
     enum Role
     {
         LOCATION_ID = Qt::UserRole + 1,
-        NAME
+        NAME,
+        HAS_BOARD
     };
-    // roleNames(): locationId, name
+    // roleNames(): locationId, name, hasBoard
 
     explicit LocationListModel(QObject* parent = nullptr) : RowListModel(parent) {}
 

@@ -1480,3 +1480,83 @@ TEST_CASE("settings.environments_row: the list has a Number suffixes row with th
     CHECK(environments.count() == 1);
     CHECK(fixture.depth() == 1);
 }
+
+TEST_CASE("settings.board_for: a location is selected, gets a board with the first change, and gives it back",
+          "[ui][settings_screen][board_for]")
+{
+    Fixture fixture;
+    const QString north = QStringLiteral("00000000-0000-4000-8000-0000000000b1");
+    const QString first = fixture.tile_label(0);
+    const QString second = fixture.tile_label(1);
+    fixture.m_Screen->setProperty("currentLocationId", north);
+
+    QQuickItem* row = fixture.require(QStringLiteral("settingsBoardFor"));
+    CHECK(row->property("value").toString() == "All locations");
+    CHECK(fixture.shown(QStringLiteral("settingsUseCommonBoard")) == nullptr);
+
+    fixture.open_page(QStringLiteral("settingsBoardFor"));
+    QQuickItem* place = fixture.require(QStringLiteral("boardFor_") + north);
+    CHECK(fixture.require(QStringLiteral("boardForAll"))->property("checked").toBool());
+    CHECK(place->property("detail").toString() == "Uses the board for all locations. You are here today");
+    fixture.m_Ui.tap(place);
+    fixture.m_Ui.layout();
+    CHECK(place->property("checked").toBool());
+    for (const Violations& faults : {check_names(fixture.m_Ui), check_label_in_name(fixture.m_Ui),
+                                     check_targets(fixture.m_Ui), check_text_scale(fixture.m_Ui)})
+    {
+        INFO(describe(faults).toStdString());
+        CHECK(faults.empty());
+    }
+    fixture.m_Ui.tap(
+        fixture.m_Ui.find_item(QStringLiteral("navTrailing"), fixture.require(QStringLiteral("boardForBar"))));
+    fixture.m_Ui.advance(500ms);
+    CHECK(row->property("value").toString() == "North Site");
+    CHECK(fixture.saves() == 0);
+
+    fixture.tap(QStringLiteral("miniTile0"));
+    fixture.tap(QStringLiteral("miniMoveLater"));
+    fixture.m_Ui.settle();
+    CHECK(fixture.tile_label(0) == second);
+    CHECK(fixture.settings().board_location_has_own());
+
+    // The button under the board takes the location's board away again.
+    fixture.tap(QStringLiteral("settingsUseCommonBoard"));
+    fixture.m_Ui.settle();
+    CHECK_FALSE(fixture.settings().board_location_has_own());
+    CHECK(fixture.tile_label(0) == first);
+    CHECK(fixture.shown(QStringLiteral("settingsUseCommonBoard")) == nullptr);
+}
+
+TEST_CASE("settings.board_for: Settings starts on the board that the Log screen shows",
+          "[ui][settings_screen][board_for]")
+{
+    Fixture fixture;
+    const QString north = QStringLiteral("00000000-0000-4000-8000-0000000000b1");
+    const QString south = QStringLiteral("00000000-0000-4000-8000-0000000000b2");
+    fixture.settings().set_board_location(north);
+    fixture.tap(QStringLiteral("miniTile0"));
+    fixture.tap(QStringLiteral("miniMoveLater"));
+    fixture.m_Ui.settle();
+    REQUIRE(fixture.settings().locationHasBoard(north));
+
+    fixture.m_Screen->setProperty("currentLocationId", south);
+    CHECK(fixture.settings().board_location().isEmpty());
+    fixture.m_Screen->setProperty("currentLocationId", north);
+    CHECK(fixture.settings().board_location() == north);
+
+    // The way in from an empty tile of the Log screen goes back to that board.
+    fixture.settings().set_board_location(south);
+    QMetaObject::invokeMethod(fixture.m_Screen, "addTypeAt", Q_ARG(int, 1));
+    CHECK(fixture.settings().board_location() == north);
+}
+
+TEST_CASE("settings.board_for: with no locations there is one board and no row", "[ui][settings_screen][board_for]")
+{
+    Fixture fixture;
+    for (const char* id : {"00000000-0000-4000-8000-0000000000b1", "00000000-0000-4000-8000-0000000000b2"})
+    {
+        CHECK(fixture.settings().removeLocation(QString::fromLatin1(id)).isEmpty());
+        fixture.m_Ui.settle();
+    }
+    CHECK(fixture.shown(QStringLiteral("settingsBoardFor")) == nullptr);
+}

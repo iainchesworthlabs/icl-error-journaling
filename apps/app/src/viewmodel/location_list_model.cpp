@@ -22,6 +22,8 @@ QVariant LocationListModel::data(const QModelIndex& index, int role) const
     case NAME:
     case Qt::DisplayRole:
         return row->m_Name;
+    case HAS_BOARD:
+        return row->m_HasBoard;
     default:
         return {};
     }
@@ -29,7 +31,7 @@ QVariant LocationListModel::data(const QModelIndex& index, int role) const
 
 QHash<int, QByteArray> LocationListModel::roleNames() const
 {
-    return {{LOCATION_ID, "locationId"}, {NAME, "name"}};
+    return {{LOCATION_ID, "locationId"}, {NAME, "name"}, {HAS_BOARD, "hasBoard"}};
 }
 
 void LocationListModel::refresh(const Configuration& configuration)
@@ -49,7 +51,7 @@ void LocationListModel::refresh(const Configuration& configuration)
     rows.reserve(live.size());
     for (const Location* location : live)
     {
-        rows.push_back({location->m_Id, QString::fromStdString(location->m_Name)});
+        rows.push_back({location->m_Id, QString::fromStdString(location->m_Name), location->m_Board.has_value()});
     }
     replace_rows(std::move(rows));
 }

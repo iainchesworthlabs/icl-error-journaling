@@ -101,11 +101,11 @@ void ErrorPickerModel::set_add_type_error(QString message)
 std::vector<ErrorPickerModel::Row> ErrorPickerModel::build() const
 {
     const Configuration& configuration = m_Configuration.configuration();
-    const BoardLayout layout = board_layout(configuration);
+    const LogDocument* document = m_Log.document();
+    const BoardLayout layout = board_layout(configuration, location_of(document));
     const QString needle = m_Filter.trimmed().toCaseFolded();
 
     std::unordered_map<ErrorTypeId, int> counts;
-    const LogDocument* document = m_Log.document();
     if (document != nullptr && document->ready())
     {
         counts = live_error_counts(document->log());
@@ -191,10 +191,10 @@ void ErrorPickerModel::on_open_log_event(const LogChange& change)
     case Kind::ENTRY_EDITED:
     case Kind::ENTRY_DELETED:
     case Kind::ENTRY_RESTORED:
+    case Kind::HEADER_CORRECTED: // another location can have another board
+    case Kind::HEADER_CHANGED:
         refresh();
         break;
-    case Kind::HEADER_CORRECTED:
-    case Kind::HEADER_CHANGED:
     case Kind::SHARED:
         break;
     }
