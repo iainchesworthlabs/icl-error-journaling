@@ -141,9 +141,9 @@ jobs:
           version: ${{ steps.qt.outputs.version }}
           host: mac
           target: ios
-          arch: ios
+          arch: ios_device
           dir: ${{ runner.temp }}
-          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
           cache: false
 
       - name: Name the Qt kits
@@ -151,7 +151,7 @@ jobs:
         env:
           QT_VERSION: ${{ steps.qt.outputs.version }}
         run: |
-          echo "QT_ROOT_DIR=$RUNNER_TEMP/Qt/$QT_VERSION/ios" >> "$GITHUB_ENV"
+          echo "QT_ROOT_DIR=$RUNNER_TEMP/Qt/$QT_VERSION/ios_device" >> "$GITHUB_ENV"
           echo "QT_HOST_PATH=$RUNNER_TEMP/Qt/$QT_VERSION/macos" >> "$GITHUB_ENV"
 
       # Signed for the application alone (apps/app/packaging/ios.cmake says why). CMake makes no Xcode scheme unless asked,
@@ -271,6 +271,10 @@ jobs:
       id-token: write
       attestations: write
     uses: iainchesworthlabs/icl-common-infra/.github/workflows/release-publish.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+    with:
+      # A final release stays a draft until the version is on the App Store; the owner then publishes it (docs/releasing.md). A
+      # tag with a suffix is for testers and is published as a pre-release at once.
+      draft: ${{ !contains(github.ref_name, '-') }}
     secrets:
       REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}
       REPO_GPG_PASSPHRASE: ${{ secrets.REPO_GPG_PASSPHRASE }}

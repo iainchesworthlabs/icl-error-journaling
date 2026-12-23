@@ -47,6 +47,16 @@
         "__OWNER_USER__"
       ],
       "prevent_self_review": false
+    },
+    "site": {
+      "reviewers": [],
+      "prevent_self_review": false,
+      "refs": [
+        {
+          "name": "develop",
+          "type": "branch"
+        }
+      ]
     }
   }
 }

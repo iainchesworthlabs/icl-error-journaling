@@ -33,8 +33,9 @@ import ErrorJournalingApp
 //   helpRequested                                                  show the help sheet of a topic (Stage 10, 10.6)
 //
 // The shell may show an editor on the screen's stack with `pushPage` (the Back of the title bar then returns to the list),
-// and goes back to the list with `popToRoot` when the Settings tab is tapped again. The sheet of this screen covers the
-// screen and not the tab bar.
+// and goes back to the list with `popToRoot` when the Settings tab is tapped again. The shell
+// sets `sheetLayer` to the layer of its own SheetHost, so that the two sheets of this screen cover the tab bar as well;
+// without it they stay in the screen's own SheetHost, which ends above the tab bar.
 Item {
     id: root
 
@@ -44,10 +45,16 @@ Item {
     property var boards: null
     // How shared text is written (ExportPreferences): `nameExport`. Null leaves the Names row out.
     property var exportPreferences: null
-    // The About pages (PRF-12): the AboutModel, and the bridge's timing line that five taps on the Version row show. Without a
+    // The About pages (PRF-12): the AboutModel, and the bridge's timing line that five taps on the changelog's first heading show. Without a
     // model there is no About row.
     property var about: null
     property string timingText
+    // The layer of the window's SheetHost, when the shell has one; null keeps the sheets in the screen's own.
+    property Item sheetLayer: null
+    // Whether the timing line is shown on the changelog page.
+    property bool timingShown: false
+    // Which versions this app has (WhatsNewState), for the changelog behind the Version row of the About page. Null: no changelog.
+    property var whatsNew: null
 
     signal errorTypesRequested
     // The interaction types editor and the People screen (Stage 14, 4.5): the second board's setup.
@@ -92,6 +99,17 @@ Item {
         picker.openFor(position, "");
     }
 
+    // Puts the sheets in the shell's layer, the picker first, so that the name sheet is over it.
+    function placeSheets(): void {
+        if (sheetLayer === null)
+            return;
+        picker.parent = sheetLayer;
+        newType.parent = sheetLayer;
+    }
+
+    onSheetLayerChanged: placeSheets()
+    Component.onCompleted: placeSheets()
+
     SafeFrame {
         id: frame
 
@@ -113,6 +131,7 @@ Item {
             SettingsTypePicker {
                 id: picker
 
+                objectName: "settingsTypePicker"
                 settings: root.settings
                 overrideInsets: root.overrideInsets
                 overrideTop: root.overrideTop
@@ -237,13 +256,27 @@ Item {
 
         SettingsAboutPage {
             about: root.about
-            timingText: root.timingText
+            changelogAvailable: root.whatsNew !== null
+            onChangelogRequested: stack.push(changelogPage)
             topInset: frame.topInset
             onCloseRequested: stack.pop()
             onOpenUrlRequested: url => root.openUrlRequested(url)
             onLicenceRequested: licenceId => stack.push(licencePage, {
                     "licenceId": licenceId
                 })
+        }
+    }
+
+    Component {
+        id: changelogPage
+
+        SettingsChangelogPage {
+            whatsNew: root.whatsNew
+            timingText: root.timingText
+            timingShown: root.timingShown
+            topInset: frame.topInset
+            onCloseRequested: stack.pop()
+            onTimingToggled: root.timingShown = !root.timingShown
         }
     }
 

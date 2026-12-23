@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/export_renderer.hpp"
 
-#include <algorithm>
-
 #include "error_journaling/export_format.hpp"
 #include "error_journaling/extra_versions.hpp"
 #include "error_journaling/header_history.hpp"
 #include "error_journaling/unit_number.hpp"
+
+#include <algorithm>
 
 namespace ej
 {
@@ -174,19 +174,23 @@ Result<std::string, RenderError> display_value(const ExportContext& context, Hea
         return versions ? summarize_extra_versions(*versions) : collapse(stored);
     }
     }
-    return collapse(stored);  // GCOVR_EXCL_LINE unreachable: every HeaderField is handled above
+    return collapse(stored); // GCOVR_EXCL_LINE unreachable: every HeaderField is handled above
 }
 
 std::string field_label(const ExportContext& context, HeaderField field)
 {
     switch (field)
     {
-    case HeaderField::UNIT_NUMBER: return unit_label(context.m_UnitPrefix);
-    case HeaderField::LOCATION: return std::string(export_format::LABEL_LOCATION);
-    case HeaderField::SOFTWARE_VERSION: return std::string(export_format::LABEL_SOFTWARE_VERSION);
-    case HeaderField::EXTRA_VERSIONS: return std::string(export_format::LABEL_EXTRA_VERSIONS);
+    case HeaderField::UNIT_NUMBER:
+        return unit_label(context.m_UnitPrefix);
+    case HeaderField::LOCATION:
+        return std::string(export_format::LABEL_LOCATION);
+    case HeaderField::SOFTWARE_VERSION:
+        return std::string(export_format::LABEL_SOFTWARE_VERSION);
+    case HeaderField::EXTRA_VERSIONS:
+        return std::string(export_format::LABEL_EXTRA_VERSIONS);
     }
-    return {};  // GCOVR_EXCL_LINE unreachable: every HeaderField is handled above
+    return {}; // GCOVR_EXCL_LINE unreachable: every HeaderField is handled above
 }
 
 Result<std::string, RenderError> format_entry_time(const ExportContext& context, const Timestamp& when)
@@ -255,7 +259,7 @@ Result<std::string, RenderError> render_line(const Entry& entry, const HeaderHis
         // The time and the words, with no label: only an error line carries a prefix.
         if (text.empty())
         {
-            line.pop_back();  // the space after the time
+            line.pop_back(); // the space after the time
         }
         else
         {
@@ -336,9 +340,10 @@ Result<std::string, RenderError> render_totals(const Log& log, const ExportConte
     std::vector<std::pair<ErrorTypeId, std::size_t>> ordered;
     for (const ErrorTypeId declared : context.m_TotalsOrder)
     {
-        const auto it = std::find_if(counts.begin(), counts.end(), [declared](const auto& c) { return c.first == declared; });
-        if (it != counts.end() && std::none_of(ordered.begin(), ordered.end(),
-                                               [declared](const auto& c) { return c.first == declared; }))
+        const auto it =
+            std::find_if(counts.begin(), counts.end(), [declared](const auto& c) { return c.first == declared; });
+        if (it != counts.end() &&
+            std::none_of(ordered.begin(), ordered.end(), [declared](const auto& c) { return c.first == declared; }))
         {
             ordered.push_back(*it);
         }
@@ -373,7 +378,67 @@ Result<std::string, RenderError> render_totals(const Log& log, const ExportConte
     return out;
 }
 
-}  // namespace
+/// The line that counts the observations, in order of first use, or empty when the log has none. The name is the name
+/// of the type, never a person's.
+Result<std::string, RenderError> render_observation_totals(const Log& log, const ExportContext& context)
+{
+    struct TypeCount
+    {
+        InteractionTypeId m_Type;
+        std::string m_Name;
+        std::size_t m_Count = 0;
+    };
+    std::vector<TypeCount> counts;
+    for (const Entry* entry : log.sorted_entries(false))
+    {
+        const auto* observation = std::get_if<InteractionEntry>(&entry->m_Body);
+        if (observation == nullptr)
+        {
+            continue;
+        }
+        auto it = std::find_if(counts.begin(), counts.end(),
+                               [observation](const TypeCount& c) { return c.m_Type == observation->m_Type; });
+        if (it == counts.end())
+        {
+            it = counts.insert(counts.end(), TypeCount{.m_Type = observation->m_Type, .m_Name = {}, .m_Count = 0});
+        }
+        ++it->m_Count;
+        // As for the errors, the first snapshot names the type, so that a rename mid-day does not split the count.
+        if (it->m_Name.empty())
+        {
+            it->m_Name = observation->m_TypeLabel;
+        }
+    }
+    if (counts.empty())
+    {
+        return std::string{};
+    }
+
+    std::string out(export_format::OBSERVATION_TOTALS_PREFIX);
+    for (std::size_t i = 0; i < counts.size(); ++i)
+    {
+        std::string name = counts[i].m_Name;
+        if (name.empty() && context.m_InteractionTypeName)
+        {
+            name = context.m_InteractionTypeName(counts[i].m_Type);
+        }
+        if (name.empty())
+        {
+            return fail(RenderError::UNKNOWN_INTERACTION_TYPE);
+        }
+        if (i != 0)
+        {
+            out += export_format::TOTALS_SEPARATOR;
+        }
+        // One line whatever the name holds: a setup file can carry a line break.
+        out += collapse(name);
+        out += export_format::TOTALS_COUNT_SEPARATOR;
+        out += std::to_string(counts[i].m_Count);
+    }
+    return out;
+}
+
+} // namespace
 
 Result<std::string, RenderError> render_header(const Log& log, const ExportContext& context)
 {
@@ -482,13 +547,24 @@ Result<std::string, RenderError> render_export(const Log& log, const ExportConte
         {
             return fail(totals.error());
         }
-        if (!totals->empty())
+        const auto observation_totals = render_observation_totals(log, context);
+        if (!observation_totals)
         {
-            *out += "\n\n";
-            *out += *totals;
+            return fail(observation_totals.error());
+        }
+        // A blank line, then the lines that have something to count.
+        std::string_view separator = "\n\n";
+        for (const std::string* line : {&*totals, &*observation_totals})
+        {
+            if (!line->empty())
+            {
+                *out += separator;
+                *out += *line;
+                separator = "\n";
+            }
         }
     }
     return out;
 }
 
-}  // namespace ej
+} // namespace ej

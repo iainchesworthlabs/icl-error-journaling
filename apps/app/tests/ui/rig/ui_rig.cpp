@@ -92,6 +92,9 @@ UiRig::~UiRig()
     // The item was made by the engine's component; delete it before the window and the engine go.
     delete m_Impl->m_Root;
     m_Impl->m_Root = nullptr;
+    // A Repeater or a view frees a row that it no longer needs with deleteLater(). A test runs no event loop, so those
+    // rows are still waiting here, and without this they are lost when the application ends.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
 QQmlEngine& UiRig::engine()
