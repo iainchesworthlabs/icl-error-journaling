@@ -184,12 +184,24 @@ public:
 
     /// A new type goes to the end of the master list and onto the first empty board position, in the same change (one
     /// save); when the board is full it is not on the board. `errorTypeAdded` says where it went once it is in force.
-    Q_INVOKABLE QString addErrorType(const QString& name);
+    ///
+    /// `phrase` is the phrase for the log (docs/plan/v1.1.md, item 3) as the field shows it, with [unit] where the unit
+    /// goes; empty writes the name.
+    Q_INVOKABLE QString addErrorType(const QString& name, const QString& phrase = {});
     /// A new type that goes onto the board at `position` (1 to 11), in one change: the board setup's "New error type".
     /// A type that was on that position goes off the board, as `assignBoardTile` does with a type that was not on it.
-    Q_INVOKABLE QString addErrorTypeAt(const QString& name, int position);
+    Q_INVOKABLE QString addErrorTypeAt(const QString& name, int position, const QString& phrase = {});
     Q_INVOKABLE QString renameErrorType(const QString& id, const QString& name);
+    /// The name and the phrase of a type in one change, from its sheet.
+    Q_INVOKABLE QString updateErrorType(const QString& id, const QString& name, const QString& phrase);
     Q_INVOKABLE QString retireErrorType(const QString& id);
+    /// The phrase of a type as the field shows it; empty when it has none.
+    Q_INVOKABLE QString errorPhrase(const QString& id) const;
+    /// What is wrong with a phrase; empty when it can be saved, as an empty one can.
+    Q_INVOKABLE QString validateErrorPhrase(const QString& phrase) const;
+    /// The line that an error of this type makes in a shared log, for a sample unit at 10:05: "10:05 T| UNIT-27 gave a
+    /// wrong response".
+    Q_INVOKABLE QString previewErrorLine(const QString& name, const QString& phrase) const;
 
     // ---- Interaction types (Stage 14, 4.5; the tiles of the second board) ----
     // `line` is what the "Line in the log" field shows: "Paired with [person]", "Began task [answer]", or empty (the
@@ -314,9 +326,14 @@ private:
     [[nodiscard]] QString change_message(const QString& operation, const Edit& edit);
     [[nodiscard]] std::expected<void, ConfigEditError> commit(Configuration candidate, const QString& operation);
     [[nodiscard]] std::expected<Added, ConfigEditError> add_type(const QString& name, bool needs_configured,
-                                                                 Placement placement, int position = 0);
+                                                                 Placement placement, int position = 0,
+                                                                 std::optional<std::string> phrase = std::nullopt);
     /// `addErrorType` and `addErrorTypeAt`: adds, and tells `errorTypeAdded` when the change is in force.
-    [[nodiscard]] QString add_and_announce(const QString& name, Placement placement, int position);
+    [[nodiscard]] QString add_and_announce(const QString& name, Placement placement, int position,
+                                           const QString& phrase);
+    /// Today at `local_seconds` after midnight where the device is, for the example of a line; none if there is no such
+    /// time.
+    [[nodiscard]] std::optional<Timestamp> sample_time(int local_seconds) const;
 
     void finish_load(Result<std::optional<std::string>, StorageError> result);
     void finish_save(Configuration saved, const QString& operation, const Result<void, StorageError>& result);
