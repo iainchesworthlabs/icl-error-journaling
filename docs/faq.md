@@ -2,67 +2,67 @@
 template: marketing.html
 title: FAQ
 title_tag: "FAQ: Field Test"
-description: "Short answers about buying Field Test, logging, sharing and your data."
+description: "Short answers about the price of Field Test, the log, how to share it, and your data."
 layout: prose
 ---
 # FAQ
 
-Short answers. Each one links to the Guide, which has more.
+This page has short answers. For more data, follow the links to the Guide.
 
-## Buying and availability
+## Price and devices
 
 **Is there an Android version?**
-: Not at the moment. Field Test is for iPhone and iPad.
+: No. Field Test is for iPhone and iPad.
 
 **Is there a subscription?**
-: No. It is one purchase of 6.99 USD, with no in-app purchases. The price in your country is shown in the App Store.
+: No. You pay 6.99 USD one time. There are no in-app purchases. The App Store shows the price in your country.
 
-**Can I try it first?**
-: There is a [sample setup file](index.md#try) with made-up names. It shows how a board looks. The app itself is a paid download.
+**Can I try it before I pay?**
+: No. You must pay for the app before you download it. There is a free [sample setup file](index.md#try) for the app. The names in it are not real.
 
 ## Logging
 
-**Why does one tap do nothing?**
-: A tile logs on a double-tap, so a touch by accident never makes an entry. One tap shows the hint "Double-tap to log". See [A day of logging](guide/logging.md#log-an-error-double-tap).
+**Why does one tap not log an error?**
+: You must double-tap a tile to log an error. Thus, an accidental touch does not make an entry. One tap shows the hint "Double-tap to log". See [A day of logging](guide/logging.md#log-an-error-double-tap).
 
-**I logged the wrong error.**
-: Tap Undo within five seconds. After that, open Review: tap the entry to change its error, or swipe it left and tap Delete. See [Sharing and the next day](guide/sharing.md#review).
+**How do I correct an incorrect entry?**
+: Tap Undo in less than five seconds. After that time, open Review. Tap the entry to change its error, or swipe it left and tap Delete. See [Sharing and the next day](guide/sharing.md#review).
 
 **How do I add a note?**
-: Hold the tile for half a second, or type in the note field and tap Add. See [Notes](guide/logging.md#notes).
+: Hold the tile for 0.5 seconds. As an alternative, type in the note field and tap Add. See [Notes](guide/logging.md#notes).
 
-**The error I need is not on the board.**
-: Tap Other. It lists every error type, with search. You can add a new one there. See [Other](guide/logging.md#other-errors-that-are-not-on-the-board).
+**What do I do if the error is not on the board?**
+: Tap Other. It shows all the error types and a search field. You can also add a new error type there. See [Other](guide/logging.md#other-errors-that-are-not-on-the-board).
 
-**The software changed during the day.**
-: Change the software version in Today's details and choose "It changed during the day". Earlier entries keep the old version. See [Today's details](guide/todays-details.md#when-the-software-version-changes).
+**What do I do if the software changes during the day?**
+: Change the software version in Today's details. Then select "It changed during the day". The entries before the change keep the previous version. See [Today's details](guide/todays-details.md#when-the-software-version-changes).
 
 **Can I log without a connection?**
-: Yes. The app does not use the network.
+: Yes. The app does not use the internet.
 
 ## Sharing
 
-**What does the shared log look like?**
-: A header, then one line per entry. See [How to use](how-to-use.md).
+**What is in the shared log?**
+: The log has a header, then one line for each entry. See [How to use](how-to-use.md).
 
-**Does copying count as sharing?**
-: No. Only Share log does.
+**Does Copy log identify a log as shared?**
+: No. Only Share log does this.
 
-**What happens to yesterday's log?**
+**Where is yesterday's log?**
 : It stays in History. See [History](guide/history.md).
 
 ## Your data
 
 **Where are my logs?**
-: On your device only, until you share one.
+: Your logs are only on your device, until you share or copy them.
 
-**Does the developer see my logs?**
-: No. The app sends nothing, and the developer has no way to look.
+**Can the developer read my logs?**
+: No. The app does not send your logs to the developer.
 
 **How do I delete a log?**
-: In History, swipe left and tap Delete. A deleted log cannot be brought back.
+: In History, swipe the log left and tap Delete. You cannot get a deleted log back.
 
-**Is it backed up?**
-: Your device's own backup, if you have one switched on, includes the app's files. That is under your account. See [Privacy](privacy.md).
+**Is there a backup of my logs?**
+: If the backup of your device is on, it includes the files of the app. This backup is in your account. See [Privacy](privacy.md).
 
-The full list is in the Guide: [Questions and answers](guide/faq.md).
+For all the questions, see [Questions and answers](guide/faq.md) in the Guide.
