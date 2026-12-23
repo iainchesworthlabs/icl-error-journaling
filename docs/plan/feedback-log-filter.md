@@ -1,5 +1,7 @@
 # Feedback: filter the entries of a log
 
+**Status:** built in #300, in 1.0.0. This page is the plan as it was approved; [Filter the entries](../guide/sharing.md#filter-the-entries) describes what the app does.
+
 Owner request, 19 Nov 2026, for v1.0.0: the person reading a log should be able to narrow it, for example to the error
 lines (the ones that carry the `T|` marker), or to the Observations, or to the entries that contain a word. This page is
 the scope for the owner to agree before any code (AGENTS.md, "Gates"). It writes no production code. The stand-ins are

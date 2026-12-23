@@ -18,6 +18,9 @@ libs/core/            ej_core: QtCore only; the domain model (Stage 1), namespac
                              journal_record.hpp (the journal record types, their one-line JSON encoding and CRC),
                              stored_log.hpp (what each operation does to a log: shared by every repository and by
                              recovery), recovery_report.hpp, utf8.hpp
+                             The log and its text: entry.hpp, log.hpp, header_history.hpp, header_values.hpp,
+                             unit_number.hpp, software_version.hpp, extra_versions.hpp, note_template.hpp, iso_date.hpp,
+                             export_format.hpp and export_renderer.hpp (the shared text)
   src/                       implementation files, one per component
   tests/                     Catch2 tests, all labelled `unit`
     golden/                  expected export files, compared byte for byte (docs/testing.md)
@@ -47,7 +50,7 @@ libs/storage/         ej_storage: the repositories behind `LogRepository` and th
                              its own sequence numbers and lock, and `PeopleCache`, which the SQLite repository implements for
                              its `person` table), storage_location.hpp (the folders of one store)
   src/                       one file per component; quarantine (where recovery puts what it replaces), journal_seed
-                             (a journal written again from a log), schema_v4.hpp (the tables version 4 adds, shared by the
+                             (a journal written again from a log), schema_v5.hpp (the tables of the second board, shared by the
                              new database and the migration step)
   src/platform/              the pieces that differ by operating system, with one directory per system (linux, macos,
                              ios, android, windows) defining the same functions from the same headers: durable_sync
@@ -100,6 +103,9 @@ libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one sm
     build_channel.hpp                BuildChannel: a Debug, TestFlight, App Store or other release build, for the profiler's default
     document_types.hpp               the setup file's type identifier, extension, description and size limit, one
                                      constant each; tools/ci/check_ios_plist.py compares Info.plist.in with them
+    dictation.hpp                    Dictation: speech to text on the device only; `available()` is false where the device
+                                     cannot do that, and the microphone is then not shown
+    window_limits.hpp                WindowLimits: the smallest size of a resizable window (Stage Manager on iPadOS)
     document_picker.hpp              DocumentPicker (UIDocumentPickerViewController as copy; UNAVAILABLE on the desktop)
     open_file_filter.hpp             OpenFileFilter: the QFileOpenEvent the system sends for an opened file, queued
                                      until the importer is ready
@@ -107,6 +113,8 @@ libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one sm
                                      every outcome; purge_import_leftovers at launch
     config_exporter.hpp              ConfigExporter: SettingsModel::exportTo into a temporary .ejconfig, then the share
                                      sheet (QmlBridge::shareTemporaryFile), which deletes it
+    setup_files.hpp                  SetupFiles, the QML singleton over the importer, the picker and the exporter: a file from
+                                     the picker or opened by the system arrives as `fileReady`
     background_tasks.hpp             BackgroundTasks (beginBackgroundTaskWithName on iOS; tokens only on the desktop)
     lifecycle.hpp                    LifecycleCoordinator: on inactive, inside a background task, flush the draft and
                                      drain the writes; on active, tell the haptic policy and run the day check once the
@@ -118,19 +126,20 @@ libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one sm
     perf_marks.hpp, launch_tracker.hpp
                                      PerfMarks (os_signpost marks for Instruments, the launch log line) and LaunchTracker
                                      (when the board is usable, reported once)
+    timing_stats.hpp                 the last, median and worst of the tap times that the About page shows
     qml_bridge.hpp                   QmlBridge, the QObject QML sees, over the capabilities (ej_qml_bridge)
-  src/platform/ios/      Objective-C++ (.mm, -fobjc-arc), built for iOS: share.mm, haptics.mm, perf_marks.mm, accessibility_settings.mm, document_picker.mm, background_tasks.mm and the internal
+  src/platform/ios/      Objective-C++ (.mm, -fobjc-arc), built for iOS: share.mm, haptics.mm, perf_marks.mm, accessibility_settings.mm, document_picker.mm, background_tasks.mm, dictation.mm, window_limits.mm and the internal
                          top_view_controller.mm shared by the presenters
   src/platform/android/  C++ with JNI (QJniObject) and the Java in apps/app/packaging/android/src: share.cpp, haptics.cpp,
                          document_picker.cpp (the picker, and a file another app opens or sends, posted as a QFileOpenEvent),
                          perf_marks.cpp (ATrace and logcat), accessibility_settings.cpp (font size, Remove animations,
-                         TalkBack, High contrast text, Bold text), and background_tasks.cpp, which is the desktop implementation on purpose: Android has
+                         TalkBack, High contrast text, Bold text), dictation.cpp, window_limits.cpp, and background_tasks.cpp, which is the desktop implementation on purpose: Android has
                          no grace period to ask for, and the portable LifecycleCoordinator flushes on going inactive
   src/platform/desktop/  stubs with the same file stems, built everywhere else
 apps/app/             ej_app: the Qt Quick application (executable error-journaling)
   qml/                the module ErrorJournalingApp (the URI differs from the executable name). Every .qml under it is
                       found by a glob (qml/qml_files.cmake). theme/ holds the token singleton `Theme`, `SafeFrame` and the `Keyboard` singleton;
-                      components/, screens/ and shell/ are Stage 4. Main.qml is the window and
+                      components/, screens/ and shell/ hold the interface. Main.qml is the window and
                       shell/AppShell.qml is everything in it; platform/<ios|desktop>/ holds what differs by platform
   src/                main.cpp (builds the root and hands the models to QML), app_root.* (`ej_app_root`: the composition root,
                       the product's environment and the opening of the store), qt_clipboard.* (the QtGui clipboard)
@@ -145,7 +154,7 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
                                              are read and written, on the storage thread
                         feedback_sink.*      FeedbackSink: touch acknowledgement (the impact haptic, before a commit)
                                              and confirmation (after a commit); PlatformFeedbackSink, NullFeedbackSink
-                        clipboard.hpp        Clipboard (the QtGui implementation is in src/, work package 3.11)
+                        clipboard.hpp        Clipboard (the QtGui implementation is in src/qt_clipboard.*)
                         configuration_source.hpp  ConfigurationSource and ConfigurationObserver (the read side) and
                                              ConfigurationEditor (the one write the Other sheet makes)
                         log_observer.hpp     LogChange and LogObserver
@@ -172,8 +181,8 @@ tools/                project scripts, baselines and coverage floors (ci/check_i
 | `ej_profiling` | static library: the profiling macros and the control of the profiler (`docs/profiling.md`) | Tracy, QtCore and QtNetwork where the preset has Tracy; otherwise nothing |
 | `ej_core` | static library, C++23 | QtCore, `ej_profiling` |
 | `ej_storage` | static library: the in-memory and SQLite repositories, the journal files, recovery, the note draft and migrations | `ej_core`, QtSql |
-| `ej_ios_bridge` | static library; Objective-C++ on iOS, a stub elsewhere | nothing (UIKit and Foundation on iOS) |
-| `ej_qml_bridge` | static library; the `QmlBridge` QObject QML calls, over the `ej_ios_bridge` capabilities | `ej_ios_bridge`, QtCore |
+| `ej_ios_bridge` | static library; Objective-C++ on iOS, C++ with JNI on Android, a stub elsewhere | the system's frameworks on iOS; QtCore and QtGui on Android; nothing elsewhere |
+| `ej_qml_bridge` | static library; the `QmlBridge` QObject QML calls, over the `ej_ios_bridge` capabilities, and `SetupFiles` | `ej_ios_bridge`, QtCore, QtGui |
 | `ej_viewmodel` | static library: the view-model layer of Stage 3; no Qt Quick and no QtGui, so its tests run without a display | `ej_core`, `ej_storage`, `ej_ios_bridge`, QtCore |
 | `ej_app_root` | static library: `app::AppRoot` (the composition root), `ProductionEnvironment`, `start_sqlite_storage`; QtCore only, so the headless tests build the app the way `main.cpp` does | `ej_viewmodel`, QtCore |
 | `ej_app` | Qt Quick executable (`error-journaling`) | the libraries above, `ej_viewmodel`, Qt Quick |
@@ -185,10 +194,11 @@ destructor, because Apple libc++ keeps `std::jthread` behind an experimental fla
 store are used only on that thread; the GUI thread keeps a mirror of what it shows and changes it when a commit has
 succeeded.
 
-Each library has tests with the `unit` label; the application has two `ui` tests (`app.smoke` starts it, with a data folder of its own,
-without a display and waits for the first frame, `app.version` answers `--version`). The application is the iPhone
+Each library has tests with the `unit` label. `ej_ui_tests` tests the QML, and two more `ui` tests run the program itself (`app.smoke`
+starts it, with a data folder of its own, without a display and waits for the first frame; `app.version` answers `--version`). The application is the iPhone
 application on iOS (portrait only on the phone, any orientation and window size on an iPad, laid out inside `SafeArea.margins`) and a desktop program on macOS and Linux, built
-to iterate on the user interface and to be tested in CI; no desktop package is released.
+to iterate on the user interface and to be tested in CI; no desktop package is released. The Android application is built and
+smoke-tested in CI and is not released.
 
 ## Composition
 
@@ -234,7 +244,7 @@ opened (a newer schema, a file that is not ours) is repository calls that all an
 
 **Order.** `AppRoot` builds, and destroys in the reverse order: the gateway, `SettingsModel` (then `load()`),
 `DocumentRegistry`, `PlatformFeedbackSink` (over the bridge's haptics), `LogSession` (then `load()`), `UndoController`, the
-follower that keeps the controller on the open document, `BoardModel`, `ErrorPickerModel`, `TimelineModel` (which follows the
+follower that keeps the controller on the open document, `BoardModel`, `InteractionBoardModel`, `PeopleModel`, `PeopleAdminModel`, `ErrorPickerModel`, `TimelineModel` (which follows the
 open log), `ShareService`, `DayWatcher` and `HistoryModel`.
 
 **Lifetime contract.** A model dies before the documents it observes. The open document is held by `LogSession`, which is
@@ -243,15 +253,17 @@ its followers "no document" before it lets one go, and the controller stops obse
 `reviewClosing` bracket the review document: the root calls `UndoController::observe` and `stop_observing`.
 
 **Connections.** Every `writeFailed` (`LogSession`, `UndoController`, `TimelineModel` and the review timeline, `ShareService`,
-`SettingsModel`, and a failed delete in `HistoryModel`) arrives at `AppRoot::writeFailed`, the one place the banner of Stage 4
+`SettingsModel`, and a failed delete in `HistoryModel`) arrives at `AppRoot::writeFailed`, the one place the shell's banner
 listens. An undone note goes back to the composer through `LogSession`'s draft. `AppRoot::drain()` is called once from
 `aboutToQuit`.
 
-**What QML sees.** The window takes the services as `required property` (Stage 4, decision 3): `session`
+**What QML sees.** The window takes the services as properties, most of them `required`: `session`
 (`LogSession`), `undo` (`UndoController`), `board` (`BoardModel`), `picker` (`ErrorPickerModel`), `timeline`
 (`TimelineModel`), `history` (`HistoryModel`), `day` (`DayWatcher`), `settings` (`SettingsModel`), `share` (`ShareService`) and
-`bridge` (`QmlBridge`). `AppRoot` has the first nine as constant properties, and `main.cpp` passes them, with `bridge`, as the
-initial properties of the engine. The engine is declared after the root and the bridge, so QML is destroyed first.
+`bridge` (`QmlBridge`), with `appRoot` for `writeFailed`. The second board adds `interactionBoard` (`InteractionBoardModel`), `people`
+(`PeopleModel`), `peopleAdmin` (`PeopleAdminModel`), `boards` (`BoardState`) and `exportPreferences` (`ExportPreferences`); the About
+pages and the help add `about` (`AboutModel`) and `help` (`HelpState`). `AppRoot` has the services and the three models of the
+second board as constant properties; `main.cpp` makes the other four and passes them all as the initial properties of the engine. The engine is declared after the root and the bridge, so QML is destroyed first.
 
 ## QML
 
@@ -273,31 +285,34 @@ into `ej_app`, and into `ej_ui_tests` together with the stubs. `qml/qml_files.cm
 
 **The shell.** `Main.qml` is the window (the colour of the first frame, the title, the required properties from `main.cpp`)
 and holds `shell/AppShell.qml`, which is the shell and which the test rig loads, because it loads an item and not a window.
-It has four tabs on `TabBar`; Log, Review and Settings each have a `PageStack` for the pages they push (Today's details,
-the editors), and a tab is made when it is first chosen. History is a placeholder page until package 4.11 is wired in. One
-`SheetHost` for the window carries the Other picker (and, with 4.11, the new-day alert), so it covers the tab bar; the Log screen's template prompt and
+It has four tabs on `TabBar`, and a fifth, Observations, while the second board is on: it is the Log screen again with
+`activeBoard` set to `interactions`. Log, Review and Settings each have a `PageStack` for the pages they push (Today's details,
+the editors), History has a stack of its own for the Review of a past log, and a tab is made when it is first chosen. One
+`SheetHost` for the window carries the Other picker, the help sheet and the new-day alert, so it covers the tab bar; the Log screen's template prompt and
 Review's edit sheet are put in its layer. The first-launch screen covers the tabs while `settings.configured` is false, and
 `ImportFlow` covers everything. `AppRoot.writeFailed` is one banner at the top (the Log screen shows the failures of its
 own models itself), and the Undo toast is the Log screen's, and the shell's for Review. `Theme.textScale`,
-`Theme.reduceMotion`, `Theme.increaseContrast` and `Theme.boldText` follow the bridge.
+`Theme.reduceMotion`, `Theme.increaseContrast` and `Theme.boldText` follow the bridge. The `WindowLayout` singleton takes the
+shell's size and gives the layout class: Compact (a phone), Regular (centred columns, an iPad in portrait) or Wide (the board and
+the log side by side).
 
 **What differs by platform.** `qml/platform/desktop/FileChooser.qml` (Qt's file dialogs, the one place they are used) and
-`qml/platform/ios/FileChooser.qml` (nothing, until Stage 5's document picker, 5.7, replaces it; the C++ side exists as `ConfigImporter` and `ConfigExporter`) have the same type name; the
-build takes the file of its platform (`qml_files.cmake`), so no screen asks which platform it is on. Import and export rows
-emit `importRequested()` and `exportRequested()`; the shell answers them with the chooser, then `ImportFlow.begin(path,
-name)` or `settings.exportTo(path)`. Stage 5 (5.7) keeps the launch tracker (`AppShell.boardEnabled`), the document picker
-and the device pass; the day check and the haptic policy's active state are done by the lifecycle of `main.cpp`.
+`qml/platform/ios/FileChooser.qml` (the document picker and the share sheet, through `SetupFiles`) have the same type name. The
+build takes `ios/` for an iOS build and `desktop/` for every other, Android included (`qml_files.cmake`), so no screen asks which
+platform it is on. Import and export rows emit `importRequested()` and `exportRequested()`, and the shell answers them with the
+chooser. A chosen file goes to `ImportFlow.begin(path, name)`. An export goes to `settings.exportTo(path)` on a desktop; on iOS
+`SetupFiles.exportSetup()` writes a temporary file and opens the share sheet.
 
 ## Platform code
 
 Platform differences live in `src/platform/<os>/` with the same file names in each directory. In the bridge the files
-are `ios/<name>.mm`, `desktop/<name>.cpp` and, once Stage 9 adds them, `android/<name>.cpp`;
+are `ios/<name>.mm`, `desktop/<name>.cpp` and `android/<name>.cpp`;
 `tools/ci/check_platform_layout.py` keeps every directory in step with `ios/`. An `.mm` file (or the JNI code of an
 Android file) does only what the system must do (call the API, translate the result to a plain struct); every decision is
 portable C++ against the interface and tested with a fake.
 `icl_platform_sources(target)` adds the directory that matches the target system (`ej_storage` has `linux`, `macos`,
 `windows`, `ios` and `android`); `ej_ios_bridge` uses `src/platform/<ICL_PLATFORM>/` when that directory exists and
-`desktop/` otherwise, so Android builds on the desktop stubs until Stage 9 adds `android/`. On
+`desktop/` otherwise. On
 Android a small Java layer in `apps/app/packaging/android/src/` receives what Android delivers to Java and forwards it
 to C++. Source files
 contain no `#if` on the platform or compiler; the preprocessor check fails the pull request if

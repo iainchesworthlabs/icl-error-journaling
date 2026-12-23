@@ -1,5 +1,7 @@
 # Accessibility: contrast, Increase Contrast and Bold Text
 
+**Status:** built in #304. This page is the plan as it was approved; [Contrast](../design/contrast.md) has the values now.
+
 The owner wants to declare Apple's Accessibility Nutrition Labels for the app. A survey found dark mode, Dynamic Type,
 Reduce Motion, VoiceOver names and "not colour alone" already supported and tested. Sufficient Contrast is only partly
 met, and two system settings are not followed at all. This page plans the work in three parts. It is the plan only: no
