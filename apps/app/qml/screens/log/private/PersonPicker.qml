@@ -62,7 +62,7 @@ Sheet {
             next.splice(at, 1);
             notice = "";
         } else if (next.length >= maximum) {
-            notice = qsTr("An observation can name up to %1 people.").arg(maximum);
+            notice = qsTr("An observation can include a maximum of %1 people.").arg(maximum);
             return;
         } else {
             next.push(personId);
@@ -77,7 +77,7 @@ Sheet {
             if (next.indexOf(id) < 0 && next.length < maximum)
                 next.push(id);
         }
-        notice = next.length >= maximum && everyoneIds.length > next.length ? qsTr("An observation can name up to %1 people.").arg(maximum) : "";
+        notice = next.length >= maximum && everyoneIds.length > next.length ? qsTr("An observation can include a maximum of %1 people.").arg(maximum) : "";
         picked = next;
     }
 
@@ -208,7 +208,7 @@ Sheet {
                 visible: !root.people.available
                 color: Theme.colour.textSecondary
                 font: Theme.font.bodySmall.font
-                text: qsTr("People are not available right now. Tap Skip to leave this observation as it is.")
+                text: qsTr("The list of people is not available at this time. Tap Skip to keep this observation as it is.")
                 wrapMode: Text.WordWrap
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
@@ -337,7 +337,7 @@ Sheet {
                 visible: root.people.available && root.people.count === 0 && root.filterText.length === 0
                 color: Theme.colour.textSecondary
                 font: Theme.font.bodySmall.font
-                text: qsTr("Type a name to add the first person. You pick it from this list next time.")
+                text: qsTr("Type a name to add the first person. Subsequently, you can select the name from this list.")
                 wrapMode: Text.WordWrap
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text

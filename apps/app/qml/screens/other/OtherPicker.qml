@@ -242,7 +242,7 @@ Sheet {
                     objectName: "pickerAdd"
                     // While the search finds nothing the row offers to add what was typed.
                     readonly property bool offersFilter: root.picker.filter.length > 0 && offRepeater.count + onRepeater.count === 0
-                    text: offersFilter ? qsTr("No match? Add “%1”").arg(root.picker.filter) : qsTr("Add a new error type")
+                    text: offersFilter ? qsTr("Add “%1” as an error type").arg(root.picker.filter) : qsTr("Add a new error type")
                     markWidth: Theme.size.badge * 5 / 6
                     minimumHeight: Theme.size.rowHeightForm
                     labelColour: Theme.colour.primaryText
@@ -357,7 +357,7 @@ Sheet {
                 color: Theme.colour.textSecondary
                 font: Theme.font.body.font
                 wrapMode: Text.WordWrap
-                text: root.picker.filter.length > 0 ? qsTr("No error types match “%1”.").arg(root.picker.filter) : qsTr("There are no error types to choose from.")
+                text: root.picker.filter.length > 0 ? qsTr("No error types match “%1”.").arg(root.picker.filter) : qsTr("There are no error types to select.")
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }

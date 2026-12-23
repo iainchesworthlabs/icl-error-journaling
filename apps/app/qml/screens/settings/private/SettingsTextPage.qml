@@ -52,7 +52,7 @@ SettingsPage {
         objectName: "settingsTextField"
         label: root.isTester ? qsTr("Your name") : qsTr("Prefix")
         text: root.draft
-        hint: root.isTester ? qsTr("Shown at the top of the log. A new name applies from the next log you start; the log that is open keeps the name it started with.") : qsTr("The text before the unit number in the log, for example UNIT.")
+        hint: root.isTester ? qsTr("This name is at the top of the log. A new name applies to the next log that you start. The open log keeps its name.") : qsTr("The text before the unit number in the log, for example UNIT.")
         errorText: root.refusal
         onTextEdited: text => {
             root.refusal = "";

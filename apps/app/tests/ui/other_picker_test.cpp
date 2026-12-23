@@ -615,14 +615,13 @@ TEST_CASE("other.add: a refused name stays in the field with the model's message
     SECTION("a duplicate name, added with the Return key")
     {
         f.m_Editor.refuse_next(viewmodel::ConfigEditError{viewmodel::ConfigEditError::Code::REFUSED,
-                                                          "There is already an error type with that name."});
+                                                          "There is an error type with this name."});
         QQuickItem* field = f.find(QStringLiteral("formInput"));
         REQUIRE(field != nullptr);
         field->forceActiveFocus();
         f.m_Rig.type(QStringLiteral("wrong response"));
         f.m_Rig.key(Qt::Key_Return);
-        CHECK(name->property("errorText").toString() ==
-              QStringLiteral("There is already an error type with that name."));
+        CHECK(name->property("errorText").toString() == QStringLiteral("There is an error type with this name."));
         CHECK(name->property("text").toString() == QStringLiteral("wrong response"));
         CHECK(f.m_Editor.added().empty());
 
@@ -730,7 +729,8 @@ TEST_CASE("other.checks: names, targets, reading order and text scale, in light 
         f.m_Rig.type(QStringLiteral("zzz"));
         f.m_Rig.layout();
         // The message is under the add row, which offers the typed name.
-        CHECK(f.m_Rig.geometry(f.find(QStringLiteral("pickerEmpty"))).top() >= f.m_Rig.geometry(f.find(QStringLiteral("pickerAdd"))).bottom());
+        CHECK(f.m_Rig.geometry(f.find(QStringLiteral("pickerEmpty"))).top() >=
+              f.m_Rig.geometry(f.find(QStringLiteral("pickerAdd"))).bottom());
         expect_clean(check_everything(f.m_Rig));
     }
 }
@@ -771,7 +771,8 @@ TEST_CASE("motion.reduce: with Reduce Motion the sheet fades in 100 ms and does 
 
 #include "other_picker_test.moc"
 
-TEST_CASE("other.add_row: adding a type is the first row, above the lists, and a search that finds nothing offers to add it (F10)",
+TEST_CASE("other.add_row: adding a type is the first row, above the lists, and a search that finds nothing offers to "
+          "add it (F10)",
           "[ui][other]")
 {
     Fixture f;
@@ -792,7 +793,8 @@ TEST_CASE("other.add_row: adding a type is the first row, above the lists, and a
     input->forceActiveFocus();
     f.m_Rig.type(QStringLiteral("Zebra"));
     CHECK(rows(f).empty());
-    CHECK(add->property("text").toString() == QString::fromUtf8("No match? Add \xE2\x80\x9CZEBRA\xE2\x80\x9D").replace(QStringLiteral("ZEBRA"), f.m_Picker->filter()));
+    CHECK(add->property("text").toString() == QString::fromUtf8("Add \xE2\x80\x9CZEBRA\xE2\x80\x9D as an error type")
+                                                  .replace(QStringLiteral("ZEBRA"), f.m_Picker->filter()));
     f.m_Rig.tap(add);
     f.m_Rig.layout();
     QQuickItem* name = f.find(QStringLiteral("pickerNewName"));

@@ -77,11 +77,11 @@ TEST_CASE("A count of one reads as a singular", "[viewmodel][recovery_notice]")
     RecoveryReport report;
     report.m_Outcome = RecoveryOutcome::REPLAYED;
     report.m_ReplayedRecords = 1;
-    CHECK(recovery_notice(report).contains(QStringLiteral("1 change was")));
+    CHECK(recovery_notice(report).contains(QStringLiteral("1 change back")));
     report.m_Outcome = RecoveryOutcome::REBUILT;
     report.m_RebuiltRecords = 1;
     CHECK(recovery_notice(report).contains(QStringLiteral("1 saved record.")));
     report.m_Outcome = RecoveryOutcome::PARTIAL_LOSS;
     report.m_DiscardedRecords = 1;
-    CHECK(recovery_notice(report).contains(QStringLiteral("1 saved record could")));
+    CHECK(recovery_notice(report).contains(QStringLiteral("1 saved record. That record")));
 }

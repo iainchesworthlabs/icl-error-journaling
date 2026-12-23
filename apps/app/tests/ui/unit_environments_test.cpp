@@ -23,7 +23,8 @@ QStringList names(World& world)
 void add_environment(World& world, const QString& text)
 {
     enter_text(world, QStringLiteral("newEnvironmentField"), text);
-    // A message under the field goes when it is edited, and the button under it moves up: it is laid out before the tap.
+    // A message under the field goes when it is edited, and the button under it moves up: it is laid out before the
+    // tap.
     world.m_Ui.layout();
     tap(world, QStringLiteral("addButton"));
 }
@@ -45,9 +46,10 @@ TEST_CASE("editor.environments: the environments are listed in order, with a fie
     CHECK(item(world, QStringLiteral("environmentGroup"))->property("title").toString() ==
           QStringLiteral("Environments · 2"));
     CHECK(field_text(world, QStringLiteral("newEnvironmentField")).isEmpty());
-    CHECK(item(world, QStringLiteral("environmentGroup"))->property("footer").toString() ==
-          QStringLiteral("Today’s details offers these in this order, after “None”. Removing one doesn’t change past "
-                         "logs."));
+    CHECK(
+        item(world, QStringLiteral("environmentGroup"))->property("footer").toString() ==
+        QStringLiteral(
+            "Today’s details shows these in this sequence, after “None”. If you remove one, past logs do not change."));
 }
 
 TEST_CASE("editor.environments: adding puts it last, lowers capitals as they are typed, and clears the field",
@@ -156,7 +158,7 @@ TEST_CASE("editor.environments: Remove takes it out of the list, and the last on
     world.settle();
     world.m_Ui.layout();
     CHECK(banner->isVisible());
-    CHECK(banner->property("message").toString().contains(QStringLiteral("at least one")));
+    CHECK(banner->property("message").toString().contains(QStringLiteral("a minimum of one")));
     CHECK(names(world) == QStringList{QStringLiteral("dev")});
 }
 

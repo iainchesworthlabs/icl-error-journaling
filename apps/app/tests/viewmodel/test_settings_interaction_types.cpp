@@ -150,7 +150,8 @@ TEST_CASE("settings.interaction_types: a type is retired and stays in the file, 
     CHECK(import_configuration(*rig.store().saved()).has_value());
 }
 
-TEST_CASE("settings.interaction_types: tiles move, swap and leave the board", "[viewmodel][settings][interaction_types]")
+TEST_CASE("settings.interaction_types: tiles move, swap and leave the board",
+          "[viewmodel][settings][interaction_types]")
 {
     SettingsRig rig;
     rig.load_sample();
@@ -198,10 +199,11 @@ TEST_CASE("settings.interaction_types: the example line shows a sample person an
     CHECK(rig.m_Settings.previewInteractionLine("Paired with", "Paired with [person]") == "Paired with Alex Sample");
     CHECK(rig.m_Settings.previewInteractionLine("Began task", "Began task [answer]") == "Began task 1");
     CHECK(rig.m_Settings.previewInteractionLine("Waved", "") == "Waved");
-    CHECK(rig.m_Settings.previewInteractionLine("X", "{") == "Fix the line to see an example.");
+    CHECK(rig.m_Settings.previewInteractionLine("X", "{") == "Correct the line to see an example.");
 }
 
-TEST_CASE("settings.interaction_types: with no types in the file the editor lists none, and the first one added is the user's own",
+TEST_CASE("settings.interaction_types: with no types in the file the editor lists none, and the first one added is the "
+          "user's own",
           "[viewmodel][settings][interaction_types]")
 {
     Configuration configuration = sample_configuration();

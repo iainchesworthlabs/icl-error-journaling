@@ -500,7 +500,7 @@ Sheet {
                             font: Theme.font.previewText.font
                             lineHeightMode: Text.FixedHeight
                             lineHeight: Theme.font.previewText.linePitch
-                            text: root.preview.length > 0 ? root.preview : qsTr("The line cannot be shown until the entry is valid.")
+                            text: root.preview.length > 0 ? root.preview : qsTr("The app can show the line when the entry is correct.")
                             wrapMode: Text.WordWrap
                             Accessible.ignored: true
                         }
@@ -534,7 +534,7 @@ Sheet {
                         verticalAlignment: Text.AlignBottom
                         color: Theme.colour.destructive
                         font: Theme.font.caption.font
-                        text: qsTr("The change could not be saved. Try again.")
+                        text: qsTr("The app could not save the change. Try again.")
                         wrapMode: Text.WordWrap
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text

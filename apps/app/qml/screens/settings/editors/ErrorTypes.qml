@@ -63,7 +63,7 @@ SheetHost {
                 root.noticeText = qsTr("%1 is on the first empty tile.").arg(name);
             } else {
                 root.noticeTitle = qsTr("Added to Other");
-                root.noticeText = qsTr("The board is full, so %1 is in Other. Tap a tile in Settings to put it on the board.").arg(name);
+                root.noticeText = qsTr("The board is full. Thus, %1 is in Other. To put it on the board, tap a tile in Settings.").arg(name);
             }
             Accessible.announce(qsTr("%1. %2").arg(root.noticeTitle).arg(root.noticeText));
         }
@@ -120,7 +120,7 @@ SheetHost {
                     width: parent.width
                     visible: root.problem.length > 0
                     tone: Banner.Warning
-                    title: qsTr("That did not work")
+                    title: qsTr("The app could not do this")
                     message: root.problem
                     onCloseRequested: root.problem = ""
                 }
@@ -138,7 +138,7 @@ SheetHost {
                     wrapMode: Text.WordWrap
                     color: Theme.colour.textSecondary
                     font: Theme.font.bodySmall.font
-                    text: qsTr("Types with a position are on the board. The rest are in Other.")
+                    text: qsTr("Types with a position are on the board. The other types are in Other.")
                 }
 
                 Item {
@@ -263,7 +263,7 @@ SheetHost {
                     font: Theme.font.footnote.font
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Theme.font.footnote.linePitch
-                    text: qsTr("Drag the handle, or use the arrows. The first %1 types fill the board in this order. Each type keeps its colour.").arg(Theme.tileSlots)
+                    text: qsTr("Drag the handle, or use the arrows. The first %1 types are on the board in this sequence. Each type keeps its colour.").arg(Theme.tileSlots)
                     wrapMode: Text.WordWrap
                 }
             }

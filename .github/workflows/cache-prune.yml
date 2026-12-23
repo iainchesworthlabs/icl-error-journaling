@@ -35,7 +35,7 @@ jobs:
       actions: write
     steps:
       - name: Prune the Actions cache
-        uses: iainchesworthlabs/icl-common-infra/actions/prune-actions-cache@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
+        uses: iainchesworthlabs/icl-common-infra/actions/prune-actions-cache@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           dry-run: ${{ inputs.dry-run && 'true' || 'false' }}
           purge: ${{ inputs.purge }}

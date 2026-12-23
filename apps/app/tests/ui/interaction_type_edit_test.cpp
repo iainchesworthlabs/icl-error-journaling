@@ -40,7 +40,10 @@ TEST_CASE("settings.interaction_type_edit: adding a type with [person] saves it 
 
     enter_text(world, QStringLiteral("nameField"), QStringLiteral("Waved at"));
     tap_in_sheet(world, QStringLiteral("insertPersonButton"));
-    CHECK(in_sheet(world, QStringLiteral("previewText"))->property("text").toString().contains(QStringLiteral("Alex Sample")));
+    CHECK(in_sheet(world, QStringLiteral("previewText"))
+              ->property("text")
+              .toString()
+              .contains(QStringLiteral("Alex Sample")));
     CHECK(in_sheet(world, QStringLiteral("asksText"))->property("text").toString().contains(QStringLiteral("people")));
     tap_in_sheet(world, QStringLiteral("navTrailing"));
     CHECK_FALSE(sheet_is_open(world));
@@ -48,7 +51,8 @@ TEST_CASE("settings.interaction_type_edit: adding a type with [person] saves it 
     CHECK(names(world).back() == QStringLiteral("Waved at"));
 }
 
-TEST_CASE("settings.interaction_type_edit: a line with no [person] says that it asks nothing, and a bad line blocks Save",
+TEST_CASE("settings.interaction_type_edit: a line with no [person] says that it does not show a question, and a bad "
+          "line blocks Save",
           "[ui][editor][interaction_types]")
 {
     World world;
@@ -61,7 +65,10 @@ TEST_CASE("settings.interaction_type_edit: a line with no [person] says that it 
     REQUIRE(sheet_is_open(world));
 
     enter_text(world, QStringLiteral("nameField"), QStringLiteral("Waved"));
-    CHECK(in_sheet(world, QStringLiteral("asksText"))->property("text").toString().contains(QStringLiteral("asks nothing")));
+    CHECK(in_sheet(world, QStringLiteral("asksText"))
+              ->property("text")
+              .toString()
+              .contains(QStringLiteral("does not show a question")));
 
     enter_text(world, QStringLiteral("lineField"), QStringLiteral("Waved {"));
     CHECK_FALSE(field_error(world, QStringLiteral("lineField")).isEmpty());

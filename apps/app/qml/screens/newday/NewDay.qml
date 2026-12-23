@@ -34,7 +34,7 @@ Alert {
     readonly property string entriesText: root.day.openLogEntryCount === 1 ? qsTr("1 entry") : qsTr("%1 entries").arg(root.day.openLogEntryCount)
 
     title: qsTr("It’s %1").arg(root.day.newDateText)
-    message: root.startFailed ? qsTr("A new log could not be started. Nothing was changed, and %1’s log is still open.").arg(root.day.openLogDayText) : root.day.changedSinceShare ? qsTr("%1’s log has %2 and has changed since it was last shared. Starting a new log keeps it in History.").arg(root.day.openLogDayText).arg(root.entriesText) : root.day.unshared ? qsTr("%1’s log has %2 and hasn’t been shared yet. Starting a new log keeps it in History.").arg(root.day.openLogDayText).arg(root.entriesText) : qsTr("%1’s log has %2. Starting a new log keeps it in History.").arg(root.day.openLogDayText).arg(root.entriesText)
+    message: root.startFailed ? qsTr("The app could not start a new log. %1’s log did not change and stays open.").arg(root.day.openLogDayText) : root.day.changedSinceShare ? qsTr("%1’s log has %2. It changed after you shared it. When you start a new log, this log stays in History.").arg(root.day.openLogDayText).arg(root.entriesText) : root.day.unshared ? qsTr("%1’s log has %2. You did not share it. When you start a new log, this log stays in History.").arg(root.day.openLogDayText).arg(root.entriesText) : qsTr("%1’s log has %2. When you start a new log, this log stays in History.").arg(root.day.openLogDayText).arg(root.entriesText)
     icon: Alert.Calendar
     confirmText: qsTr("Start a new log")
     alternateText: root.day.unshared ? qsTr("Share %1’s log first").arg(root.day.openLogDayText) : ""

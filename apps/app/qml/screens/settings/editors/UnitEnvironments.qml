@@ -169,7 +169,7 @@ SheetHost {
                     width: parent.width
                     visible: root.problem.length > 0
                     tone: Banner.Warning
-                    title: qsTr("That did not work")
+                    title: qsTr("The app could not do this")
                     message: root.problem
                     onCloseRequested: root.problem = ""
                 }
@@ -186,7 +186,7 @@ SheetHost {
                     label: qsTr("New environment")
                     text: root.newName
                     placeholderText: qsTr("For example prod")
-                    hint: qsTr("Lower-case letters, digits and dashes.")
+                    hint: qsTr("Use lower-case letters, digits and dashes.")
                     errorText: root.newRefusal
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhPreferLowercase
                     onTextEdited: text => {
@@ -219,7 +219,7 @@ SheetHost {
                     width: parent.width
                     visible: repeater.count > 0
                     title: qsTr("Environments · %1").arg(repeater.count)
-                    footer: qsTr("Today’s details offers these in this order, after “None”. Removing one doesn’t change past logs.")
+                    footer: qsTr("Today’s details shows these in this sequence, after “None”. If you remove one, past logs do not change.")
 
                     Repeater {
                         id: repeater

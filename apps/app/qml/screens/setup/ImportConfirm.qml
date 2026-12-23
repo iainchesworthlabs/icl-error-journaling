@@ -105,7 +105,7 @@ EditorPage {
                 tone: root.replacing ? Banner.Warning : Banner.Information
                 closable: false
                 title: root.replacing ? qsTr("This replaces your current setup") : qsTr("This becomes your setup")
-                message: root.replacing ? qsTr("Your board, locations, templates and preferences are swapped for the ones in the file. Past logs aren’t touched.") : qsTr("Your board, locations, templates and preferences are taken from the file.")
+                message: root.replacing ? qsTr("The file replaces your board, locations, templates and preferences. Past logs do not change.") : qsTr("The app gets your board, locations, templates and preferences from the file.")
             }
         }
     }
@@ -128,7 +128,7 @@ EditorPage {
             visible: root.problem.length > 0
             tone: Banner.Error
             closable: false
-            title: qsTr("The setup was not replaced")
+            title: qsTr("The app did not replace the setup")
             message: root.problem
         }
 

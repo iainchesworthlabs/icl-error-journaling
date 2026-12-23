@@ -45,8 +45,8 @@ permissions: {}
 env:
   VCPKG_DISABLE_METRICS: "1"
   APPLICATION_ID: com.iainchesworthlabs.fieldtest
-  # The NDK Qt 6.12.0's Android kit was built with (its modules/Core.json); Qt recommends the same one.
-  NDK_VERSION: "27.2.12479018"
+  # The NDK Qt 6.12.1's Android kit was built with (its modules/Core.json); Qt recommends the same one.
+  NDK_VERSION: "30.0.16248370"
   ANDROID_PLATFORM_PACKAGE: "platforms;android-37.0"
   ANDROID_BUILD_TOOLS: "37.0.0"
 
@@ -66,14 +66,14 @@ jobs:
           persist-credentials: false
 
       - name: Set up vcpkg
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Set up CMake
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       # The desktop kit first: Qt's Android build runs its host tools (moc, qmlcachegen, androiddeployqt).
       - name: Install Qt (Linux host kit)
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Remember the host kit
         shell: bash
@@ -86,13 +86,13 @@ jobs:
 
       # aqtinstall 3.3.0 cannot read Qt 6.12's all_os Android repository, so the same pinned source as the Android build.
       - name: Install Qt (Android x86_64 kit)
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           version: ${{ steps.qt.outputs.version }}
           target: android
           arch: android_x86_64
           host: all_os
-          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
 
       - name: Name the Qt kits
         shell: bash

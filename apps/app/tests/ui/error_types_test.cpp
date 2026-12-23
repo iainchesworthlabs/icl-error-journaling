@@ -100,7 +100,8 @@ TEST_CASE("editor.error_types: adding a type asks for a name, refuses a duplicat
     CHECK(in_sheet(world, QStringLiteral("navTrailing"))->isEnabled());
     tap_in_sheet(world, QStringLiteral("navTrailing"));
     REQUIRE(sheet_is_open(world));
-    CHECK(field_error(world, QStringLiteral("nameField")).contains(QStringLiteral("Stopped Responding"), Qt::CaseInsensitive));
+    CHECK(field_error(world, QStringLiteral("nameField"))
+              .contains(QStringLiteral("Stopped Responding"), Qt::CaseInsensitive));
     CHECK(names(world).size() == 11);
 
     // A good name is saved, and the sheet closes.
@@ -125,7 +126,7 @@ TEST_CASE("editor.error_types: a new type fills the first empty tile, and a bann
     world.m_Ui.layout();
     // The sheet says, before the save, where the type goes.
     CHECK(in_sheet(world, QStringLiteral("colourGroup"))->property("footer").toString() ==
-          QStringLiteral("It goes on the board at position 5."));
+          QStringLiteral("The app puts it on the board at position 5."));
     enter_text(world, QStringLiteral("nameField"), QStringLiteral("Lost Connection"));
     tap_in_sheet(world, QStringLiteral("navTrailing"));
     world.settle();
@@ -283,7 +284,7 @@ TEST_CASE("editor.error_types: a refused move and a failed save are shown in a b
     world.m_Ui.tap(find_item(row, QStringLiteral("editorMoveLater")));
     world.m_Ui.tap(find_item(row, QStringLiteral("editorMoveLater")));
     CHECK(banner->isVisible());
-    CHECK(banner->property("message").toString().contains(QStringLiteral("still being saved")));
+    CHECK(banner->property("message").toString().contains(QStringLiteral("must save the last change")));
     world.settle();
 
     // A save that fails says so, and the list is unchanged.

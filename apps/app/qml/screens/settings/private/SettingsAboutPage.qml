@@ -136,7 +136,7 @@ SettingsPage {
         objectName: "aboutLicence"
         width: parent.width
         title: qsTr("Licence")
-        footer: qsTr("Field Test is free software. You may copy it, change it and share it under the terms of this licence.")
+        footer: qsTr("Field Test is free software. You can copy it, change it and share it if you obey this licence.")
 
         ListRow {
             objectName: "aboutLicenceName"
@@ -200,7 +200,7 @@ SettingsPage {
         objectName: "aboutComponents"
         width: parent.width
         title: qsTr("Open-source components")
-        footer: qsTr("What this app links, and what comes with it. Each page has the licence text.")
+        footer: qsTr("This list shows the components in this app. Each page has the licence text.")
         visible: root.about.components.length > 0
 
         Repeater {

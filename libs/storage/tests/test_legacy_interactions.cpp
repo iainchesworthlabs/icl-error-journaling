@@ -188,9 +188,7 @@ TEST_CASE("legacy.db_upgrade: a kill at any point of the rename leaves version 4
             return {};
         }
         snapshots.emplace_back();
-        std::filesystem::copy(store.root(), snapshots.back().path(),
-                              std::filesystem::copy_options::recursive |
-                                  std::filesystem::copy_options::overwrite_existing);
+        copy_open_store(store.root(), snapshots.back().path());
         return {};
     };
     REQUIRE(

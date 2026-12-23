@@ -1,0 +1,1 @@
+**The totals count observations too.** With "Include a totals line" on, a log that holds observations ends with a second line, such as "Observations: Paired with 2, Began task 1". It counts by type and never names a person. The "Totals:" line for errors is as before, and so is a log with no observations. Not yet run on a device.

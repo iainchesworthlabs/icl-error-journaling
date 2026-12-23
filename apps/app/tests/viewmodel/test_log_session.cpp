@@ -1339,7 +1339,7 @@ TEST_CASE("The unit is checked from its two parts, and the environment must be o
 
     // The environment is a choice. One that is not in the list is refused, with a plain sentence, whatever its shape.
     const QString not_listed = check("27", "staging");
-    CHECK(not_listed == QStringLiteral("Choose an environment from the list."));
+    CHECK(not_listed == QStringLiteral("Select an environment from the list."));
     CHECK(check("27", "Prod") == QStringLiteral("An environment uses lower-case letters, digits and dashes."));
     CHECK(check("27", "pre prod") == QStringLiteral("An environment uses lower-case letters, digits and dashes."));
     CHECK(check("27", "-prod") == QStringLiteral("An environment uses lower-case letters, digits and dashes."));
@@ -1645,9 +1645,9 @@ TEST_CASE("A tap that is not saved says which type, with the words of the banner
     REQUIRE(failed.count() == 1);
     CHECK(failed.at(0).at(0).toString() == WRONG_RESPONSE);
     CHECK(failed.at(0).at(1).toString() == QStringLiteral("Wrong Response"));
-    CHECK(failed.at(0).at(2).toString() == QStringLiteral("Wrong Response wasn’t saved"));
+    CHECK(failed.at(0).at(2).toString() == QStringLiteral("The app did not save Wrong Response"));
     CHECK(failed.at(0).at(3).toString() ==
-          QStringLiteral("Nothing was added to the log. Tap Wrong Response again to log it."));
+          QStringLiteral("The app did not add an entry to the log. Double-tap Wrong Response to log it again."));
 
     // A tap that is saved says nothing of the kind.
     REQUIRE(rig.session->recordError(WRONG_RESPONSE));
@@ -1670,7 +1670,7 @@ TEST_CASE("A tap refused because too many writes wait also says which type", "[v
 
     REQUIRE(failed.count() == 1);
     CHECK(failed.at(0).at(1).toString() == QStringLiteral("Sequence Out of Order"));
-    CHECK(failed.at(0).at(2).toString() == QStringLiteral("Sequence Out of Order wasn’t saved"));
+    CHECK(failed.at(0).at(2).toString() == QStringLiteral("The app did not save Sequence Out of Order"));
     rig.gateway.run_all();
 }
 
@@ -1821,7 +1821,7 @@ TEST_CASE("A Change of the version carries its commit into the entry, the line a
     CHECK(rig.session->previewVersionChange(QStringLiteral("1.5.0"), QStringLiteral("xyz"), when) ==
           rig.session->validateCommit(QStringLiteral("xyz")));
     CHECK(rig.session->previewVersionChange(QStringLiteral("1.4.2"), QStringLiteral("a1b2c3d"), when) ==
-          QStringLiteral("That is already the current value."));
+          QStringLiteral("This value is the same as the current value."));
     // The same number with another commit is a real change.
     CHECK(rig.session->previewVersionChange(QStringLiteral("1.4.2"), QStringLiteral("0123456"), when) ==
           QStringLiteral("09:05 Software Version changed: v1.4.2 (a1b2c3d) \u2192 v1.4.2 (0123456)"));
@@ -1900,7 +1900,8 @@ std::optional<std::string> attached_note_of(const Entry& entry)
 
 } // namespace
 
-TEST_CASE("recordErrorEntry names the entry the tap makes, and refuses what recordError refuses", "[viewmodel][session]")
+TEST_CASE("recordErrorEntry names the entry the tap makes, and refuses what recordError refuses",
+          "[viewmodel][session]")
 {
     SessionRig rig;
     QSignalSpy recorded(rig.session.get(), &LogSession::entryRecorded);
@@ -2086,7 +2087,7 @@ QVariantMap extra_row(const char* label, const char* version, const char* commit
     return row;
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("The other versions are corrected as a list, shown as a summary, and a typed v is not doubled",
           "[viewmodel][session][extra-versions]")
@@ -2121,8 +2122,8 @@ TEST_CASE("A row of the other versions is refused with a message for the field i
           "[viewmodel][session][extra-versions]")
 {
     SessionRig rig(Options().existing());
-    QVariantList rows{extra_row("Influencer", "4.5.0"), extra_row("influencer", "4.6.0"), extra_row("Software", "1.0.0"),
-                      extra_row("Gateway", "2.0"), extra_row("", "1.0.0")};
+    QVariantList rows{extra_row("Influencer", "4.5.0"), extra_row("influencer", "4.6.0"),
+                      extra_row("Software", "1.0.0"), extra_row("Gateway", "2.0"), extra_row("", "1.0.0")};
     CHECK(rig.session->validateExtraRow(rows, 0).isEmpty());
     CHECK(rig.session->extraRowField(rows, 0).isEmpty());
     CHECK_FALSE(rig.session->validateExtraRow(rows, 1).isEmpty());
@@ -2160,8 +2161,9 @@ TEST_CASE("A version typed with a v is saved once and shown without the v the fi
     CHECK_FALSE(rig.session->validateVersion(QStringLiteral("vv1.4.3"), QString()).isEmpty());
 }
 
-TEST_CASE("session.new_log_carries_names: a new log starts with the names of the other versions and no value, nothing else",
-          "[unit][viewmodel][session][extra-versions]")
+TEST_CASE(
+    "session.new_log_carries_names: a new log starts with the names of the other versions and no value, nothing else",
+    "[unit][viewmodel][session][extra-versions]")
 {
     SessionRig rig(Options().existing());
     QVariantList rows{extra_row("Influencer", "4.5.0"), extra_row("Gateway", "2.0.1")};
@@ -2191,7 +2193,8 @@ TEST_CASE("session.new_log_carries_names: a new log starts with the names of the
     CHECK_FALSE(rig.session->missing_fields().contains(QStringLiteral("extra_version:Influencer")));
 }
 
-TEST_CASE("session.new_log_drops_removed: a name taken off in a log is not on the next one", "[unit][viewmodel][session][extra-versions]")
+TEST_CASE("session.new_log_drops_removed: a name taken off in a log is not on the next one",
+          "[unit][viewmodel][session][extra-versions]")
 {
     SessionRig rig(Options().existing());
     REQUIRE(rig.session->correctExtraVersions({extra_row("Influencer", "4.5.0"), extra_row("Gateway", "2.0.1")}));
@@ -2205,7 +2208,8 @@ TEST_CASE("session.new_log_drops_removed: a name taken off in a log is not on th
     CHECK(rig.session->extra_versions().at(0).toMap().value(QStringLiteral("label")) == QStringLiteral("Gateway"));
 }
 
-TEST_CASE("session.new_log_no_names: a log with no other versions starts one with none", "[unit][viewmodel][session][extra-versions]")
+TEST_CASE("session.new_log_no_names: a log with no other versions starts one with none",
+          "[unit][viewmodel][session][extra-versions]")
 {
     SessionRig rig(Options().existing());
     rig.world.m_Clock.advance(24h);

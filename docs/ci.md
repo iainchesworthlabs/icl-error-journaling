@@ -179,8 +179,13 @@ filter keeps from running never reports. It installs Qt's iOS kit and the macOS 
 looks inside the device bundle (`apps/app/packaging/ios/verify_app.sh`); it needs no secret. The signed build and the TestFlight upload are the `ios` job of `release.yml`
 (`docs/releasing.md`).
 
-There is no Windows leg and no desktop package: both are out of scope. Android is built and smoke-tested, and not released. Run every leg on a
-branch with `gh workflow run ci.yml --ref <branch>`, and the iOS build with `gh workflow run ios-build.yml --ref <branch>`.
+`desktop-build.yml` builds the Windows installer and the Linux packages, unsigned. It looks inside them
+(`tools/ci/check_desktop_package.py`), installs them on the runner, starts the installed program, and uploads the packages as
+artifacts for 14 days. It also runs the tests on Windows. It has the path filters of `ios-build.yml` for the same reason: a
+pull request runs it only when it touches the packaging or the Windows code, and a push to `develop` runs it for every change
+to the app. `ci.yml` has no Windows leg. Android is built and smoke-tested, and not released. Run every leg on a
+branch with `gh workflow run ci.yml --ref <branch>`, the iOS build with `gh workflow run ios-build.yml --ref <branch>`, and the
+desktop packages with `gh workflow run desktop-build.yml --ref <branch>`.
 Nothing in CI runs on a device or in the simulator: the bundle is built and inspected, not started.
 
 ## Actions cache
@@ -275,7 +280,7 @@ private to the iOS directory (`top_view_controller`) is listed in the script and
 
 - Qt's Linux kit for the host tools, then the Android `arm64-v8a` and `armeabi-v7a` kits (all through `setup-qt`, with the pinned
   aqtinstall source the iOS build uses, because aqtinstall 3.3.0 cannot read Qt 6.12's `all_os` repository);
-- NDK `27.2.12479018`, `platforms;android-37.0` and `build-tools;37.0.0` with the runner's `sdkmanager`, and the runner's
+- NDK `30.0.16248370`, `platforms;android-37.0` and `build-tools;37.0.0` with the runner's `sdkmanager`, and the runner's
   JDK 21.
 
 It builds `android-release` (both ABIs, through Qt's multi-ABI build) and runs `tools/ci/check_android_package.py` on the APK and the bundle. The check fails when:
@@ -501,7 +506,7 @@ The **Confidentiality** job of `ci.yml` is part of CI Status. It runs the unit t
   `apps/app/qml/components/HelpTopics.qml` and the pages of `docs/`: the app's `siteUrl` is not `site_url` of `mkdocs.yml`; a
   topic has fewer than two or more than five paragraphs, or names a page that is not a file of the guide, or a heading
   (`anchor`) that the page does not have (the anchor is the one MkDocs makes of the heading); the pages of the Help group
-  (guide, support, privacy) or the heading that "How to fix a setup file" opens are missing; or a screen asks for a topic
+  (guide, support, privacy) or the heading that "How to correct a setup file" opens are missing; or a screen asks for a topic
   id that does not exist. So a heading of the guide cannot be renamed, or a page moved, without the app's links changing in
   the same pull request. It needs no build. `tools/ci/precheck.py` runs it too. When the site moves to a custom domain,
   change `site_url` and `siteUrl` together (the check fails until they match) and the host allowed in

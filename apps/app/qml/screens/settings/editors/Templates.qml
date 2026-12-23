@@ -89,7 +89,7 @@ Item {
                         width: parent.width
                         visible: repeater.count > 0
                         title: qsTr("Chips on the Log screen · %1").arg(repeater.count)
-                        footer: qsTr("Tapping a chip asks its question and adds a note to the log.")
+                        footer: qsTr("When you tap a chip, the app shows its question and adds a note to the log.")
 
                         Repeater {
                             id: repeater

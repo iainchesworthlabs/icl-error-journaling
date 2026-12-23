@@ -9,7 +9,7 @@ import ErrorJournalingApp
 //   "It changed during the day"   a Change: `session.changeHeader` records a timed entry in the log, at a time that
 //                                 starts at now and may be earlier (the tumbler gives local seconds; the model turns
 //                                 them into an instant, so QML does no time arithmetic)
-//   "I typed it wrong"            a Correct: `session.correctHeader` fixes the value and writes no entry
+//   "The version was incorrect"   a Correct: `session.correctHeader` fixes the value and writes no entry
 //
 // The sheet shows the exact line the log will get: it is `session.previewVersionChange`, made by the renderer from the
 // same arguments `changeVersion` takes, and nothing here builds or edits it. The new value is checked as it is typed with
@@ -85,7 +85,7 @@ Sheet {
         if (accepted)
             close();
         else
-            refusal = changing && previewText.length > 0 ? previewText : qsTr("The version was not saved. Please try again.");
+            refusal = changing && previewText.length > 0 ? previewText : qsTr("The app did not save the version. Try again.");
     }
 
     // The gaps of the design: 10 between the question and the cards and between the cards, 22 before each group.
@@ -246,15 +246,15 @@ Sheet {
                     ChoiceCard {
                         objectName: "versionChanged"
                         title: qsTr("It changed during the day")
-                        description: qsTr("For example an over-the-air update. Adds a timed entry to the log.")
+                        description: qsTr("For example, after an over-the-air update. This adds an entry with the time to the log.")
                         selected: root.changing
                         onClicked: root.changing = true
                     }
 
                     ChoiceCard {
                         objectName: "versionTypo"
-                        title: qsTr("I typed it wrong")
-                        description: qsTr("Corrects the value. Nothing is added to the log.")
+                        title: qsTr("The version was incorrect")
+                        description: qsTr("Corrects the value without a new entry in the log.")
                         selected: !root.changing
                         onClicked: root.changing = false
                     }
@@ -375,7 +375,7 @@ Sheet {
                     font: Theme.font.footnote.font
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Theme.font.footnote.linePitch
-                    text: qsTr("The short code (7 to 12 letters and numbers) that identifies the exact build. Leave it empty if you can’t get it.")
+                    text: qsTr("The short code (7 to 12 letters and numbers) that identifies the build. If you do not know the code, keep this field empty.")
                     wrapMode: Text.WordWrap
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text
@@ -440,7 +440,7 @@ Sheet {
                     font: Theme.font.footnote.font
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Theme.font.footnote.linePitch
-                    text: qsTr("Entries before %1 keep %2. Entries after it use %3.").arg(root.timeLabel).arg(root.fromText).arg(root.toDisplay)
+                    text: qsTr("Entries before %1 keep %2. Entries after %1 use %3.").arg(root.timeLabel).arg(root.fromText).arg(root.toDisplay)
                     wrapMode: Text.WordWrap
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text

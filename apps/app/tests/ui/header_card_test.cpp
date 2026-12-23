@@ -110,7 +110,7 @@ TEST_CASE("header_card.fields: a missing field reads as a prompt and not as a ga
     const QStringList texts = shown_texts(rig, card);
     CHECK(texts.contains(QStringLiteral("Unit —")));
     CHECK(texts.contains(QStringLiteral("Location not set · v —")));
-    CHECK(texts.contains(QStringLiteral("Not filled in yet: UNIT number, Location, Version")));
+    CHECK(texts.contains(QStringLiteral("These fields are empty: UNIT number, Location, Version")));
     for (const QString& text : texts)
     {
         CHECK_FALSE(text.trimmed().isEmpty());
@@ -121,7 +121,7 @@ TEST_CASE("header_card.fields: a missing field reads as a prompt and not as a ga
     REQUIRE(iface != nullptr);
     const QString name = iface->text(QAccessible::Name);
     CHECK(name.contains(QStringLiteral("Unit not set")));
-    CHECK(name.contains(QStringLiteral("Not filled in yet: UNIT number, Location, Version")));
+    CHECK(name.contains(QStringLiteral("These fields are empty: UNIT number, Location, Version")));
 
     // The strip is inside the card, so the card is taller than when nothing is missing.
     CHECK(rig.geometry(card).height() > full_height);
@@ -138,10 +138,10 @@ TEST_CASE(
     card->setProperty("missingFields", QStringList{QStringLiteral("software_commit")});
     rig.layout();
     CHECK(card->property("missingText").toString() == QStringLiteral("Commit"));
-    CHECK(shown_texts(rig, card).contains(QStringLiteral("Not filled in yet: Commit")));
+    CHECK(shown_texts(rig, card).contains(QStringLiteral("These fields are empty: Commit")));
     QAccessibleInterface* iface = QAccessible::queryAccessibleInterface(card);
     REQUIRE(iface != nullptr);
-    CHECK(iface->text(QAccessible::Name).contains(QStringLiteral("Not filled in yet: Commit")));
+    CHECK(iface->text(QAccessible::Name).contains(QStringLiteral("These fields are empty: Commit")));
     // The strip is a reminder with a mark and a count's worth of words, not colour alone.
     QQuickItem* strip = rig.find(QStringLiteral("headerStrip"), card);
     REQUIRE(strip != nullptr);
@@ -165,7 +165,7 @@ TEST_CASE("header_card.fields: filling a field changes the prompt, the strip and
 
     const QStringList texts = shown_texts(rig, card);
     CHECK(texts.contains(QStringLiteral("UNIT-27")));
-    CHECK(texts.contains(QStringLiteral("Not filled in yet: Location, Version")));
+    CHECK(texts.contains(QStringLiteral("These fields are empty: Location, Version")));
     CHECK(card->property("missingCount").toInt() == 2);
     QAccessibleInterface* iface = QAccessible::queryAccessibleInterface(card);
     REQUIRE(iface != nullptr);
@@ -257,12 +257,13 @@ TEST_CASE("header_card.cross_cutting: names, targets, order and text scale, in l
     }
 }
 
-TEST_CASE("header_card.extra_version: a carried version with no value is named in the strip by its name", "[ui][header_card]")
+TEST_CASE("header_card.extra_version: a carried version with no value is named in the strip by its name",
+          "[ui][header_card]")
 {
     UiRig rig;
     QQuickItem* card = card_of(rig, FULL);
     card->setProperty("missingFields", QStringList{QStringLiteral("extra_version:Influencer")});
     rig.layout();
     CHECK(card->property("missingText").toString() == QStringLiteral("Influencer version"));
-    CHECK(shown_texts(rig, card).contains(QStringLiteral("Not filled in yet: Influencer version")));
+    CHECK(shown_texts(rig, card).contains(QStringLiteral("These fields are empty: Influencer version")));
 }

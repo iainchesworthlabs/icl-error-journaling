@@ -135,7 +135,7 @@ SettingsPage {
         objectName: "settingsLoadProblem"
         width: parent.width
         visible: root.settings.loadProblem.length > 0
-        title: qsTr("Your saved setup could not be used")
+        title: qsTr("The app could not use your saved setup")
         message: root.settings.loadProblem
         tone: Banner.Warning
         closable: false
@@ -215,7 +215,7 @@ SettingsPage {
             font: Theme.font.footnote.font
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.font.footnote.linePitch
-            text: board.selectedPosition > 0 ? qsTr("Tap a tile to select it. Hold and drag to move it, or use the buttons. Each type keeps its colour.") : qsTr("Hold and drag a tile to move it. Tap a tile to change its error type, or + to add one. Each type keeps its colour.")
+            text: board.selectedPosition > 0 ? qsTr("Tap a tile to select it. To move the tile, hold and drag it, or use the buttons. Each type keeps its colour.") : qsTr("Hold and drag a tile to move it. Tap a tile to change its error type. Tap + to add an error type. Each type keeps its colour.")
             wrapMode: Text.WordWrap
         }
 
@@ -232,12 +232,12 @@ SettingsPage {
             width: parent.width
             visible: root.boards !== null
             title: qsTr("Second board")
-            footer: root.boards !== null && root.boards.interactionsEnabled ? qsTr("Turn this off to hide the board. Nothing is deleted: entries stay in the log, and the types and people are kept for next time.") : qsTr("A second board for what you did, with the people involved if you want them. Off, the app is exactly as it was.")
+            footer: root.boards !== null && root.boards.interactionsEnabled ? qsTr("Set this to off to hide the board. The app does not delete the entries, the types or the people.") : qsTr("A second board for the work that you did. You can also include the people who helped. When this is off, the app does not show the board.")
 
             SettingsSwitchRow {
                 objectName: "settingsSecondBoardRow"
                 text: qsTr("Second board: Observations")
-                description: qsTr("For what you did, as well as what went wrong")
+                description: qsTr("For the work that you did and the errors that occurred")
                 checked: root.boards !== null && root.boards.interactionsEnabled
                 onToggled: wanted => {
                     root.boards.interactionsEnabled = wanted;
@@ -384,7 +384,7 @@ SettingsPage {
             objectName: "settingsHelpGroup"
             width: parent.width
             title: qsTr("Help")
-            footer: qsTr("Quick help works without a connection. The guide, support and privacy pages open in your browser.")
+            footer: qsTr("You can read the quick help without a connection. The guide, support and privacy pages open in your browser.")
 
             ListRow {
                 objectName: "settingsQuickHelp"

@@ -180,7 +180,7 @@ Sheet {
                 objectName: "colourGroup"
                 width: parent.width
                 title: qsTr("Colour")
-                footer: !root.adding ? "" : root.targetPosition > 0 ? qsTr("It goes on the board at position %1.").arg(root.targetPosition) : qsTr("The board is full, so it goes in Other. Tap a tile in Settings to put it on the board.")
+                footer: !root.adding ? "" : root.targetPosition > 0 ? qsTr("The app puts it on the board at position %1.").arg(root.targetPosition) : qsTr("The board is full. Thus, the app puts the type in Other. To put it on the board, tap a tile in Settings.")
                 surface: Theme.colour.surfaceRaised
 
                 Item {
@@ -190,7 +190,7 @@ Sheet {
                     width: parent.width
                     height: Math.max(Theme.size.listRowHeight, colourText.height + Theme.space.sectionGap)
                     Accessible.role: Accessible.StaticText
-                    Accessible.name: qsTr("Colour %1. It stays with the type when the board is reordered.").arg(root.colourName)
+                    Accessible.name: qsTr("Colour %1. The type keeps this colour when you change the sequence of the board.").arg(root.colourName)
 
                     Rectangle {
                         objectName: "editSwatch"
@@ -232,7 +232,7 @@ Sheet {
                             width: parent.width
                             color: Theme.colour.textSecondary
                             font: Theme.font.caption.font
-                            text: qsTr("Stays with the type when the board is reordered")
+                            text: qsTr("The type keeps this colour when you change the sequence of the board")
                             wrapMode: Text.WordWrap
                             Accessible.ignored: true
                         }
@@ -249,7 +249,7 @@ Sheet {
                 width: parent.width
                 visible: !root.adding
                 surface: Theme.colour.surfaceRaised
-                footer: root.retireRefusal.length > 0 ? root.retireRefusal : qsTr("A retired type disappears from the board and from Other. It stays on entries already logged.")
+                footer: root.retireRefusal.length > 0 ? root.retireRefusal : qsTr("The app removes a retired type from the board and from Other. The type stays on the entries that you logged before.")
 
                 // The mock-up's button: a 54 pt card with the label centred, 17/600, in the destructive colour.
                 Item {

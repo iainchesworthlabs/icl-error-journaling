@@ -48,7 +48,7 @@ SettingsPage {
 
     GroupedList {
         width: parent.width
-        footer: qsTr("A log shows times like %1. The format applies to every log, including earlier days.").arg(root.sampleText)
+        footer: qsTr("A log shows times as %1. All your logs use this format.").arg(root.sampleText)
 
         ListRow {
             objectName: "settingsTime24"

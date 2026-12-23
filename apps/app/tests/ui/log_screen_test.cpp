@@ -13,8 +13,8 @@
 // longpress.draft_undo, longpress.draft_tap, longpress.draft_slow_commit, longpress.draft_failed and
 // longpress.note_action; and the double-tap that logs
 // (4.17a): doubletap.logs, doubletap.window, doubletap.triple, doubletap.slide_off, doubletap.hint, doubletap.hold,
-// doubletap.hold_then_tap and doubletap.voiceover; and what Voice Control does, which says a label and is answered by the
-// control that has it in its name: voicecontrol.tap_tile, voicecontrol.tap_undo, voicecontrol.tap_observation and
+// doubletap.hold_then_tap and doubletap.voiceover; and what Voice Control does, which says a label and is answered by
+// the control that has it in its name: voicecontrol.tap_tile, voicecontrol.tap_undo, voicecontrol.tap_observation and
 // voicecontrol.unique_labels.
 //
 // The project and Stage 3 headers come before the Qt Quick ones, because the core headers define a name that the
@@ -107,10 +107,22 @@ class FakeBridge : public QObject
 public:
     explicit FakeBridge(FakePlatform& platform) : m_Platform(platform) {}
 
-    Q_INVOKABLE void prepareHaptics() { m_Platform.prepare(); }
-    Q_INVOKABLE void setBoardVisible(bool visible) { m_Visible.push_back(visible); }
-    Q_INVOKABLE void hapticImpact(double /*pressTimestamp*/ = 0) { m_Platform.fire(FakePlatform::haptic_kind::IMPACT); }
-    Q_INVOKABLE void hapticSuccess() { m_Platform.fire(FakePlatform::haptic_kind::SUCCESS); }
+    Q_INVOKABLE void prepareHaptics()
+    {
+        m_Platform.prepare();
+    }
+    Q_INVOKABLE void setBoardVisible(bool visible)
+    {
+        m_Visible.push_back(visible);
+    }
+    Q_INVOKABLE void hapticImpact(double /*pressTimestamp*/ = 0)
+    {
+        m_Platform.fire(FakePlatform::haptic_kind::IMPACT);
+    }
+    Q_INVOKABLE void hapticSuccess()
+    {
+        m_Platform.fire(FakePlatform::haptic_kind::SUCCESS);
+    }
 
     std::vector<bool> m_Visible;
 
@@ -118,7 +130,8 @@ private:
     FakePlatform& m_Platform;
 };
 
-/// The dictation part of the bridge, with the names of `QmlBridge`: the screen starts and stops it, and the test says the words.
+/// The dictation part of the bridge, with the names of `QmlBridge`: the screen starts and stops it, and the test says
+/// the words.
 class FakeDictationBridge : public QObject
 {
     Q_OBJECT
@@ -126,8 +139,14 @@ class FakeDictationBridge : public QObject
     Q_PROPERTY(bool dictating READ dictating NOTIFY dictatingChanged)
 
 public:
-    [[nodiscard]] bool dictation_available() const { return true; }
-    [[nodiscard]] bool dictating() const { return m_Dictating; }
+    [[nodiscard]] bool dictation_available() const
+    {
+        return true;
+    }
+    [[nodiscard]] bool dictating() const
+    {
+        return m_Dictating;
+    }
 
     Q_INVOKABLE void startDictation()
     {
@@ -179,8 +198,8 @@ private:
 };
 
 /// The part of the settings model the screen calls, with the names of `SettingsModel`: the templates for the chips, the
-/// unit prefix of the card, `patternToField` and `previewTemplateLine`, which writes the line as the renderer does for a value (the sample
-/// "1" while it is blank, at the sample time 10:30).
+/// unit prefix of the card, `patternToField` and `previewTemplateLine`, which writes the line as the renderer does for
+/// a value (the sample "1" while it is blank, at the sample time 10:30).
 class FakeSettings : public QObject
 {
     Q_OBJECT
@@ -193,12 +212,25 @@ class FakeSettings : public QObject
 public:
     explicit FakeSettings(QObject* templates) : m_Templates(templates) {}
 
-    [[nodiscard]] QObject* templates() const { return m_Templates; }
-    [[nodiscard]] QString unit_prefix() const { return QStringLiteral("UNIT"); }
-    [[nodiscard]] QString time_style() const { return QStringLiteral("24h"); }
-    [[nodiscard]] bool time_seconds() const { return false; }
+    [[nodiscard]] QObject* templates() const
+    {
+        return m_Templates;
+    }
+    [[nodiscard]] QString unit_prefix() const
+    {
+        return QStringLiteral("UNIT");
+    }
+    [[nodiscard]] QString time_style() const
+    {
+        return QStringLiteral("24h");
+    }
+    [[nodiscard]] bool time_seconds() const
+    {
+        return false;
+    }
 
-    Q_INVOKABLE QString previewTemplateLine(const QString& pattern, const QString& value, int /*localSeconds*/ = -1) const
+    Q_INVOKABLE QString previewTemplateLine(const QString& pattern, const QString& value,
+                                            int /*localSeconds*/ = -1) const
     {
         QString line = pattern;
         line.replace(QStringLiteral("{value}"), value.trimmed().isEmpty() ? QStringLiteral("1") : value.trimmed());
@@ -232,9 +264,18 @@ public:
         QString m_Location;
     };
 
-    [[nodiscard]] bool available() const { return true; }
-    [[nodiscard]] int count() const { return static_cast<int>(m_Rows.size()); }
-    [[nodiscard]] int rowCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : count(); }
+    [[nodiscard]] bool available() const
+    {
+        return true;
+    }
+    [[nodiscard]] int count() const
+    {
+        return static_cast<int>(m_Rows.size());
+    }
+    [[nodiscard]] int rowCount(const QModelIndex& parent = {}) const override
+    {
+        return parent.isValid() ? 0 : count();
+    }
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override
     {
         const Row& row = m_Rows.at(static_cast<std::size_t>(index.row()));
@@ -256,9 +297,18 @@ public:
         }
         return {};
     }
-    Q_INVOKABLE void setCurrentLocation(const QString& location) { m_CurrentLocation = location; }
-    Q_INVOKABLE QStringList recentIds(int limit) const { return m_Recent.mid(0, limit); }
-    Q_INVOKABLE bool isListed(const QString& id) const { return !nameOf(id).isEmpty(); }
+    Q_INVOKABLE void setCurrentLocation(const QString& location)
+    {
+        m_CurrentLocation = location;
+    }
+    Q_INVOKABLE QStringList recentIds(int limit) const
+    {
+        return m_Recent.mid(0, limit);
+    }
+    Q_INVOKABLE bool isListed(const QString& id) const
+    {
+        return !nameOf(id).isEmpty();
+    }
     Q_INVOKABLE QString labelFor(const QString& id) const
     {
         const QString name = nameOf(id);
@@ -292,7 +342,7 @@ public:
         const QString name = typed.simplified();
         if (name.isEmpty() || !matchFor(name).isEmpty())
         {
-            emit addFailed(QStringLiteral("That name is in the list already."));
+            emit addFailed(QStringLiteral("The name is in the list."));
             return false;
         }
         const QString id = QString::fromStdString(sample_id<PersonId>(100 + m_Rows.size()).format());
@@ -303,7 +353,10 @@ public:
         emit personAdded(id, name);
         return true;
     }
-    Q_INVOKABLE void touch(const QStringList& ids) { m_Touched = ids; }
+    Q_INVOKABLE void touch(const QStringList& ids)
+    {
+        m_Touched = ids;
+    }
 
     void seed(const QString& name, const QString& location = {})
     {
@@ -330,7 +383,10 @@ signals:
 /// it is complete before any model reads it.
 struct ConfiguredSource
 {
-    explicit ConfiguredSource(Configuration configuration) { config.set(std::move(configuration)); }
+    explicit ConfiguredSource(Configuration configuration)
+    {
+        config.set(std::move(configuration));
+    }
 
     FakeConfigurationSource config;
 };
@@ -395,8 +451,8 @@ public:
         : ConfiguredSource(std::move(options.m_Configuration)), m_Env(world.environment()),
           storage(world.m_Clock, &events), registry(m_Env, gateway), feedback(&events), platform(&events),
           session(m_Env, gateway, registry, config, feedback, StartupResult{options.m_Recovery}),
-          board(config, session), interactions(config, session), undo(m_Env, config), clipboard(&events), timeline(m_Env, config, clipboard),
-          settings(&templates), bridge(platform)
+          board(config, session), interactions(config, session), undo(m_Env, config), clipboard(&events),
+          timeline(m_Env, config, clipboard), settings(&templates), bridge(platform)
     {
         if (options.m_Existing)
         {
@@ -461,15 +517,14 @@ public:
 
     [[nodiscard]] QVariantMap properties(bool with_insets = true)
     {
-        QVariantMap map{
-            {QStringLiteral("session"), QVariant::fromValue(static_cast<QObject*>(&session))},
-            {QStringLiteral("board"), QVariant::fromValue(static_cast<QObject*>(&board))},
-            {QStringLiteral("interactionBoard"), QVariant::fromValue(static_cast<QObject*>(&interactions))},
-            {QStringLiteral("people"), QVariant::fromValue(static_cast<QObject*>(&people))},
-            {QStringLiteral("undo"), QVariant::fromValue(static_cast<QObject*>(&undo))},
-            {QStringLiteral("timeline"), QVariant::fromValue(static_cast<QObject*>(&timeline))},
-            {QStringLiteral("settings"), QVariant::fromValue(static_cast<QObject*>(&settings))},
-            {QStringLiteral("bridge"), QVariant::fromValue(static_cast<QObject*>(&bridge))}};
+        QVariantMap map{{QStringLiteral("session"), QVariant::fromValue(static_cast<QObject*>(&session))},
+                        {QStringLiteral("board"), QVariant::fromValue(static_cast<QObject*>(&board))},
+                        {QStringLiteral("interactionBoard"), QVariant::fromValue(static_cast<QObject*>(&interactions))},
+                        {QStringLiteral("people"), QVariant::fromValue(static_cast<QObject*>(&people))},
+                        {QStringLiteral("undo"), QVariant::fromValue(static_cast<QObject*>(&undo))},
+                        {QStringLiteral("timeline"), QVariant::fromValue(static_cast<QObject*>(&timeline))},
+                        {QStringLiteral("settings"), QVariant::fromValue(static_cast<QObject*>(&settings))},
+                        {QStringLiteral("bridge"), QVariant::fromValue(static_cast<QObject*>(&bridge))}};
         if (with_insets)
         {
             map.insert(QStringLiteral("overrideInsets"), true);
@@ -508,8 +563,8 @@ struct Screen
     {
         rig.attach(sim.world.m_Clock);
         rig.attach(sim.gateway);
-        // The hold of a tile is timed by an animation: the driver has to tick between holds (the Timers of the screen, if any,
-        // follow the same clock).
+        // The hold of a tile is timed by an animation: the driver has to tick between holds (the Timers of the screen,
+        // if any, follow the same clock).
         rig.steady_time();
         QVariantMap given = sim.properties();
         if (with_help)
@@ -535,7 +590,10 @@ struct Screen
         REQUIRE(found != nullptr);
         return found;
     }
-    [[nodiscard]] QQuickItem* tile(int row) { return named(QStringLiteral("tile%1").arg(row)); }
+    [[nodiscard]] QQuickItem* tile(int row)
+    {
+        return named(QStringLiteral("tile%1").arg(row));
+    }
     /// The item named `name` under `from`; fails the test when there is none, so no caller dereferences a null pointer.
     [[nodiscard]] QQuickItem* inside(QQuickItem* from, const QString& name)
     {
@@ -544,21 +602,36 @@ struct Screen
         REQUIRE(found != nullptr);
         return found;
     }
-    [[nodiscard]] QString text_of(const QString& name) { return named(name)->property("text").toString(); }
+    [[nodiscard]] QString text_of(const QString& name)
+    {
+        return named(name)->property("text").toString();
+    }
     [[nodiscard]] QObject* child(QQuickItem* from, const QString& name)
     {
         auto* found = from->findChild<QObject*>(name);
         REQUIRE(found != nullptr);
         return found;
     }
-    [[nodiscard]] bool badge_visible(int row) { return inside(tile(row), QStringLiteral("tileBadge"))->isVisible(); }
+    [[nodiscard]] bool badge_visible(int row)
+    {
+        return inside(tile(row), QStringLiteral("tileBadge"))->isVisible();
+    }
     [[nodiscard]] QString badge_text(int row)
     {
         return inside(tile(row), QStringLiteral("tileBadgeText"))->property("text").toString();
     }
-    [[nodiscard]] QString last_line() { return text_of(QStringLiteral("lastBarLine")); }
-    [[nodiscard]] bool toast_shown() { return named(QStringLiteral("logToast"))->property("active").toBool(); }
-    [[nodiscard]] QString toast_text() { return text_of(QStringLiteral("toastText")); }
+    [[nodiscard]] QString last_line()
+    {
+        return text_of(QStringLiteral("lastBarLine"));
+    }
+    [[nodiscard]] bool toast_shown()
+    {
+        return named(QStringLiteral("logToast"))->property("active").toBool();
+    }
+    [[nodiscard]] QString toast_text()
+    {
+        return text_of(QStringLiteral("toastText"));
+    }
 
     /// A double-tap on the tile (two taps `DOUBLE_TAP_GAP` apart), the commit, and then the time that lets the window
     /// of the gesture run out, so that the next tap on the tile is the first of a new one.
@@ -620,7 +693,7 @@ QString times(int count)
     return QString::fromUtf8("\xC3\x97") + QString::number(count);
 }
 
-}  // namespace
+} // namespace
 
 // ------------------------------------------------------------------------------------------------- loading
 
@@ -661,8 +734,9 @@ TEST_CASE(
     screen.rig.layout();
 
     // The labels are there now, and the shapes are where they were.
-    CHECK(screen.inside(screen.tile(STOPPED_RESPONDING_ROW), QStringLiteral("tileLabel"))->property("text").toString() ==
-          QStringLiteral("Stopped Responding"));
+    CHECK(
+        screen.inside(screen.tile(STOPPED_RESPONDING_ROW), QStringLiteral("tileLabel"))->property("text").toString() ==
+        QStringLiteral("Stopped Responding"));
     CHECK(screen.inside(screen.tile(STOPPED_RESPONDING_ROW), QStringLiteral("tileLabel"))->isVisible());
     for (int row = 0; row < ROWS; ++row)
     {
@@ -1008,7 +1082,8 @@ TEST_CASE("log.dictation: the microphone starts and stops it, the words go into 
     emit dictation.dictationText(QStringLiteral("stopped responding near the stage"));
     screen.rig.layout();
     CHECK(sim.session.draft() == QStringLiteral("stopped responding near the stage"));
-    CHECK(screen.named(QStringLiteral("noteInput"))->property("text").toString() == QStringLiteral("stopped responding near the stage"));
+    CHECK(screen.named(QStringLiteral("noteInput"))->property("text").toString() ==
+          QStringLiteral("stopped responding near the stage"));
 
     screen.rig.tap(mic);
     CHECK(dictation.m_Stops == 1);
@@ -1106,11 +1181,10 @@ TEST_CASE("log.template: a chip opens the value prompt, Add records the template
     CHECK(field->property("label").toString() == QStringLiteral("Which task?"));
     CHECK(sheet->property("accessibleName").toString() == QStringLiteral("Began task"));
     // The line the note will have, as the settings model writes it, with the sample value while the field is blank.
-    CHECK(screen.text_of(QStringLiteral("templateValuePreviewText")) ==
-          QStringLiteral("10:30 Began task 1"));
+    CHECK(screen.text_of(QStringLiteral("templateValuePreviewText")) == QStringLiteral("10:30 Began task 1"));
     // The footnote names the line as the template editor writes it: [answer], not the stored {value}.
     CHECK(screen.named(QStringLiteral("templateValuePreview"))->property("footer").toString() ==
-          QStringLiteral("Saved with the template “Began task”, as “Began task [answer]”."));
+          QStringLiteral("This note uses the template “Began task” and the line “Began task [answer]”."));
 
     // Add with nothing typed: refused, the sheet stays, nothing is recorded.
     screen.rig.tap(screen.named(QStringLiteral("navTrailing")));
@@ -1123,8 +1197,7 @@ TEST_CASE("log.template: a chip opens the value prompt, Add records the template
     screen.rig.type(QStringLiteral("1"));
     CHECK(field->property("text").toString() == QStringLiteral("1"));
     CHECK(field->property("errorText").toString().isEmpty());
-    CHECK(screen.text_of(QStringLiteral("templateValuePreviewText")) ==
-          QStringLiteral("10:30 Began task 1"));
+    CHECK(screen.text_of(QStringLiteral("templateValuePreviewText")) == QStringLiteral("10:30 Began task 1"));
     screen.rig.tap(screen.named(QStringLiteral("navTrailing")));
     sim.gateway.run_all();
     screen.rig.settle();
@@ -1230,9 +1303,10 @@ TEST_CASE("log.write_failed: a failing commit shows the banner, no count, no toa
 
     CHECK(banner->isVisible());
     // The banner names the type that was not saved (`session.recordFailed`), and there is one banner for it.
-    CHECK(screen.text_of(QStringLiteral("bannerTitle")) == QString::fromUtf8("Stopped Responding wasn\xE2\x80\x99t saved"));
+    CHECK(screen.text_of(QStringLiteral("bannerTitle")) ==
+          QString::fromUtf8("The app did not save Stopped Responding"));
     CHECK(screen.text_of(QStringLiteral("bannerMessage")) ==
-          QStringLiteral("Nothing was added to the log. Tap Stopped Responding again to log it."));
+          QStringLiteral("The app did not add an entry to the log. Double-tap Stopped Responding to log it again."));
     CHECK(banner->property("floating").toBool());
     CHECK(sim.events.count(EventKind::WRITE_FAILED, "recordError") == 1);
     CHECK(sim.events.count(EventKind::CONFIRMATION) == 0);
@@ -1266,7 +1340,7 @@ TEST_CASE("log.write_failed: the banner can be closed, and a failed undo shows i
     sim.gateway.run_all();
     screen.rig.settle();
     CHECK(banner->isVisible());
-    CHECK(screen.text_of(QStringLiteral("bannerMessage")).contains(QStringLiteral("could not be undone")));
+    CHECK(screen.text_of(QStringLiteral("bannerMessage")).contains(QStringLiteral("could not undo this")));
     CHECK(sim.entries().size() == 1);
 
     // A frame later, as a finger is.
@@ -1615,11 +1689,12 @@ void hold_and_commit(Screen& screen, LogRig& sim, int row)
     screen.rig.release(finger);
 }
 
-}  // namespace
+} // namespace
 
-TEST_CASE("longpress.opens_note: a hold beyond 500 ms on an empty composer opens the Edit sheet on the new entry, with the "
-          "cursor in the note; a shorter press opens nothing",
-          "[ui][log][longpress]")
+TEST_CASE(
+    "longpress.opens_note: a hold beyond 500 ms on an empty composer opens the Edit sheet on the new entry, with the "
+    "cursor in the note; a shorter press opens nothing",
+    "[ui][log][longpress]")
 {
     LogRig sim(Options().existing());
     sim.load();
@@ -1660,7 +1735,8 @@ TEST_CASE("longpress.opens_note: a hold beyond 500 ms on an empty composer opens
     CHECK(attached_note(entries.back()).isEmpty());
 }
 
-TEST_CASE("longpress.opens_note: Other, an empty position and a finger that slides off are not holds", "[ui][log][longpress]")
+TEST_CASE("longpress.opens_note: Other, an empty position and a finger that slides off are not holds",
+          "[ui][log][longpress]")
 {
     Configuration configuration = sample_configuration();
     configuration.m_ErrorTypes.resize(9);
@@ -1685,7 +1761,7 @@ TEST_CASE("longpress.opens_note: Other, an empty position and a finger that slid
     const int finger = screen.rig.press(tile);
     screen.rig.advance(200ms);
     screen.rig.move(finger, tile, QPointF(tile->width() + 60, tile->height() / 2));
-        screen.rig.advance(HOLD);
+    screen.rig.advance(HOLD);
     screen.rig.release(finger);
     screen.rig.advance(500ms);
     sim.gateway.run_all();
@@ -1808,8 +1884,9 @@ TEST_CASE("longpress.slow_commit: the hold records the entry, and the sheet wait
     CHECK(screen.inside(edit_sheet(screen), QStringLiteral("editNote"))->hasActiveFocus());
 }
 
-TEST_CASE("longpress.voiceover: no gesture is needed: activating a tile records once and opens nothing, and Edit is the path",
-          "[ui][log][longpress]")
+TEST_CASE(
+    "longpress.voiceover: no gesture is needed: activating a tile records once and opens nothing, and Edit is the path",
+    "[ui][log][longpress]")
 {
     LogRig sim(Options().existing());
     sim.load();
@@ -1831,8 +1908,9 @@ TEST_CASE("longpress.voiceover: no gesture is needed: activating a tile records 
     }
 }
 
-TEST_CASE("longpress.draft_attaches: a hold with a draft attaches it to the same line, records once and clears the draft",
-          "[ui][log][longpress]")
+TEST_CASE(
+    "longpress.draft_attaches: a hold with a draft attaches it to the same line, records once and clears the draft",
+    "[ui][log][longpress]")
 {
     LogRig sim(Options().existing());
     sim.load();
@@ -1872,7 +1950,8 @@ TEST_CASE("longpress.draft_attaches: a hold with a draft attaches it to the same
     CHECK(sim.feedback.saved_notes().front() == entries.front().m_Id);
 }
 
-TEST_CASE("longpress.draft_undo: one Undo removes the entry with its note and puts the draft back", "[ui][log][longpress]")
+TEST_CASE("longpress.draft_undo: one Undo removes the entry with its note and puts the draft back",
+          "[ui][log][longpress]")
 {
     LogRig sim(Options().existing());
     sim.load();
@@ -1931,8 +2010,9 @@ TEST_CASE("longpress.draft_tap: a double-tap with a draft leaves the draft alone
     CHECK(sim.session.draft() == DEVICE_NOTE);
 }
 
-TEST_CASE("longpress.draft_slow_commit: a hold with a draft that passes before the commit attaches it once the entry is in",
-          "[ui][log][longpress]")
+TEST_CASE(
+    "longpress.draft_slow_commit: a hold with a draft that passes before the commit attaches it once the entry is in",
+    "[ui][log][longpress]")
 {
     LogRig sim(Options().existing());
     sim.load();
@@ -1957,8 +2037,9 @@ TEST_CASE("longpress.draft_slow_commit: a hold with a draft that passes before t
     CHECK_FALSE(edit_sheet_open(screen));
 }
 
-TEST_CASE("longpress.draft_failed: when the attach cannot be saved the entry stays, the draft stays, and the banner says so",
-          "[ui][log][longpress]")
+TEST_CASE(
+    "longpress.draft_failed: when the attach cannot be saved the entry stays, the draft stays, and the banner says so",
+    "[ui][log][longpress]")
 {
     LogRig sim(Options().existing());
     sim.load();
@@ -1984,9 +2065,10 @@ TEST_CASE("longpress.draft_failed: when the attach cannot be saved the entry sta
     CHECK(screen.toast_text() == QStringLiteral("Stopped Responding logged at 08:55"));
 }
 
-TEST_CASE("longpress.note_action: with a draft each tile has a VoiceOver element 'Log <name> with note' that logs with it; "
-          "without a draft there is none",
-          "[ui][log][longpress]")
+TEST_CASE(
+    "longpress.note_action: with a draft each tile has a VoiceOver element 'Log <name> with note' that logs with it; "
+    "without a draft there is none",
+    "[ui][log][longpress]")
 {
     LogRig sim(Options().existing());
     sim.load();
@@ -2359,7 +2441,7 @@ QJsonObject budget()
 constexpr double PRESS_BUDGET_MS = 16.0;
 constexpr int PRESSES = 200;
 
-}  // namespace
+} // namespace
 
 TEST_CASE(
     "perf.press_path: from the second tap's touch to the visual feedback, p95 over 200 double-taps is under 16 ms, the "
@@ -2437,10 +2519,10 @@ TEST_CASE("perf.scene: the items and the delegates of the Log screen stay under 
     // The delegates are the board's 12 tiles and the composer's template chips, one for each template of the sample
     // configuration (two): 14. The rig counts what every Repeater has made, so the chips are in the number; the budget
     // is what the screen needs, and a Repeater or a Loader for each tile would raise it.
-    // The budget is 321 items: the 320 of the screen and the one Loader of the first-run tip, whose card is made only while the
-    // tip is wanted and so costs nothing more once it is closed (Stage 10, 10.6).
-    // Three more for the Interactions board (Stage 14, I-5): the title strip and its Loader, and the Loader of the empty
-    // board. Their contents are made only on that board, so the Errors board pays these three and nothing else.
+    // The budget is 321 items: the 320 of the screen and the one Loader of the first-run tip, whose card is made only
+    // while the tip is wanted and so costs nothing more once it is closed (Stage 10, 10.6). Three more for the
+    // Interactions board (Stage 14, I-5): the title strip and its Loader, and the Loader of the empty board. Their
+    // contents are made only on that board, so the Errors board pays these three and nothing else.
     constexpr int TILE_DELEGATES = 12;
     constexpr int CHIP_DELEGATES = 2;
     CHECK(limit.value(QStringLiteral("delegates")).toInt() == TILE_DELEGATES + CHIP_DELEGATES);
@@ -2477,12 +2559,14 @@ TEST_CASE("perf.first_frame: the loading screen draws all 12 tile rectangles in 
     }
 }
 
-// ------------------------------------------------------------------------------------------------- the board fits (F1, F2)
+// ------------------------------------------------------------------------------------------------- the board fits (F1,
+// F2)
 
 namespace
 {
 
-/// The twelve tiles are at least 88 pt high and wide and wholly above the tab bar, at the text scale the screen has now.
+/// The twelve tiles are at least 88 pt high and wide and wholly above the tab bar, at the text scale the screen has
+/// now.
 void expect_board_fits(Screen& screen)
 {
     const double bottom = screen.rig.window().height() - screen.item->property("bottomClearance").toDouble();
@@ -2498,9 +2582,10 @@ void expect_board_fits(Screen& screen)
 
 } // namespace
 
-TEST_CASE("layout.board_fits: all twelve tiles are wholly above the tab bar at every text size, with the strip of empty "
-          "fields and without",
-          "[ui][log][large]")
+TEST_CASE(
+    "layout.board_fits: all twelve tiles are wholly above the tab bar at every text size, with the strip of empty "
+    "fields and without",
+    "[ui][log][large]")
 {
     SECTION("a first start: four empty fields, so the header card has its strip")
     {
@@ -2559,7 +2644,8 @@ TEST_CASE("layout.header_two_lines: at the largest text sizes the header card is
     CHECK_FALSE(card->property("reduced").toBool());
 }
 
-// ------------------------------------------------------------------------------------- Interactions board (Stage 14, I-6)
+// ------------------------------------------------------------------------------------- Interactions board (Stage 14,
+// I-6)
 
 namespace
 {
@@ -2578,8 +2664,14 @@ struct InteractionScreen : Screen
         rig.layout();
     }
 
-    [[nodiscard]] QQuickItem* itile(int row) { return named(QStringLiteral("interactionTile%1").arg(row)); }
-    [[nodiscard]] QQuickItem* sheet(const QString& name) { return named(name); }
+    [[nodiscard]] QQuickItem* itile(int row)
+    {
+        return named(QStringLiteral("interactionTile%1").arg(row));
+    }
+    [[nodiscard]] QQuickItem* sheet(const QString& name)
+    {
+        return named(name);
+    }
     [[nodiscard]] bool open(const QString& name)
     {
         QQuickItem* found = rig.find_item(name);
@@ -2615,7 +2707,7 @@ std::optional<InteractionEntry> first_interaction(LogRig& sim)
     return *body;
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("board.log_first: a double-tap logs the interaction before the picker opens, and Skip keeps it",
           "[ui][log][interaction]")
@@ -2653,7 +2745,8 @@ TEST_CASE("board.log_first: a double-tap logs the interaction before the picker 
     REQUIRE(sim.entries().size() == 1);
     CHECK(first_interaction(sim)->m_People.empty());
     CHECK(sim.board.total_count() == 0);
-    CHECK(sim.interactions.data(sim.interactions.index(PAIRED_WITH_ROW), viewmodel::InteractionBoardModel::COUNT).toInt() == 1);
+    CHECK(sim.interactions.data(sim.interactions.index(PAIRED_WITH_ROW), viewmodel::InteractionBoardModel::COUNT)
+              .toInt() == 1);
 }
 
 TEST_CASE("board.log_first: Undo removes the entry and closes the picker", "[ui][log][interaction]")
@@ -2756,7 +2849,12 @@ TEST_CASE("board.log_first: a type with an answer asks for it in a sheet, and Ca
     REQUIRE(sim.entries().size() == 1);
     CHECK_FALSE(screen.open(QStringLiteral("logPersonPicker")));
     REQUIRE(screen.open(QStringLiteral("logInteractionAnswerSheet")));
-    CHECK(screen.inside(screen.sheet(QStringLiteral("logInteractionAnswerSheet")), QStringLiteral("templateValuePreviewText"))->property("text").toString().contains(QStringLiteral("Began task")));
+    CHECK(screen
+              .inside(screen.sheet(QStringLiteral("logInteractionAnswerSheet")),
+                      QStringLiteral("templateValuePreviewText"))
+              ->property("text")
+              .toString()
+              .contains(QStringLiteral("Began task")));
 
     QMetaObject::invokeMethod(screen.sheet(QStringLiteral("logInteractionAnswerSheet")), "addRequested",
                               Q_ARG(QString, QStringLiteral("1")));
@@ -2804,7 +2902,8 @@ TEST_CASE("board.voiceover: tiles are named, a screen reader activation logs onc
     sim.gateway.run_all();
     screen.rig.settle();
     CHECK(sim.entries().size() == 1);
-    CHECK(screen.itile(OBSERVER_ROW)->property("accessibleName").toString() == QStringLiteral("Entered room 1, 1 today"));
+    CHECK(screen.itile(OBSERVER_ROW)->property("accessibleName").toString() ==
+          QStringLiteral("Entered room 1, 1 today"));
 
     sim.undo.dismiss();
     screen.rig.layout();
@@ -2822,8 +2921,9 @@ TEST_CASE("board.voiceover: tiles are named, a screen reader activation logs onc
     CHECK_FALSE(screen.open(QStringLiteral("logOtherInteractions")));
 }
 
-
-TEST_CASE("picker.edit_mode: the people of an entry are ticked, a retired one is named and a forgotten one is someone, Cancel has no Skip, Done may be empty", "[ui][log][interaction]")
+TEST_CASE("picker.edit_mode: the people of an entry are ticked, a retired one is named and a forgotten one is someone, "
+          "Cancel has no Skip, Done may be empty",
+          "[ui][log][interaction]")
 {
     FakePeople people;
     people.seed("Alex Sample");
@@ -2901,7 +3001,8 @@ TEST_CASE("picker.recent: the people used last are chips above the list, a tap t
     CHECK(chips[0]->property("accessibleName").toString().contains(QStringLiteral("ticked")));
 }
 
-TEST_CASE("picker.voiceover: the bar, the search field, the add row, the rows and the chips are named, and the sheet is a dialog",
+TEST_CASE("picker.voiceover: the bar, the search field, the add row, the rows and the chips are named, and the sheet "
+          "is a dialog",
           "[ui][log][interaction]")
 {
     FakePeople people;
@@ -3000,12 +3101,13 @@ TEST_CASE("help.first_run_tip: three things to know take the Last bar's place un
     CHECK(screen.inside(tip, QStringLiteral("tipTitle"))->property("text").toString() ==
           QStringLiteral("Three things to know"));
     const QString message = screen.inside(tip, QStringLiteral("tipMessage"))->property("text").toString();
-    CHECK(message.split(QLatin1Char('\n')) == QStringList{QStringLiteral("Double-tap a tile to log it."),
-                                                           QStringLiteral("Hold a tile to log it with a note."),
-                                                           QStringLiteral("Undo is on the message that appears.")});
+    CHECK(message.split(QLatin1Char('\n')) ==
+          QStringList{QStringLiteral("Double-tap a tile to log it."),
+                      QStringLiteral("Hold a tile to log it with a note."),
+                      QStringLiteral("To remove the entry, tap Undo on the message.")});
 
-    // It stands where the Last bar was, and the Last bar gives way. The board keeps all twelve tiles above the tab bar, none
-    // under the 88 pt minimum, and none under the tip.
+    // It stands where the Last bar was, and the Last bar gives way. The board keeps all twelve tiles above the tab bar,
+    // none under the 88 pt minimum, and none under the tip.
     CHECK_FALSE(screen.named(QStringLiteral("logLastBar"))->isVisible());
     const double above_tab_bar = screen.item->height() - screen.item->property("bottomClearance").toDouble();
     const QRectF tip_rect = tip->mapRectToScene(QRectF(0, 0, tip->width(), tip->height()));
@@ -3031,7 +3133,8 @@ TEST_CASE("help.first_run_tip: three things to know take the Last bar's place un
     CHECK(screen.named(QStringLiteral("logLastBar"))->isVisible());
 }
 
-TEST_CASE("help.first_run_tip: a tip that is no longer open, a missing state and an empty board show no tip", "[ui][help]")
+TEST_CASE("help.first_run_tip: a tip that is no longer open, a missing state and an empty board show no tip",
+          "[ui][help]")
 {
     SECTION("closed in an earlier run")
     {
@@ -3066,11 +3169,12 @@ TEST_CASE("help.first_run_tip: a tip that is no longer open, a missing state and
     }
 }
 
-// ---------------------------------------------------------------------- Interactions board in larger windows (Stage 14, I-8)
+// ---------------------------------------------------------------------- Interactions board in larger windows (Stage
+// 14, I-8)
 
 namespace
 {
-constexpr double WIDE_TOP = 24.0;    // the insets of the iPad design frame
+constexpr double WIDE_TOP = 24.0; // the insets of the iPad design frame
 constexpr double WIDE_BOTTOM = 20.0;
 } // namespace
 
@@ -3149,15 +3253,15 @@ TEST_CASE("fold.state_kept: a fold or unfold with the person picker open keeps t
 
 // ---- Voice Control (the accessibility audit of the App Store labels) ----
 //
-// Voice Control's "Tap <label>" finds the control that has the label in its accessible name and sends it the same action that
-// VoiceOver's double-tap sends. These cases find the control the way a person would ask for it, by the words on the screen,
-// and not by the row of the tile, and then press it.
+// Voice Control's "Tap <label>" finds the control that has the label in its accessible name and sends it the same
+// action that VoiceOver's double-tap sends. These cases find the control the way a person would ask for it, by the
+// words on the screen, and not by the row of the tile, and then press it.
 
 namespace
 {
 
-/// The one button that says `said` when it is asked for by what is on the screen: its name is the words, or the words and
-/// then ", " and more ("Stopped Responding, 2 today"). Null when none answers or more than one does.
+/// The one button that says `said` when it is asked for by what is on the screen: its name is the words, or the words
+/// and then ", " and more ("Stopped Responding, 2 today"). Null when none answers or more than one does.
 QQuickItem* spoken_target(UiRig& rig, const QString& said)
 {
     QQuickItem* found = nullptr;
@@ -3178,7 +3282,7 @@ QQuickItem* spoken_target(UiRig& rig, const QString& said)
     return answers == 1 ? found : nullptr;
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("voicecontrol.tap_tile: saying the label of a tile logs one entry of that type, and Other opens the list",
           "[ui][log][voicecontrol]")
@@ -3226,7 +3330,8 @@ TEST_CASE("voicecontrol.tap_undo: saying Undo while the toast shows removes the 
     LogRig sim(Options().existing());
     sim.load();
     Screen screen(sim);
-    REQUIRE(accessible_press(spoken_target(screen.rig, screen.tile(STOPPED_RESPONDING_ROW)->property("label").toString())));
+    REQUIRE(
+        accessible_press(spoken_target(screen.rig, screen.tile(STOPPED_RESPONDING_ROW)->property("label").toString())));
     sim.gateway.run_all();
     screen.rig.settle();
     REQUIRE(sim.entries().size() == 1);
@@ -3264,9 +3369,9 @@ TEST_CASE("voicecontrol.unique_labels: no two buttons of the board answer to one
     Screen screen(sim);
     for (int row = 0; row < ROWS; ++row)
     {
-        const QString said = row == OTHER_ROW ? QStringLiteral("Other") : screen.tile(row)->property("label").toString();
+        const QString said =
+            row == OTHER_ROW ? QStringLiteral("Other") : screen.tile(row)->property("label").toString();
         INFO("saying \"Tap " << said.toStdString() << "\"");
         CHECK(spoken_target(screen.rig, said) != nullptr);
     }
 }
-

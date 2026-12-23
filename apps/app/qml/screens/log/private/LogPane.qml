@@ -60,7 +60,7 @@ Item {
 
     function copyAll(): void {
         if (!empty && timeline.copyAll())
-            confirmCopied(qsTr("Copied the whole log"));
+            confirmCopied(qsTr("The app copied the full log"));
     }
 
     function copyRow(row: int): void {
@@ -109,7 +109,7 @@ Item {
         target: root.timeline
 
         function onWriteFailed(operation: string, message: string): void {
-            root.noticeTitle = qsTr("The change was not saved");
+            root.noticeTitle = qsTr("The app did not save the change");
             root.noticeMessage = message;
         }
     }
@@ -123,8 +123,8 @@ Item {
                 return;
             root.shareStarted = false;
             if (outcome === "failed") {
-                root.noticeTitle = qsTr("The log was not shared");
-                root.noticeMessage = qsTr("Nothing was changed. Try again, or copy the log and paste it into a message.");
+                root.noticeTitle = qsTr("The app did not share the log");
+                root.noticeMessage = qsTr("The log did not change. Try again, or copy the log and paste it into a message.");
             }
         }
     }
@@ -208,7 +208,7 @@ Item {
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Copy log")
-            Accessible.description: qsTr("Copies the whole log")
+            Accessible.description: qsTr("Copies the full log")
             Accessible.focusable: true
             Accessible.onPressAction: root.copyAll()
 
@@ -353,7 +353,7 @@ Item {
             width: parent.width
             color: Theme.colour.reviewTextSecondary
             font: Theme.font.bodySmall.font
-            text: qsTr("The errors you log are listed here.")
+            text: qsTr("This list shows the errors that you log.")
             wrapMode: Text.WordWrap
             Accessible.ignored: true
         }

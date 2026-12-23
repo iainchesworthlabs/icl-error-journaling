@@ -107,11 +107,11 @@ QString whole_file_message(const ConfigError& error)
         switch (error.m_Code)
         {
         case Code::MISSING_FIELD:
-            return translate("The file does not say which version of the setup it is.");
+            return translate("The file does not show its setup version.");
         case Code::UNSUPPORTED_VERSION:
-            return translate("The file was made by a newer version of the app. Update the app, then try again.");
+            return translate("A newer version of the app made this file. Update the app, then try again.");
         default:
-            return translate("The version of the setup in the file is not valid.");
+            return translate("The setup version in the file is incorrect.");
         }
     }
     if (error.m_Section.empty())
@@ -121,22 +121,22 @@ QString whole_file_message(const ConfigError& error)
         case Code::OUT_OF_RANGE:
             return translate("The file is too large to be a setup file.");
         case Code::WRONG_TYPE:
-            return translate("The file is not laid out like a setup file.");
+            return translate("The structure of the file is not the structure of a setup file.");
         default:
-            return translate("The file could not be read as a setup file.");
+            return translate("The app could not read this as a setup file.");
         }
     }
     if (error.m_Problem == Problem::PEOPLE_IN_FILE)
     {
-        return translate("The file has a list of people. A setup file never holds people: remove it, and add people "
-                         "in the app.");
+        return translate("The file has a list of people. This is not permitted in a setup file. Remove the list, then "
+                         "add the people in the app.");
     }
     if (error.m_Code == Code::UNKNOWN_FIELD)
     {
         return translate("The file has a section this app does not use: \xE2\x80\x9C%1\xE2\x80\x9D.")
             .arg(text_of(error.m_Section));
     }
-    return translate("The file is missing a part of the setup.");
+    return translate("A part of the setup is missing from the file.");
 }
 
 QString list_message(const ConfigError& error)
@@ -150,11 +150,11 @@ QString list_message(const ConfigError& error)
         case Code::MISSING_FIELD:
             return translate("The file has no list of %1.").arg(noun.m_Many.toLower());
         case Code::OUT_OF_RANGE:
-            return translate("There are too many %1 in the file (%2 at most).")
+            return translate("There are too many %1 in the file. The maximum is %2.")
                 .arg(noun.m_Many.toLower())
                 .arg(static_cast<int>(CONFIG_MAX_ENTRIES_PER_LIST));
         default:
-            return translate("The %1 are not written as a list.").arg(noun.m_Many.toLower());
+            return translate("The %1 are not in the form of a list.").arg(noun.m_Many.toLower());
         }
     }
 
@@ -173,7 +173,7 @@ QString list_message(const ConfigError& error)
     {
         const qulonglong first = std::min<qulonglong>(error.m_Other, item);
         const qulonglong second = std::max<qulonglong>(error.m_Other, item);
-        return translate("%1 %2 and %3 are both called %4.")
+        return translate("%1 %2 and %3 have the same name, %4.")
             .arg(noun.m_Many)
             .arg(first)
             .arg(second)
@@ -190,18 +190,19 @@ QString list_message(const ConfigError& error)
             .arg(text_of(error.m_Value));
     }
     case Problem::NO_PLACEHOLDER:
-        return translate("%1 %2: the line in the log has no {value} where the answer goes.").arg(noun.m_One).arg(item);
+        return translate("%1 %2: the line in the log has no {value} for the answer.").arg(noun.m_One).arg(item);
     case Problem::STRAY_BRACE:
-        return translate("%1 %2: the line in the log has a stray curly bracket. Write {{ or }} to show one.")
+        return translate(
+                   "%1 %2: the line in the log has one curly bracket without its pair. Write {{ or }} to show one.")
             .arg(noun.m_One)
             .arg(item);
     case Problem::UNKNOWN_PLACEHOLDER:
-        return translate("%1 %2: the line in the log has a word in curly brackets the app does not know. Only {value} "
-                         "is allowed.")
+        return translate("%1 %2: the line in the log has an unknown word in curly brackets. Only {value} is permitted.")
             .arg(noun.m_One)
             .arg(item);
     case Problem::REPEATED_PLACEHOLDER:
-        return translate("%1 %2: the line in the log has {person} or {value} more than once. Each is allowed once.")
+        return translate(
+                   "%1 %2: the line in the log has {person} or {value} more than one time. Use each only one time.")
             .arg(noun.m_One)
             .arg(item);
     case Problem::PEOPLE_IN_FILE:
@@ -221,15 +222,15 @@ QString list_message(const ConfigError& error)
             .arg(item)
             .arg(text_of(error.m_Field));
     case Code::BAD_ID:
-        return translate("%1 %2 has an id that is not valid.").arg(noun.m_One).arg(item);
+        return translate("%1 %2 has an incorrect id.").arg(noun.m_One).arg(item);
     case Code::DUPLICATE:
-        return translate("%1 %2 uses an id that another one already has.").arg(noun.m_One).arg(item);
+        return translate("%1 %2 has the same id as a different one.").arg(noun.m_One).arg(item);
     case Code::WRONG_TYPE:
         if (error.m_Field.empty())
         {
-            return translate("%1 %2 is not written as an entry.").arg(noun.m_One).arg(item);
+            return translate("%1 %2 is not in the form of an entry.").arg(noun.m_One).arg(item);
         }
-        return translate("%1 %2: the %3 is the wrong kind of value.")
+        return translate("%1 %2: the %3 has an incorrect type of value.")
             .arg(noun.m_One)
             .arg(item)
             .arg(field_name(error.m_Field));
@@ -248,7 +249,7 @@ QString list_message(const ConfigError& error)
     default:
         break;
     }
-    return translate("%1 %2: the %3 is not valid.").arg(noun.m_One).arg(item).arg(field_name(error.m_Field));
+    return translate("%1 %2: the %3 is incorrect.").arg(noun.m_One).arg(item).arg(field_name(error.m_Field));
 }
 
 /// A problem with the list of environments of a unit (PRF-11) or with one of its names; `m_Item` is 0 for the list.
@@ -259,13 +260,13 @@ QString environments_message(const ConfigError& error)
     {
         if (error.m_Problem == Problem::EMPTY)
         {
-            return translate("The list of environments is empty. Name at least one, for example prod.");
+            return translate("The list of environments is empty. Add a minimum of one, for example prod.");
         }
         if (error.m_Code == Code::WRONG_TYPE)
         {
-            return translate("The environments are not written as a list of names.");
+            return translate("The environments are not in the form of a list of names.");
         }
-        return translate("There are too many environments in the file (%1 at most).")
+        return translate("There are too many environments in the file. The maximum is %1.")
             .arg(static_cast<int>(CONFIG_MAX_ENTRIES_PER_LIST));
     }
     switch (error.m_Problem)
@@ -278,7 +279,7 @@ QString environments_message(const ConfigError& error)
     {
         const qulonglong first = std::min<qulonglong>(error.m_Other, item);
         const qulonglong second = std::max<qulonglong>(error.m_Other, item);
-        return translate("Environments %1 and %2 are both called %3.")
+        return translate("Environments %1 and %2 have the same name, %3.")
             .arg(first)
             .arg(second)
             .arg(text_of(error.m_Value));
@@ -288,7 +289,7 @@ QString environments_message(const ConfigError& error)
     }
     if (error.m_Code == Code::WRONG_TYPE)
     {
-        return translate("Environment %1 is not written as text.").arg(item);
+        return translate("Environment %1 is not in the form of text.").arg(item);
     }
     return translate(
                "Environment %1 can use only lower-case letters, digits and dashes, and cannot start or end with a "
@@ -305,7 +306,7 @@ QString preferences_message(const ConfigError& error)
         {
             return translate("The file has no preferences.");
         }
-        return translate("The preferences are not written as expected.");
+        return translate("The structure of the preferences is incorrect.");
     }
     if (error.m_Code == Code::UNKNOWN_FIELD)
     {
@@ -329,10 +330,10 @@ QString preferences_message(const ConfigError& error)
         }
         if (field == "unit_prefix" && error.m_Code == Code::OUT_OF_RANGE)
         {
-            return translate("The unit prefix should be letters only, for example UNIT. The app adds the dash and "
-                             "the number itself.");
+            return translate(
+                "Use only letters in the unit prefix, for example UNIT. The app adds the dash and the number.");
         }
-        return translate("The %1 is not valid.").arg(name);
+        return translate("The %1 is incorrect.").arg(name);
     }
     if (field == "error_prefix")
     {
@@ -360,9 +361,9 @@ QString preferences_message(const ConfigError& error)
     }
     if (field == "time_format")
     {
-        return translate("The time format is not written as expected.");
+        return translate("The structure of the time format is incorrect.");
     }
-    return translate("The setting \xE2\x80\x9C%1\xE2\x80\x9D is not valid.").arg(last_part(field));
+    return translate("The setting \xE2\x80\x9C%1\xE2\x80\x9D is incorrect.").arg(last_part(field));
 }
 
 } // namespace

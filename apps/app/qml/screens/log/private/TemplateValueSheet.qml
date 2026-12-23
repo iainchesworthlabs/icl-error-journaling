@@ -98,7 +98,7 @@ Sheet {
             objectName: "templateValuePreview"
             width: parent.width
             title: qsTr("In the log")
-            footer: root.footerText.length > 0 ? root.footerText : qsTr("Saved with the template “%1”, as “%2”.").arg(root.templateName).arg(root.outputPattern)
+            footer: root.footerText.length > 0 ? root.footerText : qsTr("This note uses the template “%1” and the line “%2”.").arg(root.templateName).arg(root.outputPattern)
             surface: Theme.colour.surfaceRaised
 
             Item {
