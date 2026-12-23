@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "error_journaling/export_format.hpp"
+#include "error_journaling/ids.hpp"
+#include "error_journaling/interaction.hpp"
+#include "error_journaling/log.hpp"
+#include "error_journaling/note_template.hpp"
+#include "error_journaling/person.hpp"
+#include "error_journaling/result.hpp"
+#include "error_journaling/time_format.hpp"
+#include "error_journaling/time_zone_provider.hpp"
+
 #include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include "error_journaling/export_format.hpp"
-#include "error_journaling/ids.hpp"
-#include "error_journaling/interaction.hpp"
-#include "error_journaling/person.hpp"
-#include "error_journaling/log.hpp"
-#include "error_journaling/note_template.hpp"
-#include "error_journaling/result.hpp"
-#include "error_journaling/time_format.hpp"
-#include "error_journaling/time_zone_provider.hpp"
 
 namespace ej
 {
@@ -25,7 +25,8 @@ namespace ej
 struct ExportContext
 {
     std::string_view m_UnitPrefix;
-    /// The text before the error name on an error line (PRF-13). May be empty, and then there is no space for it either.
+    /// The text before the error name on an error line (PRF-13). May be empty, and then there is no space for it
+    /// either.
     std::string_view m_ErrorPrefix = export_format::DEFAULT_ERROR_PREFIX;
     TimeFormat m_TimeFormat;
     bool m_IncludeTotals = false;
@@ -64,8 +65,9 @@ enum class RenderError
 /// The header block from the log's initial values: five lines, no trailing newline.
 [[nodiscard]] Result<std::string, RenderError> render_header(const Log& log, const ExportContext& context);
 
-/// The whole log: header block, a blank line, the timeline of live entries in time order and, when totals are on and
-/// there is at least one error, a blank line and the totals line. LF line endings, no trailing newline. On an error
+/// The whole log: header block, a blank line, the timeline of live entries in time order and, when totals are on, a
+/// blank line, the totals line if there is at least one error and the observations line if there is at least one
+/// observation. LF line endings, no trailing newline. On an error
 /// nothing is returned, so no partial text can leak.
 [[nodiscard]] Result<std::string, RenderError> render_export(const Log& log, const ExportContext& context);
 
@@ -74,7 +76,6 @@ enum class RenderError
 [[nodiscard]] Result<std::string, RenderError> render_entry_line(const Log& log, EntryId id,
                                                                  const ExportContext& context);
 
-
 /// The export line of an interaction: `<time> <marker> <text>`, with ` – <note>` after it when a note is attached
 /// (feedback page, 3.6). No ticket marker. `text` is the result of `render_interaction_text` at the name level chosen
 /// for shared text; it and the note are collapsed to one line. An empty marker is left out, with its space.
@@ -82,4 +83,4 @@ enum class RenderError
                                                          std::string_view text,
                                                          const std::optional<std::string>& attached_note);
 
-}  // namespace ej
+} // namespace ej

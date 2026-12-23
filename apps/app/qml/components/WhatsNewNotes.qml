@@ -12,7 +12,7 @@ QtObject {
     readonly property var releases: [
         {
             "version": "1.1.0",
-            "changes": [qsTr("After an update, the app shows you what is new. To read it again, go to Settings, About Field Test, and tap Version."), qsTr("A shared log no longer writes “(Free Text)” or “(Observation)” after the time.")]
+            "changes": [qsTr("With totals on, the log can also count the observations of each type."), qsTr("After an update, the app shows you what is new. To read it again, go to Settings, About Field Test, and tap Version."), qsTr("A shared log no longer writes “(Free Text)” or “(Observation)” after the time.")]
         },
         {
             "version": "1.0.0",
