@@ -30,7 +30,7 @@ Open Today's details and change the **Software version**, then choose **It chang
 the change keep the old version. See [Today's details](todays-details.md#when-the-software-version-changes).
 
 **Can I log without a connection?**
-Yes. The app does not use the network ([Privacy](../privacy.md)).
+Yes. The app does not use the internet ([Privacy](../privacy.md)).
 
 ## Sharing
 
