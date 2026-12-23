@@ -12,7 +12,7 @@ QtObject {
     readonly property var releases: [
         {
             "version": "1.1.0",
-            "changes": [qsTr("With totals on, the log can also count the observations of each type."), qsTr("After an update, the app shows you what is new. To read it again, go to Settings, About Field Test, and tap Version."), qsTr("In History, count the errors of each type from one date to another, for one location or for all."), qsTr("In History, share the errors and notes of several days as a CSV file, which opens in a spreadsheet."), qsTr("An error type can have its own phrase for the log, with the unit in it."), qsTr("A location can have its own board of error types."), qsTr("A shared log no longer writes “(Free Text)” or “(Observation)” after the time.")]
+            "changes": [qsTr("With totals on, the log can also count the observations of each type."), qsTr("After an update, the app shows you what is new. To read it again, go to Settings, About Field Test, and tap Version."), qsTr("In History, count the errors of each type from one date to another, for one location or for all."), qsTr("In History, share the errors and notes of several days as a CSV file, which opens in a spreadsheet."), qsTr("An error type can have its own phrase for the log, with the unit in it."), qsTr("A location can have its own board of error types."), qsTr("An error type can ask for up to two details after you log it, for example “Expected” and “Actual”."), qsTr("A shared log no longer writes “(Free Text)” or “(Observation)” after the time.")]
         },
         {
             "version": "1.0.0",
