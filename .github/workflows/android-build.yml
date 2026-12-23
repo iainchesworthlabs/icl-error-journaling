@@ -44,8 +44,8 @@ permissions: {}
 env:
   VCPKG_DISABLE_METRICS: "1"
   APPLICATION_ID: com.iainchesworthlabs.fieldtest
-  # The NDK Qt 6.12.0's Android kit was built with (its modules/Core.json); Qt recommends the same one.
-  NDK_VERSION: "27.2.12479018"
+  # The NDK Qt 6.12.1's Android kit was built with (its modules/Core.json); Qt recommends the same one.
+  NDK_VERSION: "30.0.16248370"
   ANDROID_PLATFORM_PACKAGE: "platforms;android-37.0"
   ANDROID_BUILD_TOOLS: "37.0.0"
 
@@ -89,7 +89,7 @@ jobs:
           target: android
           arch: android_arm64_v8a
           host: all_os
-          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
 
       - name: Name the arm64-v8a kit
         shell: bash
@@ -107,7 +107,7 @@ jobs:
           target: android
           arch: android_armv7
           host: all_os
-          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
 
       - name: Name the armeabi-v7a kit
         shell: bash

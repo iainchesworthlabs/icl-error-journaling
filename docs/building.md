@@ -19,11 +19,11 @@ hard-code paths.
 |---|---|
 | `ICL_VCPKG_STORE` | A directory for vcpkg checkouts. The commit named by `builtin-baseline` in `vcpkg.json` gets its own checkout in it (`<store>/<first 12 characters>`), made once and reused by every project that pins the same commit. |
 | `ICL_VCPKG_MIRROR` | A clone of the fork to make those checkouts from. Default `<store>/mirror`, cloned on first use. |
-| `ICL_QT_ROOT` | A prebuilt Qt kit, for example `~/Qt/6.12.0/gcc_64`. `QT_ROOT_DIR` and `QTDIR` are the fallbacks. Qt is not a vcpkg dependency; install it with aqtinstall. |
+| `ICL_QT_ROOT` | A prebuilt Qt kit, for example `~/Qt/6.12.1/gcc_64`. `QT_ROOT_DIR` and `QTDIR` are the fallbacks. Qt is not a vcpkg dependency; install it with aqtinstall. |
 | `ERROR_JOURNALING_VCPKG_ROOT`, `ERROR_JOURNALING_QT_ROOT` | A vcpkg checkout or Qt kit used for this project only. |
 
 A configure with none of them set stops and lists the options. Set them once in the shell profile. The
-Qt version is the `qt` key of `.github/toolchain-versions.json` (6.12.0); CI installs it from there. The libraries link
+Qt version is the `qt` key of `.github/toolchain-versions.json` (6.12.1); CI installs it from there. The libraries link
 QtCore and the application links Qt Quick, so every configure needs a Qt kit; CTest runs the Qt Quick tests with
 `QT_QPA_PLATFORM=offscreen`.
 
@@ -55,9 +55,9 @@ message when two are enabled.
 ### iOS
 
 `cmake --preset ios-release` (or `ios-simulator`) needs a vcpkg checkout at the baseline of `vcpkg.json` (`VCPKG_ROOT`;
-CI's `setup-vcpkg` action sets it), Xcode, Qt's iOS kit (`QT_ROOT_DIR`, for example `~/Qt/6.12.0/ios`) and a macOS Qt
-of the same version for the host tools (`QT_HOST_PATH`, for example `~/Qt/6.12.0/macos`). aqtinstall installs both:
-`aqt install-qt mac ios 6.12.0 --autodesktop`. It builds `error-journaling.app` under `build/ios-release` without
+CI's `setup-vcpkg` action sets it), Xcode, Qt's iOS kit (`QT_ROOT_DIR`, for example `~/Qt/6.12.1/ios_device`) and a macOS Qt
+of the same version for the host tools (`QT_HOST_PATH`, for example `~/Qt/6.12.1/macos`). aqtinstall installs both:
+`aqt install-qt mac ios 6.12.1 ios_device --autodesktop`. It builds `error-journaling.app` under `build/ios-release` without
 signing. Three cache variables make a signed
 build, which is the release workflow's (`docs/releasing.md`, "iOS and TestFlight"): `ERROR_JOURNALING_IOS_SIGNING_TEAM` and
 `ERROR_JOURNALING_IOS_SIGNING_PROFILE` go together (CMake stops when only one is given), and `ERROR_JOURNALING_IOS_BUILD_NUMBER`
@@ -90,18 +90,18 @@ judging a new image.
 `cmake --preset android-release` needs:
 
 - a vcpkg checkout at the baseline of `vcpkg.json` (`VCPKG_ROOT`);
-- Qt's Android kits: `QT_ANDROID_DIR` for `arm64-v8a` (for example `C:/Repos/common/qt/6.12.0/android_arm64_v8a`),
+- Qt's Android kits: `QT_ANDROID_DIR` for `arm64-v8a` (for example `C:/Repos/common/qt/6.12.1/android_arm64_v8a`),
   `QT_ANDROID_ARMV7_DIR` for `armeabi-v7a` (`android_armv7`, which `android-release` builds as well, through Qt's multi-ABI
   build) and `QT_ANDROID_X86_64_DIR` for `android-emulator`;
-- a desktop Qt of the same version for the host tools (`QT_HOST_PATH`, for example `C:/Repos/common/qt/6.12.0/msvc2022_64`);
+- a desktop Qt of the same version for the host tools (`QT_HOST_PATH`, for example `C:/Repos/common/qt/6.12.1/msvc2022_64`);
 - the Android SDK (`ANDROID_SDK_ROOT`) with `platforms;android-37.0` and `build-tools;37.0.0`;
-- the NDK Qt 6.12.0 was built with, `27.2.12479018` (r27c), as `ANDROID_NDK_ROOT` and `ANDROID_NDK_HOME` (vcpkg's
+- the NDK Qt 6.12.1 was built with, `30.0.16248370` (r30), as `ANDROID_NDK_ROOT` and `ANDROID_NDK_HOME` (vcpkg's
   Android triplets read the second);
 - JDK 21 (`JAVA_HOME`).
 
 Write the paths with forward slashes, also on Windows: Qt's CMake reads `QT_HOST_PATH` into a string where a backslash
 is an escape. On the developer machine the SDK, the NDK, JDK 21, the emulator and the `x86_64` kit are under `E:/android/`
-(`E:/android/sdk`, `E:/android/jdk-21.0.13.0.2+1`, `E:/android/qt/6.12.0/android_armv7` and `android_x86_64`). The SDK in
+(`E:/android/sdk`, `E:/android/jdk-21.0.13.0.2+1`, `E:/android/qt/6.12.1/android_armv7` and `android_x86_64`). The SDK in
 `C:/Repos/common/android-sdk` has NDK 28 and is not used here.
 
 `cmake --build --preset android-release` runs Qt's `androiddeployqt` and Gradle and writes the unsigned APK, and
