@@ -41,7 +41,7 @@ platform bridge uses the stubs of `libs/ios_bridge/src/platform/desktop/`: there
 | 4 | Share: the system share menu on the Mac, copy and "Save as" on Windows and Linux. A setup file opens the app | All |
 | 5 | Mouse and keyboard: right-click menus, shortcuts, focus, Escape closes a sheet, the scroll wheel. The Mac menu bar | All |
 | 6 | The desktop jobs of `release.yml`: Windows and Linux files on the GitHub release, the Mac build to TestFlight | All |
-| 7 | The user guide and the privacy page for the desktop, merged when the apps can be downloaded | All |
+| 7 | The Field Test site: downloads, user guide and privacy page. See [The site](#the-site) | All |
 
 Pull request 5 changes screens, so it starts after the screens of 1.1 have merged, with mock-ups first where a control is new.
 
@@ -82,6 +82,24 @@ Chesworth Labs is a registered organisation, Azure Artifact Signing shows its ow
 | Windows | `%LOCALAPPDATA%\field-test`. It was the roaming `%APPDATA%\field-test`, which Windows can copy between computers. The journal allows one writer. Development builds do not move old data |
 | Linux | `~/.local/share/field-test` |
 | Mac | `~/Library/Containers/com.iainchesworthlabs.fieldtest/Data/Library/Application Support/field-test`, in the sandbox |
+
+## The site
+
+Iain asked on 23 Dec 2026 for the site to be updated with the desktop apps, downloads included. A merge that changes the site
+publishes it, so this is a pull request of its own, and it merges when the files can be downloaded. If the Mac app and the
+Windows and Linux apps come out on different days, each has its own pull request.
+
+| Page | Change |
+|---|---|
+| Downloads (new) | One entry for each system: the App Store for iPhone, iPad and Mac, and the installer and packages on GitHub Releases for Windows and Linux. The system requirements, how to install, how to check the checksum and signature, and the Windows warning if the installer has no public certificate |
+| Home | The title, description and price line name the new systems. A link to Downloads beside the App Store link |
+| Questions, support | Which systems the app runs on, what it costs on each one, and how to update on Windows and Linux |
+| Privacy | Where the data is on each system, who can read it there, and what backs it up |
+| User guide | Installation, mouse and keyboard, sharing on a computer, and what to do when a package does not start |
+| `docs/icl-app.json` | The tags that the Iain Chesworth Labs home page shows |
+
+The price on Windows and Linux is not decided. The app costs 6.99 USD in the App Store, and a file on GitHub Releases is free
+to download.
 
 ## Exit gate
 
