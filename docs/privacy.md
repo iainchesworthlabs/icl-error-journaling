@@ -69,13 +69,13 @@ Only what you choose to send, to where you choose to send it:
   The developer does not receive it.
 - **Copy.** When you copy a log, it goes to your clipboard.
 - **Export a setup file.** The file goes where you save or send it.
-- **[Profiling](#profiling).** Only while the profiler is on, a computer on the same network can read times and data about your device.
+- **[Profiling](#profiling), from version 1.1.** Only while the profiler is on, a computer on the same network can read times and data about your device.
 - **Open a link.** The app has links to the project's pages (this site and the source code). A link opens in your
   browser, which then makes its own connection. The app itself makes no connection to the internet.
 
 ## Profiling
 
-Field Test has a profiler for the persons who develop the app. The Tracy program, on a computer on the same network, can read
+From version 1.1, Field Test has a profiler for the persons who develop the app. The Tracy program, on a computer on the same network, can read
 how much time each part of the app uses. When a computer connects, the profiler sends this data to it:
 
 - Times, and the names of the parts of the app.
