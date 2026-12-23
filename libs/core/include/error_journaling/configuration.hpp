@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include <cstddef>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <vector>
-
 #include "error_journaling/export_format.hpp"
 #include "error_journaling/ids.hpp"
 #include "error_journaling/interaction.hpp"
 #include "error_journaling/note_template.hpp"
 #include "error_journaling/result.hpp"
 #include "error_journaling/time_format.hpp"
+
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace ej
 {
@@ -63,8 +63,8 @@ enum class ErrorPrefixProblem
 /// The text without its leading and trailing spaces.
 [[nodiscard]] std::string trim_error_prefix(std::string_view text);
 
-/// Whether a (trimmed) text may be the error prefix: at most export_format::MAX_ERROR_PREFIX_CHARACTERS characters (UTF-8
-/// code points), and no line break, tab or other control character. The empty text is allowed.
+/// Whether a (trimmed) text may be the error prefix: at most export_format::MAX_ERROR_PREFIX_CHARACTERS characters
+/// (UTF-8 code points), and no line break, tab or other control character. The empty text is allowed.
 [[nodiscard]] ErrorPrefixProblem error_prefix_problem(std::string_view trimmed);
 
 struct Configuration
@@ -121,27 +121,28 @@ struct ConfigError
     };
 
     Code m_Code = Code::MALFORMED_JSON;
-    std::string m_Path;     // JSON pointer, e.g. "/error_types/3/name"; empty for the whole file
-    std::string m_Message;  // plain English for the person who prepared the file
+    std::string m_Path;    // JSON pointer, e.g. "/error_types/3/name"; empty for the whole file
+    std::string m_Message; // plain English for the person who prepared the file
 
     // The same problem as data, so that the app can say it in its own words. All are worked out from the path except
     // `m_Problem`, `m_Other`, `m_Value` and `m_Limit`.
     Problem m_Problem = Problem::OTHER;
-    std::string m_Section;    // "preferences", "error_types", "locations", "note_templates", "interaction_types" or "" (the whole file)
-    std::size_t m_Item = 0;   // the 1-based place of the item in its list, or 0
-    std::string m_Field;      // the key concerned, e.g. "name" or "time_format/style"
-    std::size_t m_Other = 0;  // the 1-based place of the other item, for NAME_TAKEN and POSITION_TAKEN
-    std::string m_Value;      // the name or the position that is taken
-    int m_Limit = 0;          // the most characters, for TOO_LONG
+    std::string m_Section;   // "preferences", "error_types", "locations", "note_templates", "interaction_types" or ""
+                             // (the whole file)
+    std::size_t m_Item = 0;  // the 1-based place of the item in its list, or 0
+    std::string m_Field;     // the key concerned, e.g. "name" or "time_format/style"
+    std::size_t m_Other = 0; // the 1-based place of the other item, for NAME_TAKEN and POSITION_TAKEN
+    std::string m_Value;     // the name or the position that is taken
+    int m_Limit = 0;         // the most characters, for TOO_LONG
 };
 
 /// Reads a configuration file (UTF-8, a leading byte-order mark is accepted). Every problem found is returned, in file
-/// order, not just the first. Files over `CONFIG_MAX_BYTES` or with more than `CONFIG_MAX_ENTRIES_PER_LIST` entries in a
-/// list are rejected.
+/// order, not just the first. Files over `CONFIG_MAX_BYTES` or with more than `CONFIG_MAX_ENTRIES_PER_LIST` entries in
+/// a list are rejected.
 [[nodiscard]] Result<Configuration, std::vector<ConfigError>> import_configuration(std::string_view json);
 
 /// Stable key order, two-space indent, LF, `schema_version` first, one trailing newline. The `unit_environments` key is
 /// written only when the list differs from `default_unit_environments()`.
 [[nodiscard]] std::string export_configuration(const Configuration& configuration);
 
-}  // namespace ej
+} // namespace ej

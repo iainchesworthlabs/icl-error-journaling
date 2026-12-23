@@ -335,9 +335,8 @@ public:
         if (!parsed || parsed->is_nil())
         {
             add(Code::BAD_ID, here,
-                shown(value->toString()) +
-                    " is not an id. Use 8-4-4-4-12 hexadecimal digits, for example "
-                    "0f8fad5b-d9cb-469f-a165-70867728950e, and not all zeros.");
+                shown(value->toString()) + " is not an id. Use 8-4-4-4-12 hexadecimal digits, for example "
+                                           "0f8fad5b-d9cb-469f-a165-70867728950e, and not all zeros.");
             return std::nullopt;
         }
         const Id result{*parsed};
@@ -365,8 +364,7 @@ public:
             detail.m_Value = name.toStdString();
             add(Code::DUPLICATE, child(path, "name"),
                 std::string("another ") + what + " (number " + std::to_string(it->second + 1) +
-                    " in the list) is already called " + shown(name) +
-                    ". Rename one of them, or mark one as retired.",
+                    " in the list) is already called " + shown(name) + ". Rename one of them, or mark one as retired.",
                 std::move(detail));
         }
     }
@@ -553,8 +551,8 @@ void read_unit_environments(Reader& r, const QJsonObject& preferences, Configura
     }
 }
 
-/// The optional `error_prefix` (PRF-13): text, which may be empty, of at most 12 characters on one line. Spaces at either
-/// end are dropped. A file without the key keeps the default.
+/// The optional `error_prefix` (PRF-13): text, which may be empty, of at most 12 characters on one line. Spaces at
+/// either end are dropped. A file without the key keeps the default.
 void read_error_prefix(Reader& r, const QJsonObject& object, Configuration& out)
 {
     const std::string path = "/preferences";
@@ -606,7 +604,8 @@ void read_preferences(Reader& r, const QJsonObject& root, Configuration& out)
     const auto object = value->toObject();
     const std::string path = "/preferences";
 
-    if (const auto tester = r.text(object, "facilitator", path, true, MAX_NAME)) // legacy name: the setup file key stays "facilitator"
+    if (const auto tester =
+            r.text(object, "facilitator", path, true, MAX_NAME)) // legacy name: the setup file key stays "facilitator"
     {
         out.m_Tester = tester->toStdString();
     }
@@ -760,8 +759,8 @@ void read_locations(Reader& r, const QJsonObject& root, Configuration& out)
         {
             usable = false;
         }
-        if (const auto order = r.integer(*object, "sort_order", path, -MAX_SORT_ORDER, MAX_SORT_ORDER,
-                                         "between -1000000 and 1000000"))
+        if (const auto order =
+                r.integer(*object, "sort_order", path, -MAX_SORT_ORDER, MAX_SORT_ORDER, "between -1000000 and 1000000"))
         {
             entry.m_SortOrder = *order;
         }
@@ -785,49 +784,50 @@ void report_pattern(Reader& r, const std::string& path, const QString& pattern, 
 {
     switch (error)
     {
-        case PatternError::MISSING_PLACEHOLDER:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) +
-                      " has no {value}. Put {value} where the typed text should go, for example \"Began task {value}\".",
-                  problem_detail(ConfigError::Problem::NO_PLACEHOLDER));
-            break;
-        case PatternError::UNBALANCED_BRACE:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) + " has a stray brace. Write {{ or }} for a literal brace, and close every {value}.",
-                  problem_detail(ConfigError::Problem::STRAY_BRACE));
-            break;
-        case PatternError::UNKNOWN_PLACEHOLDER:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) + " uses a placeholder the app does not know. Only {value} is allowed.",
-                  problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
-            break;
+    case PatternError::MISSING_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) +
+                  " has no {value}. Put {value} where the typed text should go, for example \"Began task {value}\".",
+              problem_detail(ConfigError::Problem::NO_PLACEHOLDER));
+        break;
+    case PatternError::UNBALANCED_BRACE:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) + " has a stray brace. Write {{ or }} for a literal brace, and close every {value}.",
+              problem_detail(ConfigError::Problem::STRAY_BRACE));
+        break;
+    case PatternError::UNKNOWN_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) + " uses a placeholder the app does not know. Only {value} is allowed.",
+              problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
+        break;
     }
 }
 
-void report_interaction_pattern(Reader& r, const std::string& path, const QString& pattern, InteractionPatternError error)
+void report_interaction_pattern(Reader& r, const std::string& path, const QString& pattern,
+                                InteractionPatternError error)
 {
     switch (error)
     {
-        case InteractionPatternError::EMPTY:
-            r.add(Code::OUT_OF_RANGE, path, "this is empty. Enter a line, for example \"Paired with {person}\".",
-                  empty_detail());
-            break;
-        case InteractionPatternError::UNBALANCED_BRACE:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) +
-                      " has a stray brace. Write {{ or }} for a literal brace, and close every {person} and {value}.",
-                  problem_detail(ConfigError::Problem::STRAY_BRACE));
-            break;
-        case InteractionPatternError::UNKNOWN_PLACEHOLDER:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) + " uses a placeholder the app does not know. Only {person} and {value} are allowed.",
-                  problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
-            break;
-        case InteractionPatternError::REPEATED_PLACEHOLDER:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) + " has {person} or {value} more than once. Use each at most once.",
-                  problem_detail(ConfigError::Problem::REPEATED_PLACEHOLDER));
-            break;
+    case InteractionPatternError::EMPTY:
+        r.add(Code::OUT_OF_RANGE, path, "this is empty. Enter a line, for example \"Paired with {person}\".",
+              empty_detail());
+        break;
+    case InteractionPatternError::UNBALANCED_BRACE:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) +
+                  " has a stray brace. Write {{ or }} for a literal brace, and close every {person} and {value}.",
+              problem_detail(ConfigError::Problem::STRAY_BRACE));
+        break;
+    case InteractionPatternError::UNKNOWN_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) + " uses a placeholder the app does not know. Only {person} and {value} are allowed.",
+              problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
+        break;
+    case InteractionPatternError::REPEATED_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) + " has {person} or {value} more than once. Use each at most once.",
+              problem_detail(ConfigError::Problem::REPEATED_PLACEHOLDER));
+        break;
     }
 }
 
@@ -1005,8 +1005,8 @@ void read_templates(Reader& r, const QJsonObject& root, Configuration& out)
                                      "\"list\".");
             }
         }
-        if (const auto order = r.integer(*object, "sort_order", path, -MAX_SORT_ORDER, MAX_SORT_ORDER,
-                                         "between -1000000 and 1000000"))
+        if (const auto order =
+                r.integer(*object, "sort_order", path, -MAX_SORT_ORDER, MAX_SORT_ORDER, "between -1000000 and 1000000"))
         {
             entry.m_SortOrder = *order;
         }
@@ -1063,32 +1063,32 @@ void write_string(std::string& out, std::string_view text)
         const auto byte = static_cast<unsigned char>(c);
         switch (c)
         {
-            case '"':
-                out += "\\\"";
-                break;
-            case '\\':
-                out += "\\\\";
-                break;
-            case '\n':
-                out += "\\n";
-                break;
-            case '\r':
-                out += "\\r";
-                break;
-            case '\t':
-                out += "\\t";
-                break;
-            default:
-                if (byte < 0x20)
-                {
-                    out += "\\u00";
-                    out += hex[byte >> 4];
-                    out += hex[byte & 0xF];
-                }
-                else
-                {
-                    out += c;
-                }
+        case '"':
+            out += "\\\"";
+            break;
+        case '\\':
+            out += "\\\\";
+            break;
+        case '\n':
+            out += "\\n";
+            break;
+        case '\r':
+            out += "\\r";
+            break;
+        case '\t':
+            out += "\\t";
+            break;
+        default:
+            if (byte < 0x20)
+            {
+                out += "\\u00";
+                out += hex[byte >> 4];
+                out += hex[byte & 0xF];
+            }
+            else
+            {
+                out += c;
+            }
         }
     }
     out += '"';
@@ -1099,7 +1099,7 @@ const char* boolean_text(bool value)
     return value ? "true" : "false";
 }
 
-}  // namespace
+} // namespace
 
 Result<Configuration, std::vector<ConfigError>> import_configuration(std::string_view json)
 {
@@ -1308,7 +1308,7 @@ ErrorPrefixProblem error_prefix_problem(std::string_view trimmed)
         }
     }
     return characters > export_format::MAX_ERROR_PREFIX_CHARACTERS ? ErrorPrefixProblem::TOO_LONG
-                                                                    : ErrorPrefixProblem::NONE;
+                                                                   : ErrorPrefixProblem::NONE;
 }
 
-}  // namespace ej
+} // namespace ej
