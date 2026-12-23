@@ -9,8 +9,7 @@ description: "Release notes for Field Test."
 </div></section>
 
 <section class="ft-text">
-<!-- OWNER DECISION: the release date goes in the heading of 1.0 when it is known. -->
-<h2>1.0, not yet released</h2>
+<h2>1.0</h2>
 <p>First release.</p>
 <ul>
 <li>Double-tap a tile to log an error with the time</li>
