@@ -127,7 +127,7 @@ Sheet {
                     wrapMode: Text.WordWrap
                     color: Theme.colour.textSecondary
                     font: Theme.font.caption.font
-                    text: qsTr("Other software that is running, such as a companion phone app. The main software version is on Today’s details.")
+                    text: qsTr("Other software that operates with the unit, for example a phone app. The primary software version is in Today’s details.")
                 }
 
                 Repeater {
@@ -191,7 +191,7 @@ Sheet {
                             prefixText: "v"
                             text: card.row.version
                             placeholderText: qsTr("4.5.0")
-                            hint: qsTr("Numbers only, like 4.5.0. The v is added for you.")
+                            hint: qsTr("Type only numbers and dots, for example 4.5.0. The app adds the v.")
                             inputMethodHints: Qt.ImhFormattedNumbersOnly
                             errorText: card.problemField === "version" ? card.problem : ""
                             onTextEdited: text => {

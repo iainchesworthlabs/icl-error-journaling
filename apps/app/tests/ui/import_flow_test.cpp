@@ -67,8 +67,7 @@ TEST_CASE("import.flow: nothing is shown until a file has been read, then the su
     CHECK_FALSE(flow->isVisible());
     CHECK(page(flow) == QStringLiteral("none"));
 
-    REQUIRE(QMetaObject::invokeMethod(flow, "begin",
-                                      Q_ARG(QString, QStringLiteral("/files/field-test-setup.ejconfig")),
+    REQUIRE(QMetaObject::invokeMethod(flow, "begin", Q_ARG(QString, QStringLiteral("/files/field-test-setup.ejconfig")),
                                       Q_ARG(QString, SETUP_NAME)));
     // The model reads the file on its storage thread: until the gateway has run, the person sees nothing yet.
     CHECK(world.m_Rig.m_Gateway.pending() == 1);
@@ -142,8 +141,7 @@ TEST_CASE("import.flow: with a setup in force the words say it is replaced, and 
 
 TEST_CASE("import.flow: a file saved with the other accepted extension imports the same way", "[ui][import]")
 {
-    for (const char* path :
-         {"/files/anything.json", "/files/My Setup.ejconfig", "/files/field-test-setup.ejconfig"})
+    for (const char* path : {"/files/anything.json", "/files/My Setup.ejconfig", "/files/field-test-setup.ejconfig"})
     {
         World world(Start::FIRST_LAUNCH);
         QQuickItem* flow = world.load("ImportFlow");
@@ -190,8 +188,8 @@ TEST_CASE("import.errors: the core's messages are shown in file order and nothin
         REQUIRE(page(flow) == QStringLiteral("errors"));
         const QStringList shown = row_names(world, QStringLiteral("messageRow"));
         REQUIRE(shown.size() == 2);
-        CHECK(shown.at(0) == QStringLiteral("Error type 2 uses an id that another one already has."));
-        CHECK(shown.at(1) == QStringLiteral("Error types 1 and 3 are both called Wrong Response."));
+        CHECK(shown.at(0) == QStringLiteral("Error type 2 has the same id as a different one."));
+        CHECK(shown.at(1) == QStringLiteral("Error types 1 and 3 have the same name, Wrong Response."));
         CHECK(item(world, QStringLiteral("messageGroup"))->property("title").toString() ==
               QStringLiteral("2 problems"));
     }

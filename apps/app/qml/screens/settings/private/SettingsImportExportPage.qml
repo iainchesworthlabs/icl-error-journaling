@@ -44,7 +44,7 @@ SettingsPage {
 
     GroupedList {
         width: parent.width
-        footer: qsTr("A setup file holds error types, locations, note templates and preferences. It does not contain any logs. You export and import it through your device’s file picker.")
+        footer: qsTr("A setup file contains error types, locations, note templates and preferences. It does not contain logs. To export or import it, use the file picker of your device.")
 
         ListRow {
             objectName: "settingsImport"

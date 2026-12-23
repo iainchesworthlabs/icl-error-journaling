@@ -26,7 +26,7 @@ TEST_CASE("setup.first_launch: the page asks for the tester and the prefix and s
     CHECK(field_text(world, QStringLiteral("testerField")).isEmpty());
     CHECK(field_text(world, QStringLiteral("prefixField")).isEmpty());
     CHECK(shows_text(world, QStringLiteral("About you")));
-    CHECK(shows_text(world, QStringLiteral("Error types, locations and note templates are added in Settings.")));
+    CHECK(shows_text(world, QStringLiteral("Add error types, locations and note templates in Settings.")));
 
     // The line under the prefix is the model's own (`unitPrefixHint`), and the two fields are the design's 48 pt ones
     // with a hairline border at rest.

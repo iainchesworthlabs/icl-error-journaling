@@ -113,7 +113,7 @@ void AboutModel::load() const
     const QJsonDocument document = QJsonDocument::fromJson(bytes, &error);
     if (bytes.isEmpty() || error.error != QJsonParseError::NoError || !document.isObject())
     {
-        m_Problem = tr("The list of open-source components could not be read.");
+        m_Problem = tr("The app could not read the list of open-source components.");
         return;
     }
     m_Document = document.object();
@@ -147,7 +147,7 @@ QVariantList AboutModel::text_pages(const QJsonObject& component) const
         pages.append(QVariantMap{
             {QStringLiteral("id"), id},
             {QStringLiteral("title"), id},
-            {QStringLiteral("paragraphs"), paragraphs(text.isEmpty() ? tr("The text is missing.") : text)},
+            {QStringLiteral("paragraphs"), paragraphs(text.isEmpty() ? tr("There is no text.") : text)},
         });
     }
     const QString own = texts.value(component.value(QLatin1String("id")).toString()).toString();

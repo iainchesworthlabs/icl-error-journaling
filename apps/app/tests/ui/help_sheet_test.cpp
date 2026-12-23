@@ -68,7 +68,7 @@ TEST_CASE("help.sheet_component: a topic opens with its heading and its paragrap
     CHECK(sheet->property("accessibleName").toString() == QStringLiteral("Error types"));
     const QStringList texts = paragraphs_of(rig);
     REQUIRE(texts.size() == 4);
-    CHECK(texts.at(0).contains(QStringLiteral("whole list")));
+    CHECK(texts.at(0).contains(QStringLiteral("all the errors")));
     CHECK(texts.at(3).contains(QStringLiteral("retire")));
 
     // The paragraphs are in reading order: each starts under the one before.
@@ -110,7 +110,7 @@ TEST_CASE(
 
     // The words under the button say that the help works without a connection.
     CHECK(rig.find(QStringLiteral("helpOfflineNote"))->property("text").toString() ==
-          QStringLiteral("The guide opens in your browser. This help works without a connection."));
+          QStringLiteral("The guide opens in your browser. You can read this help without a connection."));
 
     rig.tap(rig.find(QStringLiteral("navTrailing"), rig.find(QStringLiteral("helpBar"))));
     rig.advance(500ms);

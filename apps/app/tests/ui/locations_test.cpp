@@ -53,8 +53,8 @@ TEST_CASE("editor.locations: the locations are listed in order, with a field to 
           QStringLiteral("Locations · 2"));
     CHECK(field_text(world, QStringLiteral("newLocationField")).isEmpty());
     CHECK(item(world, QStringLiteral("locationGroup"))->property("footer").toString() ==
-          QStringLiteral("Today’s details lists these in this order, then “Other…”. Removing one doesn’t change "
-                         "past logs."));
+          QStringLiteral("Today’s details shows these in this sequence, then “Other…”. If you remove one, past logs do "
+                         "not change."));
 }
 
 TEST_CASE("editor.locations: adding a location puts it last and clears the field", "[ui][editor]")
@@ -253,7 +253,7 @@ TEST_CASE("editor.locations: a refused change and a failed save are shown in a b
     REQUIRE(accessible_adjust(find_item(north, QStringLiteral("editorHandle")), true));
     world.m_Ui.tap(find_item(north, QStringLiteral("editorRemove")));
     CHECK(banner->isVisible());
-    CHECK(banner->property("message").toString().contains(QStringLiteral("still being saved")));
+    CHECK(banner->property("message").toString().contains(QStringLiteral("must save the last change")));
     world.settle();
     world.m_Ui.layout();
     QMetaObject::invokeMethod(banner, "closeRequested");

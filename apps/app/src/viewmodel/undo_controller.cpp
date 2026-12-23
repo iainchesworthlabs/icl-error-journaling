@@ -279,7 +279,7 @@ void UndoController::finish_undo(std::uint64_t serial, bool is_note, const std::
         m_Undoing = false;
         emit toastChanged();
     }
-    emit writeFailed(QStringLiteral("undo"), QStringLiteral("That could not be undone. Try again."));
+    emit writeFailed(QStringLiteral("undo"), QStringLiteral("The app could not undo this. Try again."));
 }
 
 // ------------------------------------------------------------------------------------------------------ wording

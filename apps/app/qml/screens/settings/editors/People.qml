@@ -176,7 +176,7 @@ SheetHost {
                     width: parent.width
                     visible: personLocationRepeater.count > 0
                     title: qsTr("Location")
-                    footer: qsTr("Everyone in the picker means the people of the location in force.")
+                    footer: qsTr("In the picker, Everyone selects all the people at the current location.")
 
                     ListRow {
                         objectName: "personNoLocation"
@@ -208,7 +208,7 @@ SheetHost {
 
                 GroupedList {
                     width: parent.width
-                    footer: sheet.retired ? qsTr("A retired person is not in the picker. Entries that name them still show the name.") : qsTr("A retired person leaves the picker. Entries that name them still show the name.")
+                    footer: sheet.retired ? qsTr("A retired person is not in the picker. Entries with that person continue to show the name.") : qsTr("The app removes a retired person from the picker. Entries with that person continue to show the name.")
 
                     ListRow {
                         objectName: "personRetire"
@@ -289,7 +289,7 @@ SheetHost {
                     width: parent.width
                     visible: root.problem.length > 0
                     tone: Banner.Warning
-                    title: qsTr("That did not work")
+                    title: qsTr("The app could not do this")
                     message: root.problem
                     onCloseRequested: root.problem = ""
                 }
@@ -305,7 +305,7 @@ SheetHost {
                     wrapMode: Text.WordWrap
                     color: Theme.colour.textSecondary
                     font: Theme.font.footnote.font
-                    text: !root.people.available ? qsTr("People are not available right now.") : qsTr("The people you can name on an observation such as “Paired with [person]”. Names stay on this device; a shared log shows them as you choose in Settings.")
+                    text: !root.people.available ? qsTr("The list of people is not available at this time.") : qsTr("The people that you can include in an observation such as “Paired with [person]”. Names stay on this device. In Settings, select how a shared log shows them.")
                 }
 
                 Item {
@@ -343,7 +343,7 @@ SheetHost {
                     width: parent.width
                     visible: locationRepeater.count > 0
                     title: qsTr("Location of the new person")
-                    footer: qsTr("Everyone in the picker means the people of the location in force.")
+                    footer: qsTr("In the picker, Everyone selects all the people at the current location.")
 
                     ListRow {
                         objectName: "newPersonNoLocation"
@@ -397,7 +397,7 @@ SheetHost {
                     width: parent.width
                     visible: peopleRepeater.count > 0
                     title: qsTr("People · %1").arg(peopleRepeater.count)
-                    footer: qsTr("Forget removes a name for good. The entries stay and show “someone”.")
+                    footer: qsTr("Forget permanently removes a name. The entries stay and show “someone”.")
 
                     Repeater {
                         id: peopleRepeater
@@ -439,7 +439,7 @@ SheetHost {
 
             objectName: "forgetAlert"
             title: qsTr("Forget %1?").arg(root.forgetName)
-            message: qsTr("Entries stay but show “someone”. This cannot be undone.")
+            message: qsTr("The entries stay but show “someone”. You cannot undo this.")
             icon: Alert.Trash
             destructive: true
             confirmText: qsTr("Forget")

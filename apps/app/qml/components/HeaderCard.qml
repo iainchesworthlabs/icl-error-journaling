@@ -48,7 +48,7 @@ Item {
         const unitName = unitText.length > 0 ? qsTr("Unit %1").arg(unitText) : qsTr("%1 not set").arg(unitPrompt.replace(/\s*—\s*$/, ""));
         const spoken = qsTr("Today's details. %1. %2. Date %3. Tester %4.").arg(unitName).arg(siteLine).arg(dateText).arg(testerText.length > 0 ? testerText : testerPrompt);
         const open = qsTr("Opens today's details.");
-        return missingCount > 0 ? qsTr("%1 Not filled in yet: %2. %3").arg(spoken).arg(missingText).arg(open) : qsTr("%1 %2").arg(spoken).arg(open);
+        return missingCount > 0 ? qsTr("%1 These fields are empty: %2. %3").arg(spoken).arg(missingText).arg(open) : qsTr("%1 %2").arg(spoken).arg(open);
     }
 
     readonly property int missingCount: missingFields ? missingFields.length : 0
@@ -279,7 +279,7 @@ Item {
             width: parent.width - x - Theme.space.screenMargin
             color: Theme.colour.textOnHeaderCard
             font: Theme.font.caption.selectedFont
-            text: qsTr("Not filled in yet: %1").arg(root.missingText)
+            text: qsTr("These fields are empty: %1").arg(root.missingText)
             wrapMode: Text.WordWrap
             maximumLineCount: root.reduced ? 1 : 100
             elide: root.reduced ? Text.ElideRight : Text.ElideNone

@@ -36,10 +36,10 @@ Sheet {
         if (root.lineMessage.length > 0)
             return "";
         if (root.draftLine.indexOf(root.personToken) >= 0)
-            return qsTr("After you log it, you pick the people.");
+            return qsTr("After you log it, select the people.");
         if (root.draftLine.indexOf(root.answerToken) >= 0)
-            return qsTr("After you log it, you are asked for an answer.");
-        return qsTr("It is logged at once and asks nothing.");
+            return qsTr("After you log it, type an answer.");
+        return qsTr("The app logs it immediately and does not show a question.");
     }
 
     function openForNew(): void {
@@ -128,7 +128,7 @@ Sheet {
                 border: true
                 label: qsTr("Name")
                 text: root.draftName
-                hint: qsTr("This is what the tile says.")
+                hint: qsTr("This text is on the tile.")
                 errorText: root.refusal
                 inputMethodHints: Qt.ImhNoPredictiveText
                 onTextEdited: text => {
@@ -150,7 +150,7 @@ Sheet {
                 border: true
                 label: qsTr("Line in the log")
                 text: root.draftLine
-                hint: qsTr("Optional. Leave it empty to log the name. Tap Insert person to put %1 where the people go.").arg(root.personToken)
+                hint: qsTr("Optional. To log only the name, keep this field empty. Tap Insert person to put %1 in the line.").arg(root.personToken)
                 errorText: root.lineMessage
                 inputMethodHints: Qt.ImhNoPredictiveText
                 onTextEdited: text => {
@@ -174,7 +174,7 @@ Sheet {
                     iconKind: "plus"
                     text: qsTr("Insert person")
                     accessibleName: qsTr("Insert person")
-                    Accessible.description: qsTr("Puts %1 in the line at the cursor. The people you pick take its place.").arg(root.personToken)
+                    Accessible.description: qsTr("Puts %1 in the line at the cursor. The names that you select replace it.").arg(root.personToken)
                     onClicked: lineField.insertAtCursor(root.personToken)
                 }
 
@@ -185,7 +185,7 @@ Sheet {
                     iconKind: "plus"
                     text: qsTr("Insert answer")
                     accessibleName: qsTr("Insert answer")
-                    Accessible.description: qsTr("Puts %1 in the line at the cursor. The answer you type takes its place.").arg(root.answerToken)
+                    Accessible.description: qsTr("Puts %1 in the line at the cursor. The answer that you type replaces it.").arg(root.answerToken)
                     onClicked: lineField.insertAtCursor(root.answerToken)
                 }
             }
@@ -261,7 +261,7 @@ Sheet {
                 width: parent.width
                 visible: !root.adding
                 surface: Theme.colour.surfaceRaised
-                footer: root.retireRefusal.length > 0 ? root.retireRefusal : qsTr("A retired type disappears from the board and from Other. It stays on entries already logged.")
+                footer: root.retireRefusal.length > 0 ? root.retireRefusal : qsTr("The app removes a retired type from the board and from Other. The type stays on the entries that you logged before.")
 
                 Item {
                     id: retireRow
