@@ -9,6 +9,7 @@ import ErrorJournalingApp
 //   this build   the name, the version, the build number, the commit, the branch or tag when there is one, the date of the commit
 //                (UTC), the platform, the Qt version and the storage. All of it comes from `about` (AboutModel), which has it from
 //                the build (tools/licences/build_info.py) and not from anything typed here.
+//   what's new   a row under the version that opens the What's New sheet (`whatsNewRequested`), when there are notes to show
 //   licence      its name, and a row that opens the full text (`licenceRequested("app")`)
 //   source code  the address of the repository; the row opens it in the browser
 //   components   the list that the build made from the real link line, each row opening the licence text of that component
@@ -24,12 +25,16 @@ SettingsPage {
     required property var about
     // The timing line from the bridge.
     property string timingText: ""
+    // Whether there are notes of what is new: without them the What's new row is left out.
+    property bool whatsNewAvailable: false
     // Whether the timing line is shown.
     property bool timingShown: false
 
     // The taps that show or hide the line, counted by the pointer handler.
     readonly property int tapsToToggle: 5
 
+    // What is new in this version was asked for.
+    signal whatsNewRequested
     // The page was left.
     signal closeRequested
     // A licence text was asked for: "app", or the id of a component.
@@ -77,6 +82,15 @@ SettingsPage {
                         root.timingShown = !root.timingShown;
                 }
             }
+        }
+
+        ListRow {
+            objectName: "aboutWhatsNew"
+            visible: root.whatsNewAvailable
+            text: qsTr("What’s new")
+            showChevron: true
+            minimumHeight: Theme.size.rowHeightCompact
+            onActivated: root.whatsNewRequested()
         }
 
         ListRow {

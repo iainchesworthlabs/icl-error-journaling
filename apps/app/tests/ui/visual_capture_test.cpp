@@ -30,6 +30,7 @@
 #include "viewmodel/settings_model.hpp"
 #include "viewmodel/share_service.hpp"
 #include "viewmodel/undo_controller.hpp"
+#include "viewmodel/whats_new_state.hpp"
 
 #include "rig/ui_rig.hpp"
 // clang-format on
@@ -121,6 +122,8 @@ Item {
     required property var bridge
     required property var fileChooser
     required property var about
+    // Which version's What's New was seen.
+    property var whatsNew: null
     // The list of people of the Interactions board and of the Edit entry sheet.
     property var people: null
 
@@ -142,6 +145,7 @@ Item {
         bridge: wrap.bridge
         fileChooser: wrap.fileChooser
         about: wrap.about
+        whatsNew: wrap.whatsNew
         people: wrap.people
     }
 }
@@ -330,6 +334,7 @@ struct Phone
         QQmlComponent component(&ui.engine(), MODULE, "UiStubFileChooser");
         chooser.reset(component.create());
         REQUIRE(chooser != nullptr);
+        whats_new.markSeen();
         load();
     }
 
@@ -353,6 +358,7 @@ struct Phone
                            {QStringLiteral("bridge"), object(bridge)},
                            {QStringLiteral("fileChooser"), object(*chooser)},
                            {QStringLiteral("about"), object(about)},
+                           {QStringLiteral("whatsNew"), object(whats_new)},
                            {QStringLiteral("people"), object(*root.people())}};
     }
 
@@ -480,6 +486,9 @@ struct Phone
     /// does.
     ej::viewmodel::AboutModel about{ej::test::about_facts(),
                                     [] { return ej::test::about_notices(6, QStringLiteral("Qt Base")); }};
+    /// What's New, seen already, so that no scene starts under it. The version is after every note, so that a scene can
+    /// show them before the project has their version.
+    ej::viewmodel::WhatsNewState whats_new{QString(), QStringLiteral("999.0.0")};
     UiRig ui;
     std::unique_ptr<QObject> chooser;
     Device m_Device;
@@ -542,8 +551,8 @@ void attach_note(Phone& phone, int timeline_row, const QString& text)
 }
 
 /// The day of the Log, LogBanner, Recovery, WriteFailed and TemplateValue mock-ups: seven entries, two of them notes,
-/// and the last one is Stopped Responding at 10:20 (the "Last" bar and the toast say so). The counts are Wrong Response 2,
-/// Incorrect Action 1, Timed Out 1 and Stopped Responding 1.
+/// and the last one is Stopped Responding at 10:20 (the "Last" bar and the toast say so). The counts are Wrong Response
+/// 2, Incorrect Action 1, Timed Out 1 and Stopped Responding 1.
 void log_day(Phone& phone)
 {
     record(phone, QStringLiteral("Wrong Response"), 7, 9, 0);
@@ -678,10 +687,10 @@ void close_log(Phone& phone, int day, int hour, int minute, bool shared, int nex
 void history_day(Phone& phone)
 {
     const QStringList cycle{QStringLiteral("Wrong Response"),     QStringLiteral("Step Skipped"),
-                            QStringLiteral("Stopped Responding"),         QStringLiteral("Incorrect Action"),
-                            QStringLiteral("Timed Out"),       QStringLiteral("Audio Dropout"),
-                            QStringLiteral("Lost Connection"),     QStringLiteral("WiFi Connect Failed"),
-                            QStringLiteral("Unexpected Stop"), QStringLiteral("Slow Response")};
+                            QStringLiteral("Stopped Responding"), QStringLiteral("Incorrect Action"),
+                            QStringLiteral("Timed Out"),          QStringLiteral("Audio Dropout"),
+                            QStringLiteral("Lost Connection"),    QStringLiteral("WiFi Connect Failed"),
+                            QStringLiteral("Unexpected Stop"),    QStringLiteral("Slow Response")};
     const auto entries = [&](int day, int count, int first_hour, int first_minute)
     {
         for (int i = 0; i < count; ++i)
@@ -696,8 +705,8 @@ void history_day(Phone& phone)
     close_log(phone, 2, 0, 0, false, 5);
 
     fill_header(phone, QStringLiteral("27"), QStringLiteral("North Site"), QStringLiteral("1.4.1"));
-    // The Past-log mock-up's first rows: 09:15 Wrong Response, 09:48 Step Skipped, a note at 10:30, 11:02 Stopped Responding,
-    // 13:20 Incorrect Action, 15:44 Timed Out.
+    // The Past-log mock-up's first rows: 09:15 Wrong Response, 09:48 Step Skipped, a note at 10:30, 11:02 Stopped
+    // Responding, 13:20 Incorrect Action, 15:44 Timed Out.
     record(phone, QStringLiteral("Wrong Response"), 5, 9, 15);
     record(phone, QStringLiteral("Step Skipped"), 5, 9, 48);
     played_song(phone, QStringLiteral("1"), 5, 10, 30);
@@ -1111,6 +1120,14 @@ void scene_about(Phone& phone)
     phone.play();
 }
 
+/// The sheet as an update shows it, over the board.
+void scene_whats_new(Phone& phone)
+{
+    fill_header(phone);
+    REQUIRE(QMetaObject::invokeMethod(phone.need(QStringLiteral("whatsNewSheet")), "showAll"));
+    phone.play();
+}
+
 void scene_about_licence(Phone& phone)
 {
     scene_about(phone);
@@ -1284,8 +1301,7 @@ std::vector<Scene> phone_scenes()
         {QStringLiteral("LogBanner"), TODAY, scene_log_banner,
          QStringLiteral("Header fields empty, seven entries logged before it was filled (HDR-06).")},
         {QStringLiteral("TemplateValue"), TODAY, scene_template_value,
-         QStringLiteral(
-             "The \"Began task\" prompt with \"task 1\" typed; there is no keyboard in the capture.")},
+         QStringLiteral("The \"Began task\" prompt with \"task 1\" typed; there is no keyboard in the capture.")},
         {QStringLiteral("WriteFailed"), TODAY, scene_write_failed,
          QStringLiteral("A real failed commit of the next Stopped Responding tap (the store is told to fail it).")},
         {QStringLiteral("Recovery"), TODAY, scene_recovery,
@@ -1301,12 +1317,14 @@ std::vector<Scene> phone_scenes()
                         "mock-up shows PM.")},
         {QStringLiteral("ErrorTypes"), TODAY, scene_error_types, QStringLiteral("Settings, Error types.")},
         {QStringLiteral("ErrorTypeEdit"), TODAY, scene_error_type_edit,
-         QStringLiteral("Slow Response renamed to \"Stopped Responding\" so that the duplicate refusal shows; its colour differs "
-                        "from the mock-up's.")},
+         QStringLiteral(
+             "Slow Response renamed to \"Stopped Responding\" so that the duplicate refusal shows; its colour differs "
+             "from the mock-up's.")},
         {QStringLiteral("Locations"), TODAY, scene_locations,
          QStringLiteral("A third location, East Depot, added, and \"West Yard\" typed in the new-location field.")},
         {QStringLiteral("UnitEnvironments"), TODAY, scene_unit_environments,
-         QStringLiteral("Settings, Number suffixes (the default two), \"Staging\" typed in the new-environment field.")},
+         QStringLiteral(
+             "Settings, Number suffixes (the default two), \"Staging\" typed in the new-environment field.")},
         {QStringLiteral("Templates"), TODAY, scene_templates,
          QStringLiteral("Settings, Note templates (the sample's two).")},
         {QStringLiteral("TemplateEdit"), TODAY, scene_template_edit,
@@ -1342,9 +1360,8 @@ std::vector<Scene> phone_scenes()
          QStringLiteral("\"Sequence Out of Order\" logged three times; the mock-up's dashed design note is not UI and "
                         "is not in the app.")},
         {QStringLiteral("About"), TODAY, scene_about,
-         QStringLiteral(
-             "Settings, About Field Test, at the top. The mock-up's rows are the build of the mock-up (57, "
-             "a1b2c3d, develop, 2026-11-09 03:21 UTC); the app's components are made up for the capture.")},
+         QStringLiteral("Settings, About Field Test, at the top. The mock-up's rows are the build of the mock-up (57, "
+                        "a1b2c3d, develop, 2026-11-09 03:21 UTC); the app's components are made up for the capture.")},
         {QStringLiteral("AboutLicence"), TODAY, scene_about_licence,
          QStringLiteral("The first component of the About list (Qt Base) opened; the made-up texts are short stand-ins "
                         "for the licences the mock-up begins.")},
@@ -1415,8 +1432,7 @@ std::vector<Scene> extra_scenes()
         {QStringLiteral("TapHint"), TODAY, scene_tap_hint, QStringLiteral("One tap on Wrong Response.")},
         {QStringLiteral("HoldNote"), TODAY, scene_hold_note,
          QStringLiteral("A hold on Wrong Response with an empty composer.")},
-        {QStringLiteral("OtherSearch"), TODAY,
-         [](Phone& phone) { scene_other_search(phone, QStringLiteral("Step")); },
+        {QStringLiteral("OtherSearch"), TODAY, [](Phone& phone) { scene_other_search(phone, QStringLiteral("Step")); },
          QStringLiteral("Other, searching for \"Track\".")},
         {QStringLiteral("OtherNoMatch"), TODAY,
          [](Phone& phone) { scene_other_search(phone, QStringLiteral("Zebra")); },
@@ -1427,12 +1443,13 @@ std::vector<Scene> extra_scenes()
          QStringLiteral("The Other versions row of Today's details tapped, then Add a version.")},
         {QStringLiteral("VersionTime"), TODAY, scene_version_time,
          QStringLiteral("The time of the version change tapped.")},
-        {QStringLiteral("Tester"), TODAY,
-         [](Phone& phone) { open_settings_page(phone, QStringLiteral("settingsTester")); },
-         QStringLiteral("Settings, Tester.")},
+        {QStringLiteral("Tester"), TODAY, [](Phone& phone)
+         { open_settings_page(phone, QStringLiteral("settingsTester")); }, QStringLiteral("Settings, Tester.")},
         {QStringLiteral("TimeFormat"), TODAY,
          [](Phone& phone) { open_settings_page(phone, QStringLiteral("settingsTimeFormat")); },
          QStringLiteral("Settings, Time format.")},
+        {QStringLiteral("WhatsNew"), TODAY, scene_whats_new,
+         QStringLiteral("The What's New sheet over the board, with every version of the notes.")},
         {QStringLiteral("ErrorPrefix"), TODAY,
          [](Phone& phone) { open_settings_page(phone, QStringLiteral("settingsErrorPrefixRow")); },
          QStringLiteral("Settings, Error prefix (the field, the example line, Reset).")},
@@ -1650,7 +1667,8 @@ TEST_CASE("screenshots.render: every state of screens.json renders in every mode
     }
 
     // The pictures: into EJ_SCREENSHOT_DIR when it is set, and into a folder that is thrown away when it is not, so a
-    // ctest run checks that every state renders. EJ_SCREENSHOT_ONLY narrows the run to a comma separated list of states.
+    // ctest run checks that every state renders. EJ_SCREENSHOT_ONLY narrows the run to a comma separated list of
+    // states.
     QTemporaryDir scratch;
     QString dir = qEnvironmentVariable("EJ_SCREENSHOT_DIR");
     if (dir.isEmpty())
@@ -1666,7 +1684,8 @@ TEST_CASE("screenshots.render: every state of screens.json renders in every mode
     // window) instead of the mock-up's, and adds the size to the file names. The phone's states are not drawn.
     QSize size_override;
     {
-        const QStringList parts = qEnvironmentVariable("EJ_SCREENSHOT_SIZE").split(QLatin1Char('x'), Qt::SkipEmptyParts);
+        const QStringList parts =
+            qEnvironmentVariable("EJ_SCREENSHOT_SIZE").split(QLatin1Char('x'), Qt::SkipEmptyParts);
         if (parts.size() == 2)
         {
             size_override = QSize(parts.at(0).toInt(), parts.at(1).toInt());
@@ -1710,7 +1729,9 @@ TEST_CASE("screenshots.render: every state of screens.json renders in every mode
             }
             const QImage image = phone.ui.grab();
             REQUIRE_FALSE(image.isNull());
-            const QString sized = size_override.isValid() ? QStringLiteral("@%1x%2").arg(size_override.width()).arg(size_override.height()) : QString();
+            const QString sized = size_override.isValid()
+                                      ? QStringLiteral("@%1x%2").arg(size_override.width()).arg(size_override.height())
+                                      : QString();
             const QString file = scene.m_Name + sized + QLatin1Char('.') + mode_name + QStringLiteral(".png");
             REQUIRE(image.save(QDir(dir).filePath(file)));
             written.append(QJsonObject{{QStringLiteral("state"), scene.m_Name},

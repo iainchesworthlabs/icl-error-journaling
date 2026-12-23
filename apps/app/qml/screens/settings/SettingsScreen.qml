@@ -30,6 +30,7 @@ import ErrorJournalingApp
 //   importRequested, exportRequested                              choose a file, then `settings.loadImport(path)` or
 //                                                                 `settings.exportTo(path)`
 //   openUrlRequested                                               open an address (the source code, a page of the guide) in the browser
+//   whatsNewRequested                                              show the What's New sheet
 //   helpRequested                                                  show the help sheet of a topic (Stage 10, 10.6)
 //
 // The shell may show an editor on the screen's stack with `pushPage` (the Back of the title bar then returns to the list),
@@ -48,6 +49,8 @@ Item {
     // model there is no About row.
     property var about: null
     property string timingText
+    // Whether there are notes of what is new in this version: without them the About page has no What's new row.
+    property bool whatsNewAvailable: false
 
     signal errorTypesRequested
     // The interaction types editor and the People screen (Stage 14, 4.5): the second board's setup.
@@ -60,6 +63,8 @@ Item {
     signal exportRequested
     // An address, such as the source code, is to be opened in the browser (the About page).
     signal openUrlRequested(string url)
+    // The What's new row of the About page: the shell shows the sheet.
+    signal whatsNewRequested
     // A help button, or a row of Quick help, asks for the sheet of a topic (HelpTopics): its id.
     signal helpRequested(string topic)
 
@@ -238,6 +243,8 @@ Item {
         SettingsAboutPage {
             about: root.about
             timingText: root.timingText
+            whatsNewAvailable: root.whatsNewAvailable
+            onWhatsNewRequested: root.whatsNewRequested()
             topInset: frame.topInset
             onCloseRequested: stack.pop()
             onOpenUrlRequested: url => root.openUrlRequested(url)

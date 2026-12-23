@@ -1,0 +1,1 @@
+**The app shows what is new after an update.** The first time you open a new version, a sheet over the board lists the changes; **Done** closes it, and it does not come back. A new install does not get it. To read it again, go to Settings, **About Field Test**, **What’s new**. Not yet run on a device.
