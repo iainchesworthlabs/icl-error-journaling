@@ -91,9 +91,9 @@ jobs:
           version: ${{ steps.qt.outputs.version }}
           host: mac
           target: ios
-          arch: ios
+          arch: ios_device
           dir: ${{ runner.temp }}
-          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
           cache: false
 
       - name: Name the Qt kits
@@ -101,7 +101,7 @@ jobs:
         env:
           QT_VERSION: ${{ steps.qt.outputs.version }}
         run: |
-          echo "QT_ROOT_DIR=$RUNNER_TEMP/Qt/$QT_VERSION/ios" >> "$GITHUB_ENV"
+          echo "QT_ROOT_DIR=$RUNNER_TEMP/Qt/$QT_VERSION/ios_device" >> "$GITHUB_ENV"
           echo "QT_HOST_PATH=$RUNNER_TEMP/Qt/$QT_VERSION/macos" >> "$GITHUB_ENV"
 
       # The build must be made with the iOS 27 SDK (Xcode 27). The runner label is what chooses it, so a runner that falls back

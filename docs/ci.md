@@ -275,7 +275,7 @@ private to the iOS directory (`top_view_controller`) is listed in the script and
 
 - Qt's Linux kit for the host tools, then the Android `arm64-v8a` and `armeabi-v7a` kits (all through `setup-qt`, with the pinned
   aqtinstall source the iOS build uses, because aqtinstall 3.3.0 cannot read Qt 6.12's `all_os` repository);
-- NDK `27.2.12479018`, `platforms;android-37.0` and `build-tools;37.0.0` with the runner's `sdkmanager`, and the runner's
+- NDK `30.0.16248370`, `platforms;android-37.0` and `build-tools;37.0.0` with the runner's `sdkmanager`, and the runner's
   JDK 21.
 
 It builds `android-release` (both ABIs, through Qt's multi-ABI build) and runs `tools/ci/check_android_package.py` on the APK and the bundle. The check fails when:
