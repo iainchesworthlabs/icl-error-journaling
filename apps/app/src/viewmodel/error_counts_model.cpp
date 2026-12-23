@@ -83,9 +83,10 @@ void ErrorCountsModel::refresh()
                   [self = QPointer<ErrorCountsModel>(this),
                    serial = ++m_Serial](const Result<std::vector<LogSummary>, StorageError>& result)
                   {
-                      if (self && serial == self->m_Serial)
+                      ErrorCountsModel* model = self.data();
+                      if (model != nullptr && serial == model->m_Serial)
                       {
-                          self->list_arrived(result);
+                          model->list_arrived(result);
                       }
                   });
 }

@@ -22,7 +22,11 @@ namespace
 
 QString iso_text(std::chrono::year_month_day date)
 {
-    return QDate(date).toString(Qt::ISODate);
+    // The parts, not QDate's std::chrono members: Qt leaves those out where the standard library's calendar is not
+    // complete, which is so on Android.
+    return QDate(static_cast<int>(date.year()), static_cast<int>(static_cast<unsigned>(date.month())),
+                 static_cast<int>(static_cast<unsigned>(date.day())))
+        .toString(Qt::ISODate);
 }
 
 std::optional<std::chrono::year_month_day> parse_iso(const QString& text)
@@ -32,7 +36,9 @@ std::optional<std::chrono::year_month_day> parse_iso(const QString& text)
     {
         return std::nullopt;
     }
-    return std::chrono::year_month_day(date.toStdSysDays());
+    return std::chrono::year_month_day{std::chrono::year{date.year()},
+                                       std::chrono::month{static_cast<unsigned>(date.month())},
+                                       std::chrono::day{static_cast<unsigned>(date.day())}};
 }
 
 QString outcome_name(bridge::ShareOutcome outcome)
