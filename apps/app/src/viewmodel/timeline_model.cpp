@@ -6,6 +6,7 @@
 #include "error_journaling/header_field.hpp"
 #include "error_journaling/header_history.hpp"
 #include "error_journaling/iso_date.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/storage_error.hpp"
 #include "error_journaling/stored_log.hpp"
 #include "error_journaling/time_format.hpp"
@@ -348,6 +349,7 @@ TimelineModel::Summary TimelineModel::make_summary(const ExportContext& context)
 
 void TimelineModel::update_summary()
 {
+    EJ_PROFILE_ZONE("timeline: summary");
     const ExportContext context = ExportContextBuilder(m_Configuration, m_Environment).build();
     Summary summary = make_summary(context);
     if (summary == m_Summary)
@@ -475,6 +477,7 @@ int TimelineModel::find_row(EntryId id) const
 
 void TimelineModel::reset_rows()
 {
+    EJ_PROFILE_ZONE("timeline: make all rows");
     const ExportContext context = ExportContextBuilder(m_Configuration, m_Environment).build();
     beginResetModel();
     m_Rows = make_rows(context);
@@ -484,6 +487,7 @@ void TimelineModel::reset_rows()
 
 void TimelineModel::insert_row(EntryId id)
 {
+    EJ_PROFILE_ZONE("timeline: insert row");
     if (find_row(id) >= 0)
     {
         return;
@@ -518,6 +522,7 @@ void TimelineModel::remove_row(EntryId id)
 
 void TimelineModel::edit_row(EntryId id)
 {
+    EJ_PROFILE_ZONE("timeline: edit row");
     const Log& log = m_Document->log();
     const Entry* entry = log.find(id);
     if (entry == nullptr || entry->m_Deleted)
@@ -558,6 +563,7 @@ void TimelineModel::edit_row(EntryId id)
 
 void TimelineModel::refresh_all_rows()
 {
+    EJ_PROFILE_ZONE("timeline: refresh all rows");
     const ExportContext context = ExportContextBuilder(m_Configuration, m_Environment).build();
     std::vector<Row> rows = make_rows(context);
     if (rows.size() != m_Rows.size())
@@ -684,6 +690,7 @@ bool TimelineModel::copyLine(int row)
 
 bool TimelineModel::copyAll()
 {
+    EJ_PROFILE_ZONE("timeline: copy log");
     if (m_Document == nullptr || !m_Document->ready())
     {
         return false;
@@ -712,6 +719,7 @@ std::optional<EntryId> TimelineModel::parse_id(const QString& text) const
 
 bool TimelineModel::deleteEntry(const QString& entryId)
 {
+    EJ_PROFILE_ZONE("timeline: delete entry");
     const auto id = parse_id(entryId);
     if (!id || m_Document == nullptr || !m_Document->ready())
     {
@@ -1158,6 +1166,7 @@ QString TimelineModel::previewLine(const QString& entryId, const QVariantMap& ed
 
 bool TimelineModel::saveEntry(const QString& entryId, const QVariantMap& edit)
 {
+    EJ_PROFILE_ZONE("timeline: save entry");
     const auto id = parse_id(entryId);
     if (!id)
     {

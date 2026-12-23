@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/about_model.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
@@ -103,6 +105,7 @@ QString AboutModel::problem() const
 
 void AboutModel::load() const
 {
+    EJ_PROFILE_ZONE("about: read notices");
     if (m_Loaded)
     {
         return;

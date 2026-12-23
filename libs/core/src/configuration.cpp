@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/configuration.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/unit_number.hpp"
 
 #include <QByteArray>
@@ -1103,6 +1104,7 @@ const char* boolean_text(bool value)
 
 Result<Configuration, std::vector<ConfigError>> import_configuration(std::string_view json)
 {
+    EJ_PROFILE_ZONE("setup: read");
     Reader r;
     if (json.size() > CONFIG_MAX_BYTES)
     {
@@ -1157,6 +1159,7 @@ Result<Configuration, std::vector<ConfigError>> import_configuration(std::string
 
 std::string export_configuration(const Configuration& configuration)
 {
+    EJ_PROFILE_ZONE("setup: write text");
 
     std::string out;
     out += "{\n  \"schema_version\": " + std::to_string(CONFIG_SCHEMA_VERSION) + ",\n";

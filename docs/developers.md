@@ -12,4 +12,5 @@ Field Test is an app for logging errors during software and hardware testing ses
 | [Architecture](architecture.md) | Layout, platform sources, naming |
 | [Testing](testing.md) | Test kinds, labels, coverage floors |
 | [Continuous integration](ci.md) | What runs when, required checks |
+| [Profiling with Tracy](profiling.md) | The Developer page, how to connect, the zones |
 | [Releasing](releasing.md) | Changelog, tags, signing, publishing |

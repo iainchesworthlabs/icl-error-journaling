@@ -48,6 +48,8 @@ Item {
     // model there is no About row.
     property var about: null
     property string timingText
+    // The Developer page behind About (docs/profiling.md): the DeveloperModel. Without it About has no Developer row.
+    property var developer: null
 
     signal errorTypesRequested
     // The interaction types editor and the People screen (Stage 14, 4.5): the second board's setup.
@@ -237,13 +239,25 @@ Item {
 
         SettingsAboutPage {
             about: root.about
+            developer: root.developer
             timingText: root.timingText
+            onDeveloperRequested: stack.push(developerPage)
             topInset: frame.topInset
             onCloseRequested: stack.pop()
             onOpenUrlRequested: url => root.openUrlRequested(url)
             onLicenceRequested: licenceId => stack.push(licencePage, {
                     "licenceId": licenceId
                 })
+        }
+    }
+
+    Component {
+        id: developerPage
+
+        SettingsDeveloperPage {
+            developer: root.developer
+            topInset: frame.topInset
+            onCloseRequested: stack.pop()
         }
     }
 

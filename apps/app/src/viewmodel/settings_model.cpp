@@ -6,6 +6,7 @@
 #include "error_journaling/interaction.hpp"
 #include "error_journaling/log.hpp"
 #include "error_journaling/note_template.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/time_format.hpp"
 #include "error_journaling/unit_number.hpp"
 #include "error_journaling/uuid.hpp"
@@ -464,6 +465,7 @@ void SettingsModel::load()
 
 void SettingsModel::finish_load(Result<std::optional<std::string>, StorageError> result)
 {
+    EJ_PROFILE_ZONE("settings: loaded");
     m_Loading = false;
     if (!result)
     {
@@ -532,6 +534,7 @@ QString SettingsModel::change_message(const QString& operation, const Edit& edit
 
 std::expected<void, ConfigEditError> SettingsModel::commit(Configuration candidate, const QString& operation)
 {
+    EJ_PROFILE_ZONE("settings: save change");
     if (!is_complete(candidate))
     {
         if (m_Configured)
@@ -567,6 +570,7 @@ std::expected<void, ConfigEditError> SettingsModel::commit(Configuration candida
 
 void SettingsModel::finish_save(Configuration saved, const QString& operation, const Result<void, StorageError>& result)
 {
+    EJ_PROFILE_ZONE("settings: saved");
     set_saving(false);
     const auto added = std::exchange(m_PendingAdded, std::nullopt);
     if (!result)
@@ -599,6 +603,7 @@ void SettingsModel::set_saving(bool saving)
 
 void SettingsModel::publish(bool in_force_changed)
 {
+    EJ_PROFILE_ZONE("settings: publish");
     const Configuration& shown = view();
     m_ErrorTypes->refresh(shown);
     m_Locations->refresh(shown);
@@ -1741,6 +1746,7 @@ QString SettingsModel::updateTemplate(const QString& id, const QString& name, co
 
 void SettingsModel::loadImport(const QString& path)
 {
+    EJ_PROFILE_ZONE("settings: load import");
     m_PreparedImport.reset();
     const std::uint64_t token = ++m_ImportToken;
     m_Gateway.run(
@@ -1777,6 +1783,7 @@ void SettingsModel::loadImport(const QString& path)
 
 void SettingsModel::finish_import(ImportOutcome outcome)
 {
+    EJ_PROFILE_ZONE("settings: import read");
     if (outcome.m_Configuration)
     {
         const Configuration& imported = *outcome.m_Configuration;
@@ -1801,6 +1808,7 @@ void SettingsModel::finish_import(ImportOutcome outcome)
 
 void SettingsModel::applyImport()
 {
+    EJ_PROFILE_ZONE("settings: apply import");
     if (!m_PreparedImport)
     {
         emit writeFailed(OP_IMPORT, tr("There is no file ready to import."));
@@ -1826,6 +1834,7 @@ void SettingsModel::discardImport()
 
 void SettingsModel::exportTo(const QString& path)
 {
+    EJ_PROFILE_ZONE("settings: export");
     if (!m_Configured)
     {
         const QString message = tr("There is nothing to export yet. Set up the app first.");

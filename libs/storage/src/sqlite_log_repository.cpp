@@ -4,6 +4,7 @@
 #include "error_journaling/extra_versions.hpp"
 #include "error_journaling/header_history.hpp"
 #include "error_journaling/iso_date.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/utf8.hpp"
 #include "protect.hpp"
 #include "schema_v5.hpp"
@@ -526,6 +527,7 @@ Result<void, StorageError> SqliteLogRepository::Impl::apply_settings(int busy_ti
 
 Result<void, StorageError> SqliteLogRepository::Impl::initialise_schema() const
 {
+    EJ_PROFILE_ZONE("store: make schema");
     if (auto begun = exec(QStringLiteral("BEGIN IMMEDIATE")); !begun)
     {
         return begun;
@@ -670,6 +672,7 @@ std::string_view kind_name(const EntryBody& body)
 
 Result<SqliteLogRepository::Impl::Loaded, StorageError> SqliteLogRepository::Impl::load(LogId id) const
 {
+    EJ_PROFILE_ZONE("store: read log");
     const QString key = to_qt(id.format());
     auto row = run(QStringLiteral("SELECT created_utc, last_shared_utc, archived, previous_log_id, applied_seq, %1,"
                                   " changed_since_share, extra_versions FROM day_log WHERE id = ?")
@@ -868,6 +871,7 @@ void SqliteLogRepository::Impl::cancel_all(std::vector<JournalMark>& marks, Stor
 
 Result<void, StorageError> SqliteLogRepository::Impl::write(const Build& build) const
 {
+    EJ_PROFILE_ZONE("store: transaction");
     if (auto begun = exec(QStringLiteral("BEGIN IMMEDIATE")); !begun)
     {
         return begun;
@@ -1080,6 +1084,7 @@ Result<void, StorageError> SqliteLogRepository::Impl::insert_log(const StoredLog
 Result<void, StorageError> SqliteLogRepository::Impl::persist(const JournalRecord& record, const Loaded& before,
                                                               const StoredLog& after) const
 {
+    EJ_PROFILE_ZONE("store: update rows");
     const LogId id = record.m_Log;
     const HeaderHistory history(after.m_Log);
     struct Visitor
@@ -1194,6 +1199,7 @@ Result<void, StorageError> SqliteLogRepository::Impl::persist(const JournalRecor
 
 Result<void, StorageError> SqliteLogRepository::Impl::mutate(LogId id, JournalBody body, bool clear_draft) const
 {
+    EJ_PROFILE_ZONE("store: change log");
     return write(
         [&]() -> Result<std::vector<JournalRecord>, StorageError>
         {
@@ -1235,6 +1241,7 @@ Result<void, StorageError> SqliteLogRepository::Impl::mutate(LogId id, JournalBo
 
 void SqliteLogRepository::Impl::checkpoint() const
 {
+    EJ_PROFILE_ZONE("store: checkpoint");
     // Keeps the WAL short after an archive. Best effort: the data is safe either way.
     if (at(CrashPoint::MID_CHECKPOINT))
     {
@@ -1253,6 +1260,7 @@ SqliteLogRepository::~SqliteLogRepository() = default;
 Result<std::unique_ptr<SqliteLogRepository>, StorageError>
 SqliteLogRepository::open(const std::filesystem::path& database, const Clock& clock, Journal& journal, Options options)
 {
+    EJ_PROFILE_ZONE("store: open");
     auto impl = std::make_unique<Impl>(clock, journal, std::move(options.m_Hook));
     if (auto opened = impl->open_database(database, options.m_BusyTimeoutMs); !opened)
     {
@@ -1263,6 +1271,7 @@ SqliteLogRepository::open(const std::filesystem::path& database, const Clock& cl
 
 Result<void, StorageError> SqliteLogRepository::create_log(LogId id, const HeaderValues& header)
 {
+    EJ_PROFILE_ZONE("store: create log");
     return m_Impl->write(
         [&]() -> Result<std::vector<JournalRecord>, StorageError>
         {
@@ -1316,6 +1325,7 @@ Result<void, StorageError> SqliteLogRepository::create_log(LogId id, const Heade
 
 Result<std::optional<StoredLog>, StorageError> SqliteLogRepository::open_log()
 {
+    EJ_PROFILE_ZONE("store: open log");
     auto id = m_Impl->open_log_id();
     if (!id)
     {
@@ -1335,6 +1345,7 @@ Result<std::optional<StoredLog>, StorageError> SqliteLogRepository::open_log()
 
 Result<void, StorageError> SqliteLogRepository::archive_log(LogId id)
 {
+    EJ_PROFILE_ZONE("store: archive log");
     if (auto archived = m_Impl->mutate(id, ArchiveBody{}, false); !archived)
     {
         return archived;
@@ -1348,6 +1359,7 @@ Result<void, StorageError> SqliteLogRepository::archive_log(LogId id)
 
 Result<void, StorageError> SqliteLogRepository::start_new_log(LogId old_log, LogId new_log, const HeaderValues& header)
 {
+    EJ_PROFILE_ZONE("store: start new log");
     auto started = m_Impl->write(
         [&]() -> Result<std::vector<JournalRecord>, StorageError>
         {
@@ -1430,6 +1442,7 @@ Result<void, StorageError> SqliteLogRepository::start_new_log(LogId old_log, Log
 
 Result<std::vector<LogSummary>, StorageError> SqliteLogRepository::list_logs()
 {
+    EJ_PROFILE_ZONE("store: list logs");
     auto rows = m_Impl->run(
         QStringLiteral("SELECT d.id, d.created_utc, d.last_shared_utc, d.archived,"
                        " (SELECT count(*) FROM entry e WHERE e.day_log_id = d.id),"
@@ -1513,6 +1526,7 @@ Result<void, StorageError> SqliteLogRepository::mark_shared(LogId log, UtcMillis
 
 Result<void, StorageError> SqliteLogRepository::hard_delete_log(LogId id, const DeleteConfirmation& confirmation)
 {
+    EJ_PROFILE_ZONE("store: delete log");
     if (confirmation.log() != id)
     {
         return Failure(make_error(StorageErrorKind::INVALID_ARGUMENT, "the confirmation is for another log"));
@@ -1551,6 +1565,7 @@ Result<void, StorageError> SqliteLogRepository::hard_delete_log(LogId id, const 
 
 Result<void, StorageError> SqliteLogRepository::set_draft(std::string_view text, UtcMillis when)
 {
+    EJ_PROFILE_ZONE("store: write draft");
     if (auto valid = validate_draft(text); !valid)
     {
         return valid;
@@ -1567,6 +1582,7 @@ Result<void, StorageError> SqliteLogRepository::set_draft(std::string_view text,
 
 Result<std::optional<Draft>, StorageError> SqliteLogRepository::get_draft()
 {
+    EJ_PROFILE_ZONE("store: read draft");
     auto row = m_Impl->run(QStringLiteral("SELECT text, updated_utc FROM draft WHERE id = 1"));
     if (!row)
     {
@@ -1630,6 +1646,7 @@ Result<void, StorageError> SqliteLogRepository::forget_person(const PersonId& id
 Result<void, StorageError> SqliteLogRepository::replace_people(const std::vector<Person>& people,
                                                                const std::set<PersonId>& forgotten)
 {
+    EJ_PROFILE_ZONE("store: replace people");
     if (auto begun = m_Impl->exec(QStringLiteral("BEGIN IMMEDIATE")); !begun)
     {
         return begun;
@@ -1666,6 +1683,7 @@ Result<void, StorageError> SqliteLogRepository::replace_people(const std::vector
 
 Result<CachedPeople, StorageError> SqliteLogRepository::read_people()
 {
+    EJ_PROFILE_ZONE("store: read people");
     auto rows = m_Impl->run(QStringLiteral(
         "SELECT id, display_name, retired, location_id, last_used_utc, created_utc, forgotten FROM person"));
     if (!rows)
@@ -1764,11 +1782,13 @@ Result<std::uint64_t, StorageError> SqliteLogRepository::journal_generation()
 
 Result<CheckResult, StorageError> SqliteLogRepository::quick_check()
 {
+    EJ_PROFILE_ZONE("store: quick check");
     return m_Impl->check("PRAGMA quick_check");
 }
 
 Result<CheckResult, StorageError> SqliteLogRepository::integrity_check()
 {
+    EJ_PROFILE_ZONE("store: integrity check");
     return m_Impl->check("PRAGMA integrity_check");
 }
 
@@ -1794,6 +1814,7 @@ Result<std::map<LogId, std::uint64_t>, StorageError> SqliteLogRepository::applie
 
 Result<ReplayCounts, StorageError> SqliteLogRepository::replay(const std::vector<JournalRecord>& records)
 {
+    EJ_PROFILE_ZONE("store: replay journal");
     ReplayCounts counts;
     auto done = m_Impl->write(
         [&]() -> Result<std::vector<JournalRecord>, StorageError>
@@ -1910,6 +1931,7 @@ Result<ReplayCounts, StorageError> SqliteLogRepository::replay(const std::vector
 
 Result<void, StorageError> SqliteLogRepository::replace_log(const StoredLog& log, std::uint64_t applied_seq)
 {
+    EJ_PROFILE_ZONE("store: replace log");
     return m_Impl->write(
         [&]() -> Result<std::vector<JournalRecord>, StorageError>
         {

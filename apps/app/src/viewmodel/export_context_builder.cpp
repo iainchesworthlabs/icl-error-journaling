@@ -2,6 +2,7 @@
 #include "viewmodel/export_context_builder.hpp"
 
 #include "error_journaling/configuration.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "viewmodel/export_preferences.hpp"
 #include "viewmodel/person_names.hpp"
 
@@ -144,6 +145,7 @@ ExportContext ExportContextBuilder::build_for_sharing() const
 
 Result<std::string, RenderError> export_text(const Log& log, const ExportContext& context)
 {
+    EJ_PROFILE_ZONE("export: make text");
     return render_export(log, context);
 }
 

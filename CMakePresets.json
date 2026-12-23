@@ -12,6 +12,12 @@
       }
     },
     {
+      "name": "tracy",
+      "hidden": true,
+      "description": "Tracy's client in the build: started at launch in Debug and TestFlight builds, and by the switch on the Developer page in the others (docs/profiling.md). Not with a sanitizer or coverage, which IclSanitizers.cmake refuses, and not on Android, whose package asks for no network permission.",
+      "cacheVariables": { "ICL_ENABLE_TRACY": "ON", "VCPKG_MANIFEST_FEATURES": "profiling" }
+    },
+    {
       "name": "linux-base",
       "hidden": true,
       "inherits": "base",
@@ -21,13 +27,13 @@
     {
       "name": "linux-debug",
       "displayName": "Linux, Debug, Tracy on",
-      "inherits": "linux-base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "ICL_ENABLE_TRACY": "ON", "VCPKG_MANIFEST_FEATURES": "profiling" }
+      "inherits": ["linux-base", "tracy"],
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
     },
     {
       "name": "linux-release",
-      "displayName": "Linux, Release",
-      "inherits": "linux-base",
+      "displayName": "Linux, Release, Tracy on",
+      "inherits": ["linux-base", "tracy"],
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
@@ -51,7 +57,7 @@
     {
       "name": "windows-msvc-release",
       "displayName": "Windows, MSVC, Release (the developer machine only; CI has no Windows leg)",
-      "inherits": "base",
+      "inherits": ["base", "tracy"],
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -64,7 +70,7 @@
       "name": "windows-msvc-asan",
       "displayName": "Windows, MSVC, AddressSanitizer, /O1",
       "inherits": "windows-msvc-release",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "ICL_SANITIZERS": "address" }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "ICL_SANITIZERS": "address", "ICL_ENABLE_TRACY": "OFF", "VCPKG_MANIFEST_FEATURES": "" }
     },
     {
       "name": "macos-base",
@@ -75,15 +81,15 @@
     },
     {
       "name": "macos-debug",
-      "displayName": "macOS desktop, Debug",
+      "displayName": "macOS desktop, Debug, Tracy on",
       "description": "The desktop program for iterating on the user interface. Nothing is released from it.",
-      "inherits": "macos-base",
+      "inherits": ["macos-base", "tracy"],
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
     },
     {
       "name": "macos-release",
-      "displayName": "macOS desktop, Release",
-      "inherits": "macos-base",
+      "displayName": "macOS desktop, Release, Tracy on",
+      "inherits": ["macos-base", "tracy"],
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
@@ -110,8 +116,8 @@
     },
     {
       "name": "ios-release",
-      "displayName": "iOS (device, Release, unsigned)",
-      "inherits": "ios-base",
+      "displayName": "iOS (device, Release, unsigned), Tracy on",
+      "inherits": ["ios-base", "tracy"],
       "cacheVariables": {
         "VCPKG_TARGET_TRIPLET": "arm64-ios",
         "CMAKE_OSX_SYSROOT": "iphoneos"
@@ -119,8 +125,8 @@
     },
     {
       "name": "ios-simulator",
-      "displayName": "iOS (simulator, Release, unsigned)",
-      "inherits": "ios-base",
+      "displayName": "iOS (simulator, Release, unsigned), Tracy on",
+      "inherits": ["ios-base", "tracy"],
       "cacheVariables": {
         "VCPKG_TARGET_TRIPLET": "arm64-ios-simulator",
         "CMAKE_OSX_SYSROOT": "iphonesimulator"

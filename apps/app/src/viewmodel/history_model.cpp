@@ -3,6 +3,7 @@
 
 #include "error_journaling/configuration.hpp"
 #include "error_journaling/export_format.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/uuid.hpp"
 
 #include <QPointer>
@@ -325,6 +326,7 @@ void HistoryModel::set_loading(bool loading)
 
 void HistoryModel::refresh()
 {
+    EJ_PROFILE_ZONE("history: refresh");
     if (m_Loading)
     {
         return;
@@ -342,6 +344,7 @@ void HistoryModel::refresh()
 
 void HistoryModel::list_arrived(const Result<std::vector<LogSummary>, StorageError>& result)
 {
+    EJ_PROFILE_ZONE("history: show list");
     if (!result)
     {
         set_loading(false);
@@ -516,6 +519,7 @@ void HistoryModel::on_configuration_changed(const ConfigurationSource&)
 
 void HistoryModel::openLog(const QString& logId)
 {
+    EJ_PROFILE_ZONE("history: open log");
     close_review();
     const std::uint64_t serial = ++m_OpenSerial;
 
@@ -538,6 +542,7 @@ void HistoryModel::openLog(const QString& logId)
 
 void HistoryModel::opened(std::uint64_t serial, Result<std::shared_ptr<LogDocument>, StorageError> result)
 {
+    EJ_PROFILE_ZONE("history: log opened");
     if (serial != m_OpenSerial)
     {
         return; // closed, or another log was asked for, while this one loaded
@@ -605,6 +610,7 @@ QString HistoryModel::requestDelete(const QString& logId)
 
 bool HistoryModel::confirmDelete(const QString& tokenText)
 {
+    EJ_PROFILE_ZONE("history: delete log");
     const auto it = std::ranges::find(m_Tokens, tokenText, &Token::m_Text);
     if (it == m_Tokens.end())
     {

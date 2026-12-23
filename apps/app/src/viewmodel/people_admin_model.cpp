@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/people_admin_model.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/uuid.hpp"
 
 #include <algorithm>
@@ -66,6 +67,7 @@ PeopleAdminModel::~PeopleAdminModel() = default;
 
 void PeopleAdminModel::reload()
 {
+    EJ_PROFILE_ZONE("people: load settings list");
     m_Gateway.run(
         [](StorageContext& context)
         {
@@ -122,6 +124,7 @@ QHash<int, QByteArray> PeopleAdminModel::roleNames() const
 
 void PeopleAdminModel::apply_loaded(bool available, std::vector<Person> people)
 {
+    EJ_PROFILE_ZONE("people: show settings list");
     std::ranges::sort(people, before);
     const int before_count = count();
     beginResetModel();
@@ -169,6 +172,7 @@ QString PeopleAdminModel::validateName(const QString& typed, const QString& pers
 template <typename Work>
 void PeopleAdminModel::commit(Work work)
 {
+    EJ_PROFILE_ZONE("people: save change");
     m_Gateway.run(
         [work = std::move(work)](StorageContext& context) -> Result<void, StorageError>
         {

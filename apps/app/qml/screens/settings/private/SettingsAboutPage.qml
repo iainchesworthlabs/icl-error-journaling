@@ -13,6 +13,9 @@ import ErrorJournalingApp
 //   source code  the address of the repository; the row opens it in the browser
 //   components   the list that the build made from the real link line, each row opening the licence text of that component
 //
+// The Developer row, for the page of the profiler (SettingsDeveloperPage), is always listed in a Debug and a TestFlight build
+// (`developer.listed`). In the others the five taps below show it.
+//
 // Five quick taps on the Version row show or hide the timing line the exit gate is read from on a phone (Stage 5, "Timing marks"):
 // `launch 812 ms; tap 41 ms (last of 12), median 38 ms, worst 77 ms`. There is no Mac to read the marks with, so this line is how
 // the numbers get off a TestFlight build. The row is read as text, not as a control, and says nothing of the gesture.
@@ -22,9 +25,11 @@ SettingsPage {
     id: root
 
     required property var about
+    // The DeveloperModel. Null leaves the Developer row out.
+    property var developer: null
     // The timing line from the bridge.
     property string timingText: ""
-    // Whether the timing line is shown.
+    // Whether the timing line is shown, and with it the Developer row.
     property bool timingShown: false
 
     // The taps that show or hide the line, counted by the pointer handler.
@@ -34,6 +39,8 @@ SettingsPage {
     signal closeRequested
     // A licence text was asked for: "app", or the id of a component.
     signal licenceRequested(string licenceId)
+    // The Developer page was asked for.
+    signal developerRequested
     // An address is to be opened in the browser: the shell does it, so that a test can see the request and open nothing.
     signal openUrlRequested(string url)
 
@@ -146,6 +153,20 @@ SettingsPage {
         color: Theme.colour.textSecondary
         font: Theme.font.caption.font
         text: root.timingText
+    }
+
+    GroupedList {
+        objectName: "aboutDeveloper"
+        width: parent.width
+        visible: root.developer !== null && (root.developer.listed || root.timingShown)
+
+        ListRow {
+            objectName: "aboutDeveloperRow"
+            text: qsTr("Developer")
+            showChevron: true
+            minimumHeight: Theme.size.rowHeightCompact
+            onActivated: root.developerRequested()
+        }
     }
 
     // 12 pt more than the 8 pt between blocks, as the mock-up has it above each heading.

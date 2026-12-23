@@ -42,6 +42,7 @@ GOOD = {
     ],
     "LSSupportsOpeningDocumentsInPlace": False,
     "CADisableMinimumFrameDurationOnPhone": True,
+    "NSLocalNetworkUsageDescription": "Profiling lets a computer read times.",
     "NSMicrophoneUsageDescription": "Dictation listens to you while you tap the microphone.",
     "NSSpeechRecognitionUsageDescription": "Dictation turns what you say into text on this phone.",
 }
@@ -152,7 +153,7 @@ class PlistCheckTest(unittest.TestCase):
         self.assertTrue(any("NSCameraUsageDescription" in p for p in broken(lambda p: p.update(NSCameraUsageDescription="x"))))
 
     def test_dictation_usage_texts_are_required(self) -> None:
-        for key in ("NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"):
+        for key in ("NSLocalNetworkUsageDescription", "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"):
             self.assertTrue(any(key in p for p in broken(lambda p: p.pop(key))))
             self.assertTrue(any(key in p for p in broken(lambda p: p.update({key: " "}))))
 

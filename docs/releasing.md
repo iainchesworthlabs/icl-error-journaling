@@ -115,9 +115,13 @@ kit's. The iPhone is portrait only and the iPad turns to all four orientations a
   declares no tracking, no tracking domains and no collected data, and gives a reason for each required-reason API the
   executable calls (Qt is static, so the reasons for Qt's calls are the application's). `tools/ci/check_ios_plist.py`
   checks the keys and the reason codes. `verify_app.sh` scans the built executable's imports and names, fails when it
-  calls an API of a category the manifest does not declare, or carries the Tracy profiler. Qt QML links Qt Network, so
+  calls an API of a category the manifest does not declare, or has no Tracy profiler. Qt QML links Qt Network, so
   the executable carries network code the application never calls; `verify_app.sh` reports it, and
-  `tools/ci/check_no_network.py` keeps the application's own code free of network use and remote URLs (Stage 11, 11.2).
+  `tools/ci/check_no_network.py` keeps the application's own code, except the profiler
+  (`libs/profiling`), free of network use and remote URLs (Stage 11, 11.2).
+- **The profiler.** TestFlight and the App Store get the same build, so both have Tracy. It starts by itself in TestFlight
+  and in the copy that Apple's reviewers install, where iOS can ask to allow the local network. In the App Store build it
+  starts only from the hidden Developer page ([Profiling](profiling.md)). The review notes, the store text and the privacy page must say so.
 - **The setup file type.** The property list exports one type of its own, `com.iainchesworthlabs.fieldtest.config`
   (extension `ejconfig`, conforming to `public.data` and `public.content` and not to `public.json`, which the system
   previews instead of opening the application from AirDrop), names it in `CFBundleDocumentTypes` with the handler rank Owner,

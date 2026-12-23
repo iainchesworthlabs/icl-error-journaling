@@ -10,15 +10,15 @@
 #   * Info.plist is valid, names the identifier, the executable, the version, the
 #     icon set and a launch screen, says it is an iPhone/iPad program, allows a
 #     ProMotion phone to run at 120 Hz (CADisableMinimumFrameDurationOnPhone is
-#     true), and holds no usage text for a permission (the application asks for none);
+#     true), and holds the usage texts of dictation and of the profiler's local network, and no others;
 #   * the compiled asset catalogue (the icon) is in the bundle, and holds the launch image and
 #     the launch colour that Info.plist names, each in a light and a dark variant;
 #   * the executable is for arm64 and links nothing outside the system: a link to
 #     a framework or to a path on the build machine means the build picked up
 #     the wrong libraries; and the bundle holds no dynamic library or framework, so
 #     what the notices call statically linked is;
-#   * it carries no Tracy profiler, and it reports the network code Qt links (Qt QML
-#     brings Qt Network) without refusing it;
+#   * it carries the Tracy profiler, which is started by a switch (docs/profiling.md), and it
+#     reports the network code Qt links (Qt QML brings Qt Network) without refusing it;
 #   * PrivacyInfo.xcprivacy is at the top of the bundle, declares no tracking and no
 #     collected data, and declares each required-reason API category the executable
 #     calls (found from its imports and its Objective-C names);
@@ -80,8 +80,10 @@ key() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null || true; }
 [ "$(key CFBundleIdentifier)" = "$bundle_id" ] || fail "CFBundleIdentifier is '$(key CFBundleIdentifier)'"
 [ "$(key CFBundleExecutable)" = "$executable" ] || fail "CFBundleExecutable is '$(key CFBundleExecutable)'"
 for usage in NSCameraUsageDescription NSLocationWhenInUseUsageDescription NSPhotoLibraryUsageDescription; do
-  [ -z "$(key $usage)" ] || fail "Info.plist has $usage: the application asks for no permission but the two of dictation"
+  [ -z "$(key $usage)" ] || fail "Info.plist has $usage: the application asks for no permission but dictation's two and the local network"
 done
+# Without the text iOS refuses the profiler's connections without saying so (docs/profiling.md).
+[ -n "$(key NSLocalNetworkUsageDescription)" ] || fail "Info.plist has no NSLocalNetworkUsageDescription: the profiler of a TestFlight build could not be reached"
 # Dictation (PRD NOTE-07) asks for the microphone and speech recognition at the first tap, and needs the texts for both.
 for usage in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
   [ -n "$(key $usage)" ] || fail "Info.plist has no $usage (dictation asks for it)"
@@ -118,7 +120,7 @@ if [ -n "$version" ]; then
 fi
 [ "$(key ITSAppUsesNonExemptEncryption)" = "false" ] || fail "ITSAppUsesNonExemptEncryption is '$(key ITSAppUsesNonExemptEncryption)': TestFlight would ask about encryption for every build"
 [ -n "$(key CFBundleVersion)" ] || fail "Info.plist has no CFBundleVersion (the build number)"
-echo "    Info.plist: identifier, executable, version $(key CFBundleShortVersionString) build $(key CFBundleVersion), icon, launch screen, 120 Hz allowed, no permission text, iOS $(key MinimumOSVersion) or later"
+echo "    Info.plist: identifier, executable, version $(key CFBundleShortVersionString) build $(key CFBundleVersion), icon, launch screen, 120 Hz allowed, permission texts for dictation and the local network only, iOS $(key MinimumOSVersion) or later"
 
 for required in \
     "$app/$executable" \
@@ -169,17 +171,18 @@ echo "    no dynamic library or framework in the bundle: every third-party libra
 # Network code and the profiler. Qt QML links Qt Network (the kit is built with
 # qml_network, so QML could load a remote URL), and Qt Network links CFNetwork and Network. So the executable carries
 # network code that the application never calls: tools/ci/check_no_network.py keeps the application's own code free of
-# network use and of remote URLs. Here the network code is reported, not refused, so that a change in what is linked shows
-# in the log; Tracy, the profiler, opens a socket of its own and must never be in a device build.
+# network use and of remote URLs, except libs/profiling. Here the network code is reported, not refused, so that a change in
+# what is linked shows in the log. Tracy, the profiler, opens a socket of its own once it is started. TestFlight and the App
+# Store get the same build, so it is in every device build, and the client must be the one of cmake/ports/tracy: built with a
+# manual lifetime (tracy::StartupProfiler exists only then), it opens nothing until the application starts it.
 imports="$(mktemp)"
 nm -u "$app/$executable" 2>/dev/null | awk '{print $NF}' | sort -u > "$imports" || fail "cannot read the imported symbols of the executable"
 [ -s "$imports" ] || fail "the executable imports no symbols: nm could not read it"
-profiler="$(grep -a -o -E 'TracyProfiler|___tracy_[a-z_]+' "$app/$executable" | sort -u | tr '\n' ' ' || true)"
-[ -z "$profiler" ] || fail "the executable carries the Tracy profiler: $profiler"
+grep -a -q 'TRACY_PORT' "$app/$executable" || fail "the executable has no Tracy profiler: a TestFlight build could not be profiled"
 network_frameworks="$(otool -L "$app/$executable" | tail -n +2 | awk '{print $1}' | grep -E '/(CFNetwork|Network)\.framework/' | xargs -n1 basename 2>/dev/null | tr '\n' ' ' || true)"
 network_calls="$(grep -E '^_(getaddrinfo|gethostbyname|connect|nw_connection_.*|nw_listener_.*|CFSocketCreate.*|CFStreamCreatePairWithSocket.*|SSLHandshake|sec_protocol_options_.*)$' "$imports" | tr '\n' ' ' || true)"
 network_classes="$(grep -a -o -E 'QNetworkAccessManager|QTcpSocket|QUdpSocket|QSslSocket|QWebSocket|QLocalSocket' "$app/$executable" | sort -u | tr '\n' ' ' || true)"
-echo "    no profiler; network code linked by Qt and not called by the application: frameworks ${network_frameworks:-none}; imports ${network_calls:-none}; classes ${network_classes:-none}"
+echo "    Tracy profiler: built in, started by a switch; network code linked by Qt and Tracy: frameworks ${network_frameworks:-none}; imports ${network_calls:-none}; classes ${network_classes:-none}"
 
 # The privacy manifest (11.2, T11-6): no tracking, nothing collected, and a declared category for each required-reason
 # API that the executable calls. A category is found by the system functions it imports, or for Objective-C APIs by the

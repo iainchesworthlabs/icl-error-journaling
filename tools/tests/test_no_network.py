@@ -46,6 +46,13 @@ class NoNetworkCheckTest(unittest.TestCase):
     def test_cmake_find_package_fails(self) -> None:
         self.assertTrue(self.problems("apps/app/CMakeLists.txt", "find_package(Qt6 REQUIRED COMPONENTS Quick Network)"))
 
+    def test_profiler_may_use_the_network(self) -> None:
+        self.assertEqual(self.problems("libs/profiling/src/a.cpp", "#include <QNetworkInterface>"), [])
+        self.assertEqual(self.problems("libs/profiling/CMakeLists.txt", "target_link_libraries(x PRIVATE Qt6::Network)"), [])
+
+    def test_profiler_names_no_remote_url(self) -> None:
+        self.assertTrue(self.problems("libs/profiling/src/a.cpp", 'open("https://example.com/upload");'))
+
     def test_cmake_comment_passes(self) -> None:
         self.assertEqual(self.problems("apps/app/CMakeLists.txt", "# never Qt6::Network"), [])
 

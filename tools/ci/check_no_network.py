@@ -9,6 +9,10 @@ application never connects to anything. Qt QML links Qt Network into the iOS exe
 with qml_network, so a QML item could load a remote URL), and packaging/ios/verify_app.sh reports that code. This check
 covers the other half: the application's own sources in apps/ and libs/ (tests and test rigs aside) must not
 
+(The one exception is libs/profiling: Tracy's profiler listens on the local network when a person turns it on, or in a
+TestFlight or Debug build. docs/profiling.md and the privacy policy say what it sends. It may use a network API, but it
+may not name a remote URL.)
+
   * use a network API: Qt Network classes or headers, NSURLSession or NSURLConnection, CFNetwork, Network.framework, BSD
     sockets or the resolver;
   * link Qt6::Network or ask find_package for Network;
@@ -27,6 +31,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE_DIRS = ("apps", "libs")
 SUFFIXES = {".cpp", ".hpp", ".h", ".mm", ".m", ".qml", ".js", ".txt", ".cmake", ".plist", ".in"}
 SKIPPED_PARTS = {"tests", "test", "rig"}
+# The profiler: the only code that may use a network API.
+PROFILER = "libs/profiling/"
 ALLOWED_URL = re.compile(
     r"^https://(github\.com/iainchesworthlabs/|iainchesworthlabs\.com/field-test/|www\.gnu\.org/licenses/)"
 )
@@ -59,12 +65,13 @@ def sources(root: Path) -> list[Path]:
 
 def check_text(rel: str, text: str) -> list[str]:
     problems = []
+    may_use_network = rel.startswith(PROFILER)
     is_cmake = rel.endswith((".txt", ".cmake"))
     for number, line in enumerate(text.splitlines(), 1):
         if is_cmake:
-            if CMAKE_NETWORK.search(line.split("#", 1)[0]):
+            if not may_use_network and CMAKE_NETWORK.search(line.split("#", 1)[0]):
                 problems.append(f"{rel}:{number}: links Qt Network; the application has no network access")
-        else:
+        elif not may_use_network:
             match = NETWORK_APIS.search(line)
             if match:
                 problems.append(f"{rel}:{number}: uses a network API ({match.group(0).strip()})")
@@ -91,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"::error::{problem}")
     if problems:
         return 1
-    print("No network use: ok")
+    print("No network use outside libs/profiling: ok")
     return 0
 
 

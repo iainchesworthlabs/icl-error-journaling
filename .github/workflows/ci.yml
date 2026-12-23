@@ -158,7 +158,7 @@ jobs:
       # and `null != false` is false in a workflow expression), although its header says the default is to test.
       legs: >-
         [
-          {"name": "linux-gcc-release", "runner": ["ubuntu-26.04"], "compiler": "gcc", "preset": "linux-release", "qt": true, "tests": true, "timeout_minutes": 60},
+          {"name": "linux-gcc-release", "runner": ["ubuntu-26.04"], "compiler": "gcc", "preset": "linux-release", "qt": true, "tests": true, "vcpkg_features": "profiling", "timeout_minutes": 60},
           {"name": "linux-clang-asan-ubsan", "runner": ["ubuntu-26.04"], "compiler": "clang", "preset": "linux-asan-ubsan", "qt": true, "tests": true, "timeout_minutes": 60}
         ]
 
@@ -186,8 +186,8 @@ jobs:
     with:
       legs: >-
         [
-          {"name": "macos-debug", "runner": ["macos-26"], "preset": "macos-debug", "qt": true, "tests": true, "timeout_minutes": 30},
-          {"name": "macos-release", "runner": ["macos-26"], "preset": "macos-release", "qt": true, "tests": true, "timeout_minutes": 30}
+          {"name": "macos-debug", "runner": ["macos-26"], "preset": "macos-debug", "qt": true, "tests": true, "vcpkg_features": "profiling", "timeout_minutes": 30},
+          {"name": "macos-release", "runner": ["macos-26"], "preset": "macos-release", "qt": true, "tests": true, "vcpkg_features": "profiling", "timeout_minutes": 30}
         ]
 
   # Experimental: it reports and cannot fail the run, and it is not a reuse group. The design puts it in a nightly run;
@@ -202,7 +202,7 @@ jobs:
     with:
       legs: >-
         [
-          {"name": "macos-xcode27-release", "runner": ["xcode-27"], "preset": "macos-release", "qt": true, "tests": true, "experimental": true, "timeout_minutes": 30}
+          {"name": "macos-xcode27-release", "runner": ["xcode-27"], "preset": "macos-release", "qt": true, "tests": true, "vcpkg_features": "profiling", "experimental": true, "timeout_minutes": 30}
         ]
 
   # The kill harness: 100 random kills, the crash points, and the random kills of
@@ -306,6 +306,8 @@ jobs:
         uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
       - name: Set up vcpkg
         uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        with:
+          cache-key-suffix: profiling
       - name: Set up ccache
         uses: iainchesworthlabs/icl-common-infra/actions/setup-ccache@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
         with:

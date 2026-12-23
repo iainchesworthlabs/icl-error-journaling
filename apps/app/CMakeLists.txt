@@ -3,7 +3,8 @@
 # program for iterating on the user interface; on Linux it is built and tested in CI, and installed nowhere.
 
 # Sql: ej_storage links Qt Sql privately and a static library's dependencies have to be declared where it is linked.
-find_package(Qt6 6.9 REQUIRED COMPONENTS Core Quick Sql)
+# GuiPrivate: QRhi, for the GPU's time of a frame (src/profiling/frame_profiler.cpp).
+find_package(Qt6 6.9 REQUIRED COMPONENTS Core GuiPrivate Quick Sql)
 qt_standard_project_setup(REQUIRES 6.9)
 
 # The view-model layer: the thin QObject layer between the core and storage on one side
@@ -21,7 +22,7 @@ target_include_directories(ej_viewmodel PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURREN
 target_compile_features(ej_viewmodel PUBLIC cxx_std_23)
 target_link_libraries(ej_viewmodel
     PUBLIC ej_core ej_storage ej_ios_bridge Qt6::Core
-    PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
+    PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
 icl_relax_generated_warnings(ej_viewmodel)
 
 # The composition root (Stage 3, 3.11): AppRoot builds the services and wires them, and start_sqlite_storage opens the
@@ -32,11 +33,18 @@ target_include_directories(ej_app_root PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT
 target_compile_features(ej_app_root PUBLIC cxx_std_23)
 target_link_libraries(ej_app_root
     PUBLIC ej_viewmodel ej_core ej_storage ej_ios_bridge Qt6::Core
-    PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
+    PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
 icl_relax_generated_warnings(ej_app_root)
 
 # qt_clipboard needs QtGui (Qt6::Quick brings it), which ej_viewmodel and ej_app_root do not link.
-qt_add_executable(ej_app src/main.cpp src/qt_clipboard.cpp src/qt_clipboard.hpp)
+qt_add_executable(ej_app
+    src/main.cpp
+    src/profiling/frame_profiler.cpp
+    src/profiling/frame_profiler.hpp
+    src/qt_clipboard.cpp
+    src/qt_clipboard.hpp)
+# 0 or 1, read as a value (main.cpp), never by #if.
+target_compile_definitions(ej_app PRIVATE EJ_DEBUG_BUILD=$<CONFIG:Debug>)
 # The executable is named error-journaling while the target is ej_app.
 set_target_properties(ej_app PROPERTIES OUTPUT_NAME error-journaling)
 
@@ -51,7 +59,7 @@ qt_add_qml_module(ej_app
     QML_FILES ${ej_qml_files})
 
 target_link_libraries(ej_app
-    PRIVATE ej_app_root ej_viewmodel ej_core ej_storage ej_ios_bridge ej_qml_bridge Qt6::Quick icl::warnings icl::hardening icl::coverage)
+    PRIVATE ej_app_root ej_viewmodel ej_core ej_storage ej_ios_bridge ej_qml_bridge ej_profiling Qt6::GuiPrivate Qt6::Quick icl::warnings icl::hardening icl::coverage)
 # qmlcachegen, rcc and moc write C++ files that the strict warning set rejects with some compilers.
 icl_relax_generated_warnings(ej_app)
 

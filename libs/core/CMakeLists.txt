@@ -43,7 +43,7 @@ target_include_directories(ej_core
 target_compile_features(ej_core PUBLIC cxx_std_23)
 target_link_libraries(ej_core
     PUBLIC Qt6::Core
-    PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
+    PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
 
 if(ERROR_JOURNALING_BUILD_TESTS)
     add_subdirectory(tests)

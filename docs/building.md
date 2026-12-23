@@ -37,8 +37,8 @@ ctest --preset linux-debug
 
 | Preset | Purpose |
 |---|---|
-| `linux-debug` | Debug with Tracy available (feature `profiling`) |
-| `linux-release` | Optimised build |
+| `linux-debug` | Debug, with Tracy started at launch |
+| `linux-release` | Optimised build, with Tracy started only by a switch |
 | `linux-asan-ubsan` | AddressSanitizer and UndefinedBehaviorSanitizer |
 | `linux-tsan` | ThreadSanitizer |
 | `linux-coverage` | Instrumented build for gcovr |
@@ -48,6 +48,9 @@ ctest --preset linux-debug
 | `android-release` | The Android application, `arm64-v8a` and `armeabi-v7a`, Release: an unsigned APK (build preset `android-release`) and bundle (`android-release-bundle`), on Linux or Windows; no tests |
 | `android-emulator` | The same for an `x86_64` emulator, RelWithDebInfo, APK only; no tests |
 | `windows-msvc-release`, `windows-msvc-asan` | The developer machine only. Windows is not a v1 platform and CI has no Windows leg |
+
+The Debug and Release presets, except Android's, inherit the hidden `tracy` preset, which builds Tracy's client from the
+overlay port `cmake/ports/tracy`. [Profiling with Tracy](profiling.md) says when it runs and how to connect.
 
 Sanitizers, Tracy, coverage and fuzzing exclude each other. The configure step stops with a
 message when two are enabled.

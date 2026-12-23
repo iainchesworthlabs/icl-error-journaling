@@ -51,6 +51,8 @@ if(ERROR_JOURNALING_BUILD_TESTS)
     include(EjQtTestEnvironment)
 endif()
 
+# First: every other library has the profiler's zones.
+add_subdirectory(libs/profiling)
 add_subdirectory(libs/core)
 add_subdirectory(libs/storage)
 add_subdirectory(libs/ios_bridge)

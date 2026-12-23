@@ -74,6 +74,8 @@ libs/storage/         ej_storage: the repositories behind `LogRepository` and th
                              (a store the build before the rename of Interactions to Observations wrote: the step from
                              4 to 5, a lost database rebuilt from old journals, old records under new; `integration`); people_names.hpp (the stand-ins the tests use as people);
                              helpers: temp_dir.hpp, raw_db.hpp (a second connection), recording_journal.hpp
+libs/profiling/       ej_profiling: Tracy's zones and the switch that starts the profiler, or empty ones (profiling.md), namespace
+                      `ej::profiling`. Its Tracy port is in cmake/ports/, the window's frames in apps/app/src/profiling/
 libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one small interface per capability, namespace
                       `ej::bridge`
   include/error_journaling/
@@ -95,6 +97,7 @@ libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one sm
     accessibility_settings.hpp       AccessibilitySettings (Stage 4, 4.3): text scale from the content size category,
                                      Reduce Motion, Increase Contrast, Bold Text, VoiceOver, and a change notice; the
                                      category-to-scale table is portable
+    build_channel.hpp                BuildChannel: a Debug, TestFlight, App Store or other release build, for the profiler's default
     document_types.hpp               the setup file's type identifier, extension, description and size limit, one
                                      constant each; tools/ci/check_ios_plist.py compares Info.plist.in with them
     document_picker.hpp              DocumentPicker (UIDocumentPickerViewController as copy; UNAVAILABLE on the desktop)
@@ -166,7 +169,8 @@ tools/                project scripts, baselines and coverage floors (ci/check_i
 
 | Target | Kind | Depends on |
 |---|---|---|
-| `ej_core` | static library, C++23 | QtCore |
+| `ej_profiling` | static library: the profiling macros and the control of the profiler (`docs/profiling.md`) | Tracy, QtCore and QtNetwork where the preset has Tracy; otherwise nothing |
+| `ej_core` | static library, C++23 | QtCore, `ej_profiling` |
 | `ej_storage` | static library: the in-memory and SQLite repositories, the journal files, recovery, the note draft and migrations | `ej_core`, QtSql |
 | `ej_ios_bridge` | static library; Objective-C++ on iOS, a stub elsewhere | nothing (UIKit and Foundation on iOS) |
 | `ej_qml_bridge` | static library; the `QmlBridge` QObject QML calls, over the `ej_ios_bridge` capabilities | `ej_ios_bridge`, QtCore |

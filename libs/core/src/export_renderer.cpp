@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/export_renderer.hpp"
 
-#include <algorithm>
-
 #include "error_journaling/export_format.hpp"
 #include "error_journaling/extra_versions.hpp"
 #include "error_journaling/header_history.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/unit_number.hpp"
+
+#include <algorithm>
 
 namespace ej
 {
@@ -298,6 +299,7 @@ Result<std::string, RenderError> render_line(const Entry& entry, const HeaderHis
 
 Result<std::string, RenderError> render_totals(const Log& log, const ExportContext& context)
 {
+    EJ_PROFILE_ZONE("export: totals");
     std::vector<std::pair<ErrorTypeId, std::size_t>> counts;
     // A type's totals name is the snapshot of its first live entry in time order, so a rename mid-day does not split
     // the count; a type whose entries carry no snapshot is named by lookup.
@@ -455,6 +457,7 @@ Result<std::string, RenderError> render_entry_line(const Log& log, EntryId id, c
 
 Result<std::string, RenderError> render_export(const Log& log, const ExportContext& context)
 {
+    EJ_PROFILE_ZONE("export: render log");
     auto out = render_header(log, context);
     if (!out)
     {

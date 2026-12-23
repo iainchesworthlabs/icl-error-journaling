@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/launch_tracker.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
+
 #include <string>
 
 namespace ej::bridge
@@ -22,6 +24,7 @@ void LaunchTracker::storage_ready()
     m_StorageReady = true;
     m_StorageMs = m_Marks.ms_since_process_start();
     m_Marks.event(Mark::STORAGE_READY, m_StorageMs);
+    EJ_PROFILE_MESSAGE("launch: storage ready");
 }
 
 void LaunchTracker::qml_loaded()
@@ -33,6 +36,7 @@ void LaunchTracker::qml_loaded()
     m_QmlLoaded = true;
     m_QmlMs = m_Marks.ms_since_process_start();
     m_Marks.event(Mark::QML_LOADED, m_QmlMs);
+    EJ_PROFILE_MESSAGE("launch: qml loaded");
 }
 
 void LaunchTracker::board_enabled()
@@ -47,6 +51,7 @@ void LaunchTracker::frame_swapped()
         m_FirstFrame = true;
         m_FirstFrameMs = m_Marks.ms_since_process_start();
         m_Marks.event(Mark::FIRST_FRAME, m_FirstFrameMs);
+        EJ_PROFILE_MESSAGE("launch: first frame");
     }
     maybe_usable();
 }
@@ -60,6 +65,7 @@ void LaunchTracker::maybe_usable()
     m_Usable = true;
     const double now = m_Marks.ms_since_process_start();
     m_Marks.event(Mark::BOARD_USABLE, now);
+    EJ_PROFILE_MESSAGE("launch: board usable");
     if (m_OnUsable)
     {
         m_OnUsable(now);

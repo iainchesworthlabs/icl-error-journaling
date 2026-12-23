@@ -4,6 +4,7 @@
 #include "error_journaling/header_history.hpp"
 #include "error_journaling/journal_record.hpp"
 #include "error_journaling/log_repository.hpp"
+#include "error_journaling/profiling/zones.hpp"
 
 #include <utility>
 #include <variant>
@@ -196,6 +197,7 @@ void LogDocument::remove_observer(LogObserver& observer)
 
 void LogDocument::set_mirror(StoredLog stored)
 {
+    EJ_PROFILE_ZONE("log: set copy");
     m_Stored = std::move(stored);
     m_Ready = true;
 }
@@ -327,6 +329,7 @@ Result<void, DocumentError> LogDocument::mark_shared(UtcMillis when, Done done)
 
 Result<void, DocumentError> LogDocument::submit(Command command)
 {
+    EJ_PROFILE_ZONE("log: submit change");
     if (!m_Ready)
     {
         return Failure(
@@ -551,6 +554,7 @@ void LogDocument::start(Command command, JournalBody body)
 void LogDocument::finish(const std::weak_ptr<void>& alive, std::uint64_t generation, const LogChange& change,
                          const JournalBody& body, Done& done, Result<void, StorageError> result)
 {
+    EJ_PROFILE_ZONE("log: change finished");
     // A result for a log that `replace` has since swapped out says nothing about the mirror.
     if (generation == m_Generation && result)
     {
