@@ -1,95 +1,100 @@
 # Questions and answers
 
-Short answers, grouped by what you are doing: [Logging](#logging), [Sharing](#sharing), [Setup](#setup) and
-[Your data](#your-data). For the gestures and timings in one table, see the [Quick reference](quick-reference.md). For
-terms, see the [Glossary](glossary.md).
+This page has short answers in groups: [Logging](#logging), [Sharing](#sharing), [Setup](#setup) and [Your data](#your-data). For
+the gestures and times in one table, see the [Quick reference](quick-reference.md). For the meaning of a word, see the
+[Glossary](glossary.md).
 
 ## Logging
 
-**Why does one tap do nothing?**
-A tile logs on a **double-tap**, so a touch by accident never makes an entry. One tap shows the hint **Double-tap to log**.
-See [A day of logging](logging.md#log-an-error-double-tap).
+**Why does one tap not log an error?**
+You must **double-tap** a tile to log an error. Thus, an accidental touch does not make an entry. One tap shows the hint
+**Double-tap to log**. See [A day of logging](logging.md#log-an-error-double-tap).
 
-**I logged the wrong error. Can I take it back?**
-Tap **Undo** on the message within five seconds. After that, open the **Review** tab: tap the entry to change its error,
+**How do I correct an incorrect entry?**
+Tap **Undo** on the message in less than five seconds. After that time, open the **Review** tab. Tap the entry to change its error,
 or swipe it left and tap **Delete**. See [Sharing and the next day](sharing.md#review).
 
-**How do I put a note on an error?**
-Hold the tile for half a second. If you typed a note first, the error is logged with it. If the note field is empty, the
-entry opens so you can type one. You can also open any entry in Review and type a note there.
+**How do I add a note to an error?**
+Hold the tile for 0.5 seconds. If you typed a note first, the app adds it to the error. If the note field is empty, the entry opens
+and you can type a note. You can also open an entry in Review and type a note there.
 
-**Can I log before I fill in Today's details?**
-Yes. The card at the top says what is not filled in yet. Fill it in when you can: it heads the log you share.
+**Can I log errors before I enter Today's details?**
+Yes. The card at the top shows which fields are empty. Enter them before you share the log, because they are its header.
 
-**The error I need is not on the board.**
-Tap **Other…**. It lists every error type and has a search field. If the type does not exist yet, tap **Add a new error
-type**.
+**What do I do if the error is not on the board?**
+Tap **Other…**. It shows all the error types and a search field. If the type is not in the list, tap **Add a new error type**.
 
-**The software changed during the day. What do I do?**
-Open Today's details and change the **Software version**, then choose **It changed during the day**. The entries before
-the change keep the old version. See [Today's details](todays-details.md#when-the-software-version-changes).
+**What do I do if the software changes during the day?**
+Open Today's details and change the **Software version**. Then select **It changed during the day**. The entries before the change
+keep the previous version. See [Today's details](todays-details.md#when-the-software-version-changes).
 
 **Can I log without a connection?**
-Yes. The app does not use the network ([Privacy](../privacy.md)).
+Yes. The app does not use the internet ([Privacy](../privacy.md)).
 
 ## Sharing
 
-**What does the shared log look like, and what reads it?**
-A header, then one line per entry: the time, the marker `T|`, the error type, and the note after a dash. The downstream
-ticket indexer reads the `T|` marker. See [Sharing and the next day](sharing.md#share-the-log).
+**What is in the shared log, and what reads it?**
+The log has a header, then one line for each entry. An error line has the time, the marker `T|`, the error type, and then a dash and
+the note. The downstream ticket indexer reads the `T|` marker. See [Sharing and the next day](sharing.md#share-the-log).
 
-**Does copying the log count as sharing it?**
-No. Only **Share log** marks a log as shared. Copying leaves it as **Not shared**.
+**Does Copy log identify a log as shared?**
+No. Only **Share log** does this. After you copy a log, it stays as **Not shared**.
 
-**Why does History say "Changed since sharing"?**
-You edited or deleted an entry, or added one, after you shared. Share it again to send the new version.
+**Why does History show that a log changed after I shared it?**
+You changed, deleted or added an entry after you shared the log. To send the new version, share the log again.
 
-**The app asked to start a new log. What happens to yesterday's?**
-It stays in History. If it had not been shared, the prompt says so and offers **Share … log first**. If you are still
-working past midnight, tap **Keep … log open**.
+**The app asked me to start a new log. Where is yesterday's log?**
+It stays in History. If you did not share it, the app tells you and shows **Share … log first**. If your session continues after
+midnight, tap **Keep … log open**.
 
 ## Setup
 
-**How do I add or change an error type, a place or a template?**
-In **Settings**. See [Setting up the board](setup.md).
+**How do I add or change an error type, a location or a template?**
+Use **Settings**. See [Setting up the board](setup.md).
 
-**What is the difference between retiring a type and deleting it?**
-You retire a type. It leaves the board and Other, and stays on the entries already logged, so no old log changes.
+**Can I delete an error type?**
+No, but you can retire it. The app removes a retired type from the board and from Other. The type stays on the entries that you
+logged before, so past logs do not change.
 
-**How do I move my setup to another phone?**
-On the first phone, **Settings**, **Import or export**, **Export this setup…**. Send the file to the other phone, open it
-in Field Test and confirm. A setup file has no logs, so logs do not move. See
+**How do I move my setup to a different phone?**
+On the first phone, open **Settings**, **Import or export**, and tap **Export this setup…**. Send the file to the other phone, open it
+in Field Test and confirm. A setup file does not contain logs, so your logs do not move. See
 [Setting up the board](setup.md#importing-and-exporting-a-setup-file).
 
 **Can I change `T|`?**
-Yes: **Settings**, **Error prefix**. Change it only if the tool that reads your log expects something else.
+Yes. Use **Settings**, **Error prefix**. Change it only if the tool that reads your log uses a different marker.
 
-**Where can I get a sample setup to try?**
-There is a sample setup file on the [home page](../index.md), with made-up names.
+**Where can I get a sample setup?**
+The [home page](../index.md) has a sample setup file. The names in it are not real.
 
 ## Reading the screen
 
 **Can I make the text easier to read?**
-Yes. The app follows the display settings of the phone. On an iPhone, open **Settings > Accessibility > Display & Text Size**
-and turn on **Bold Text** or **Increase Contrast**; **Larger Text** and the dark appearance work too. With **Increase
-Contrast** the grey text, the lines and the borders turn darker (or lighter, in the dark appearance) so they stand out. With
-**Bold Text** every word in the app is a step heavier. The app changes at once, with no restart. On an Android phone the
-matching settings are **High contrast text** and **Bold text** (Android 12 and later), under **Settings > Accessibility**.
+Yes. The app uses the display settings of the phone. On an iPhone, open **Settings > Accessibility > Display & Text Size**. You can
+use these settings:
+
+- **Bold Text** makes all the words in the app heavier.
+- **Increase Contrast** makes the grey text, the lines and the borders darker. In the dark appearance, it makes them lighter.
+- **Larger Text** makes the text larger.
+
+You can also use the dark appearance. The app changes immediately, and you do not have to start it again. On an Android phone, the
+equivalent settings are **High contrast text** and **Bold text** (Android 12 and later), in **Settings > Accessibility**.
 
 ## Your data
 
 **Where are my logs?**
-Only on this device, until you share one. Nothing is sent by the app itself ([Privacy](../privacy.md)).
+Your logs are only on this device, until you share or copy them. The app does not send them ([Privacy](../privacy.md)).
 
-**What if the app closes in the middle of logging?**
-Entries are saved as you log them. If the app did not close properly, it checks today's log when it opens and tells you if
-it rebuilt it. See [Where your data is kept](your-data.md) and [“Your log was repaired”](troubleshooting.md#your-log-was-repaired).
+**What occurs if the app closes while I log errors?**
+The app saves each entry when you log it. If the app stopped incorrectly, it examines today's log when it opens. If it repairs the
+log, it shows a message. See [Where your data is kept](your-data.md) and
+[“The app repaired your log”](troubleshooting.md#the-app-repaired-your-log).
 
-**What do the settings do?**
-See [Settings](settings.md): every setting, its default and its effect.
+**What are the functions of the settings?**
+See [Settings](settings.md). It has all the settings and their defaults.
 
 **How do I delete a log?**
-In **History**, swipe the log left and tap **Delete**, then confirm. A deleted log can't be brought back.
+In **History**, swipe the log left and tap **Delete**, then confirm. You cannot get a deleted log back.
 
-**Something else is wrong.**
+**What do I do if I have a different problem?**
 See [Troubleshooting](troubleshooting.md), or [Support](../support.md).
