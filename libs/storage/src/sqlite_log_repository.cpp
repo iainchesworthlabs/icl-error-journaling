@@ -225,7 +225,7 @@ Result<FileIdentity, StorageError> probe_file(const std::filesystem::path& path,
 // ---------------------------------------------------------------------------------------------------------------------
 // The schema (section 2.3): version 1, version 2 which adds `day_log.changed_since_share`, version 3 which adds
 // `day_log.extra_versions` and version 4 which adds the interaction tables and lets `entry.kind` be `interaction`
-// (renamed to observation in version 5)
+// (renamed to observation in version 5) and version 6 which adds `error_entry.details`
 // (`schema_v5.hpp`). A new database is made at the current version in one go; an older database gets its steps from
 // `migrator.cpp`.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -259,7 +259,9 @@ constexpr const char* SCHEMA[] = {
     " entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entry(id) ON DELETE RESTRICT,"
     " error_type_id TEXT NOT NULL,"
     " error_type_label TEXT NOT NULL,"
-    " attached_note TEXT)",
+    " attached_note TEXT,"
+    // As `stored_error_details` writes them; NULL for none. Last, as the migration adds it.
+    " details TEXT)",
     "CREATE TABLE note_entry ("
     " entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entry(id) ON DELETE RESTRICT,"
     " template_id TEXT,"
@@ -741,7 +743,8 @@ Result<SqliteLogRepository::Impl::Loaded, StorageError> SqliteLogRepository::Imp
     auto entries = run(QStringLiteral("SELECT e.id, e.kind, e.captured_utc, e.captured_tz, e.edited_utc, e.deleted,"
                                       " x.error_type_id, x.error_type_label, x.attached_note,"
                                       " n.template_id, n.value_text, h.field, h.new_value,"
-                                      " i.observation_type_id, i.observation_type_label, i.value_text, i.attached_note "
+                                      " i.observation_type_id, i.observation_type_label, i.value_text, i.attached_note,"
+                                      " x.details "
                                       "FROM entry e"
                                       " LEFT JOIN error_entry x ON x.entry_id = e.id"
                                       " LEFT JOIN note_entry n ON n.entry_id = e.id"
@@ -777,8 +780,18 @@ Result<SqliteLogRepository::Impl::Loaded, StorageError> SqliteLogRepository::Imp
             {
                 return Failure(corrupt("a stored error entry is not valid"));
             }
-            entry.m_Body =
-                ErrorEntry{ErrorTypeId{*type}, optional_text(entries->value(8)), to_std(entries->value(7).toString())};
+            ErrorEntry error{ErrorTypeId{*type}, optional_text(entries->value(8)),
+                             to_std(entries->value(7).toString())};
+            if (const auto stored = optional_text(entries->value(17)))
+            {
+                auto details = parse_error_details(*stored);
+                if (!details)
+                {
+                    return Failure(corrupt("the stored details of an error entry are not valid"));
+                }
+                error.m_Details = std::move(*details);
+            }
+            entry.m_Body = std::move(error);
         }
         else if (kind == "note")
         {
@@ -1005,10 +1018,11 @@ Result<void, StorageError> SqliteLogRepository::Impl::insert_kind(const Entry& e
     const QString id = to_qt(entry.m_Id.format());
     if (const auto* error = std::get_if<ErrorEntry>(&entry.m_Body))
     {
-        return exec(QStringLiteral("INSERT INTO error_entry (entry_id, error_type_id, error_type_label, attached_note) "
-                                   "VALUES (?, ?, ?, ?)"),
+        return exec(QStringLiteral("INSERT INTO error_entry (entry_id, error_type_id, error_type_label, attached_note, "
+                                   "details) VALUES (?, ?, ?, ?, ?)"),
                     {id, to_qt(error->m_ErrorType.format()), to_qt(error->m_ErrorTypeLabel),
-                     text_or_null(error->m_AttachedNote)});
+                     text_or_null(error->m_AttachedNote),
+                     error->m_Details.empty() ? null_text() : QVariant(to_qt(stored_error_details(error->m_Details)))});
     }
     if (const auto* note = std::get_if<NoteEntry>(&entry.m_Body))
     {

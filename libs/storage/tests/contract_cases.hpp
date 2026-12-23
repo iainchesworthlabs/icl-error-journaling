@@ -716,6 +716,38 @@ PersonId person_id(std::uint64_t n)
 
 } // namespace
 
+TEMPLATE_LIST_TEST_CASE("An error entry keeps its details, through an edit and until they are cleared",
+                        "[contract][repository][details]", Fixtures)
+{
+    TestType f;
+    start_log(f);
+    const ErrorDetails two = {{"Expected", "task \"2\""}, {"Actual", "task 3 \xE2\x86\x92 none"}};
+    Entry entry = sample_error(1, 10, "Wrong Response", "asked twice");
+    auto& body = std::get<ErrorEntry>(entry.m_Body);
+    body.m_Details = two;
+    require_ok(f.repo().add_entry(log_id(FIRST_LOG), entry));
+    require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_error(2, 11)));
+    const auto stored = [&f](std::uint64_t number)
+    {
+        const StoredLog log = f.repo().load_log(log_id(FIRST_LOG)).value();
+        return std::get<ErrorEntry>(log.m_Log.find(entry_id(number))->m_Body);
+    };
+    CHECK(stored(1).m_Details == two);
+    CHECK(stored(1).m_AttachedNote == "asked twice");
+    CHECK(stored(2).m_Details.empty());
+
+    body.m_Details = {{"Actual", "task 4"}};
+    require_ok(f.repo().edit_entry(log_id(FIRST_LOG), entry, sample_time(20)));
+    CHECK(stored(1).m_Details == body.m_Details);
+    body.m_Details.clear();
+    require_ok(f.repo().edit_entry(log_id(FIRST_LOG), entry, sample_time(21)));
+    CHECK(stored(1).m_Details.empty());
+
+    body.m_Details = {{"Expected", ""}};
+    CHECK(failure_of(f.repo().edit_entry(log_id(FIRST_LOG), entry, sample_time(22))) ==
+          StorageErrorKind::INVALID_ARGUMENT);
+}
+
 TEMPLATE_LIST_TEST_CASE("An interaction entry comes back whole, with its people in the order they were picked",
                         "[contract][repository][interaction]", Fixtures)
 {

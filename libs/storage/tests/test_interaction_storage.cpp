@@ -210,8 +210,9 @@ TEST_CASE("M1: the steps from 3 keep every row of entry, in its order, and add t
     CHECK(report->m_Outcome == MigrationOutcome::MIGRATED);
     CHECK(report->m_FromVersion == 3);
     CHECK(report->m_ToVersion == SQLITE_SCHEMA_VERSION);
-    CHECK(report->m_Steps ==
-          std::vector<std::string>{"add interaction entries and people", "rename interactions to observations"});
+    CHECK(report->m_Steps == std::vector<std::string>{"add interaction entries and people",
+                                                      "rename interactions to observations",
+                                                      "add error_entry.details"});
 
     CHECK(user_version(store.database()) == SQLITE_SCHEMA_VERSION);
     CHECK(entry_rows(store.database()) == before);

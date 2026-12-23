@@ -432,9 +432,9 @@ TEST_CASE("journal.v2_roundtrip: the version must fit the record", "[interaction
     v3_interaction.replace(v3_interaction.find("observation"), 11, "interaction");
     CHECK(decode_record(with_crc(v3_interaction)).error() == DecodeError::MALFORMED);
 
-    // Version 4 is from a newer build and is not damage.
+    // Version 5 is from a newer build and is not damage.
     const std::string future =
-        with_crc("{\"v\":4,\"seq\":2,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}");
+        with_crc("{\"v\":5,\"seq\":2,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}");
     CHECK(decode_record(future).error() == DecodeError::UNSUPPORTED_VERSION);
 }
 

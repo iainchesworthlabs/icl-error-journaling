@@ -189,6 +189,10 @@ Result<void, StorageError> validate_entry(const Entry& entry)
         {
             return ok;
         }
+        if (!validate_error_details(error->m_Details))
+        {
+            return invalid("the details of an error entry are not valid");
+        }
         if (error->m_AttachedNote)
         {
             return check_text(*error->m_AttachedNote, MAX_NOTE_CODE_POINTS, "the attached note");

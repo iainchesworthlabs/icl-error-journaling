@@ -26,7 +26,7 @@ inline constexpr std::int32_t SQLITE_APPLICATION_ID = 0x454A4C47;
 /// version 4 the interaction entries and the `person` cache (`entry` is rebuilt so that its kind may be `interaction`);
 /// version 5 the new names of the second board (Interactions became Observations: kind `observation`, the tables
 /// `observation_*`); an older database is migrated (`product_migration_steps`) before it is opened.
-inline constexpr std::int32_t SQLITE_SCHEMA_VERSION = 5;
+inline constexpr std::int32_t SQLITE_SCHEMA_VERSION = 6;
 
 /// The answer of a SQLite check: `ok`, or SQLite's own description of what is wrong (pages and tables, never row
 /// content).

@@ -423,6 +423,10 @@ Result<EntryWords, RenderError> render_entry_words(const Entry& entry, const Hea
         }
         words.m_Type = collapse(*name);
         words.m_Text = error_text(context, history, entry, *error, words.m_Type);
+        if (!error->m_Details.empty())
+        {
+            words.m_Text += " (" + collapse(error_details_text(error->m_Details)) + ")";
+        }
         words.m_Note = collapse(error->m_AttachedNote.value_or(std::string{}));
     }
     else if (const auto* note = std::get_if<NoteEntry>(&entry.m_Body))

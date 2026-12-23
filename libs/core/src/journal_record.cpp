@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/journal_record.hpp"
 
+#include "error_journaling/error_details.hpp"
 #include "error_journaling/extra_versions.hpp"
 #include "error_journaling/iso_date.hpp"
 #include "error_journaling/software_version.hpp"
@@ -78,8 +79,15 @@ std::uint32_t journal_version_for(const JournalBody& body)
     {
         entry = &edit->m_Entry;
     }
-    return entry != nullptr && std::holds_alternative<InteractionEntry>(entry->m_Body) ? JOURNAL_VERSION_OBSERVATIONS
-                                                                                       : JOURNAL_VERSION;
+    if (entry == nullptr)
+    {
+        return JOURNAL_VERSION;
+    }
+    if (const auto* error = std::get_if<ErrorEntry>(&entry->m_Body))
+    {
+        return error->m_Details.empty() ? JOURNAL_VERSION : JOURNAL_VERSION_DETAILS;
+    }
+    return std::holds_alternative<InteractionEntry>(entry->m_Body) ? JOURNAL_VERSION_OBSERVATIONS : JOURNAL_VERSION;
 }
 
 std::string_view journal_op_name(JournalOp op)
@@ -385,6 +393,13 @@ void write_entry(Writer& w, const Entry& entry, bool legacy_interaction_kind)
         w.raw(",");
         w.key("note");
         w.optional_string(error->m_AttachedNote);
+        if (!error->m_Details.empty())
+        {
+            // Only when there are some, so an error without details is written exactly as before.
+            w.raw(",");
+            w.key("details");
+            w.string(stored_error_details(error->m_Details));
+        }
     }
     else if (const auto* note = std::get_if<NoteEntry>(&entry.m_Body))
     {
@@ -583,14 +598,17 @@ std::string hex8(std::uint32_t value)
 Result<std::string, StorageError> encode_record(const JournalRecord& record)
 {
     // An observation is version 3; version 2 is the same entry as written before the rename (`interaction`), accepted
-    // so a record read from an old journal encodes to the very bytes it came from. Everything else is version 1.
+    // so a record read from an old journal encodes to the very bytes it came from. An error with details is version 4.
+    // Everything else is version 1.
     const std::uint32_t wanted = journal_version_for(record.m_Body);
     const bool legacy_ok = wanted == JOURNAL_VERSION_OBSERVATIONS && record.m_Version == JOURNAL_VERSION_INTERACTIONS;
     if (record.m_Version != wanted && !legacy_ok)
     {
-        return fail(make_error(StorageErrorKind::INVALID_ARGUMENT,
-                               "the journal version does not match the record: an observation is version 3 "
-                               "(version 2 for one written before the rename), everything else version 1"));
+        return fail(
+            make_error(StorageErrorKind::INVALID_ARGUMENT,
+                       "the journal version does not match the record: an observation is version 3 "
+                       "(version 2 for one written before the rename), an error with details version 4, everything "
+                       "else version 1"));
     }
     auto text = encode_without_crc(record);
     if (!text)
@@ -858,7 +876,20 @@ Entry read_entry(const Fields& fields)
     {
         const ErrorTypeId type{fields.uuid("type")};
         std::string label = fields.string("label");
-        entry.m_Body = ErrorEntry{type, fields.optional_string("note"), std::move(label)};
+        ErrorEntry error{type, fields.optional_string("note"), std::move(label)};
+        if (fields.has("details"))
+        {
+            auto details = parse_error_details(fields.string("details"));
+            if (details)
+            {
+                error.m_Details = std::move(*details);
+            }
+            else
+            {
+                fields.bad_field();
+            }
+        }
+        entry.m_Body = std::move(error);
     }
     else if (kind == "note")
     {

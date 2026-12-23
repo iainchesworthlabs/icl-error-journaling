@@ -98,7 +98,7 @@ bool same_body(const EntryBody& a, const EntryBody& b)
     {
         const auto& y = std::get<ErrorEntry>(b);
         return x->m_ErrorType == y.m_ErrorType && x->m_AttachedNote == y.m_AttachedNote &&
-               x->m_ErrorTypeLabel == y.m_ErrorTypeLabel;
+               x->m_Details == y.m_Details && x->m_ErrorTypeLabel == y.m_ErrorTypeLabel;
     }
     if (const auto* x = std::get_if<NoteEntry>(&a))
     {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "error_journaling/error_details.hpp"
 #include "error_journaling/header_field.hpp"
 #include "error_journaling/ids.hpp"
 #include "error_journaling/result.hpp"
@@ -22,6 +23,8 @@ struct ErrorEntry
     /// The name of the error type as it read when the entry was written (Stage 2, decision 5), so the entry still reads
     /// the same after the type is renamed or removed from the configuration. Storage requires it for a new entry.
     std::string m_ErrorTypeLabel = {};
+    /// What the tester answered to the details that the type asks for; only those with a value.
+    ErrorDetails m_Details = {};
 
     enum class Error
     {
@@ -40,7 +43,7 @@ struct ErrorEntry
         return ErrorEntry{type, std::move(attached_note), std::move(label)};
     }
 
-    /// Changing the entry's type takes a new snapshot; the attached note stays.
+    /// Changing the entry's type takes a new snapshot; the attached note and the details stay.
     [[nodiscard]] Result<void, Error> retype(ErrorTypeId type, std::string label)
     {
         if (label.empty())

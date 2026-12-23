@@ -702,6 +702,7 @@ TEST_CASE("A stored value that is not valid is reported as corruption, not read 
         "UPDATE day_log SET previous_log_id = 'nonsense' WHERE id = " + second,
         "UPDATE entry SET id = 'nonsense' WHERE id = '" + entry_id(1).format() + "'",
         "UPDATE error_entry SET error_type_id = 'nonsense'",
+        "UPDATE error_entry SET details = 'nonsense'",
         "UPDATE note_entry SET template_id = 'nonsense'",
         "UPDATE header_change_entry SET field = 'colour'",
     };

@@ -79,6 +79,10 @@ public:
     /// older build left it" and has the migration build the rest.
     bool drop_interaction_schema()
     {
+        if (!exec(QStringLiteral("ALTER TABLE error_entry DROP COLUMN details"))) // schema 6
+        {
+            return false;
+        }
         for (const char* table : {"observation_entry_person", "observation_entry", "observation_type", "person"})
         {
             if (!exec(QStringLiteral("DROP TABLE %1").arg(QLatin1String(table))))
