@@ -2,7 +2,7 @@
 template: marketing.html
 title: Field Test
 title_tag: "Field Test: a session error log for iPhone and iPad"
-description: "Log software and hardware test errors as they happen and share the day's log as plain text. No account, no network, no tracking. For iPhone and iPad."
+description: "Log the errors that occur in software and hardware tests, and share the day's log as plain text. No account, no internet, no tracking. For iPhone and iPad."
 ---
 <section class="icl-hero icl-hero--app"><div class="icl-wrap"><div class="icl-hero__grid">
 <div>
@@ -14,7 +14,7 @@ description: "Log software and hardware test errors as they happen and share the
 <span class="ft-get">Coming to the App Store</span>
 <a class="icl-button" href="how-to-use/">How to use it</a>
 </div>
-<p class="icl-hero__meta">iPhone and iPad &middot; 6.99 USD, once &middot; No account &middot; Works offline &middot; Data Not Collected</p>
+<p class="icl-hero__meta">iPhone and iPad &middot; 6.99 USD, once &middot; No account &middot; No connection necessary &middot; Data Not Collected</p>
 </div>
 <figure class="icl-device"><img src="guide/img/log-board.png" width="402" height="874" alt="The Log screen: a purple card for UNIT-27 at North Site, two chips (Began task, Entered room), a note box, and a board of coloured tiles including Wrong Response, with a message that says Stopped Responding logged at 10:20."></figure>
 </div></div></section>
@@ -22,20 +22,20 @@ description: "Log software and hardware test errors as they happen and share the
 <section class="icl-section icl-section--tint" id="how"><div class="icl-wrap">
 <h2>How it works</h2>
 <ol class="ft-steps">
-<li><h3>Set up your board</h3><p>Make a tile for each error you log, or import a setup file someone has prepared.</p></li>
-<li><h3>Double-tap as it happens</h3><p>The error is logged with the time. Hold a tile to add a note. Undo is there for five seconds.</p></li>
-<li><h3>Share the log</h3><p>Review the day, then send it as plain text to a chat app, Mail, Files or the clipboard.</p></li>
+<li><h3>Set up your board</h3><p>Make a tile for each error that you log. As an alternative, import a setup file from a different person.</p></li>
+<li><h3>Double-tap when an error occurs</h3><p>The app logs the error with the time. To add a note, hold the tile. You can tap Undo for five seconds.</p></li>
+<li><h3>Share the log</h3><p>Read the log in Review. Then share it as plain text to a chat app, Mail or Files, or copy it.</p></li>
 </ol>
 <p><a href="how-to-use/">See how to use it</a></p>
 </div></section>
 
 <section class="icl-section" id="features"><div class="icl-wrap">
-<h2>What it does</h2>
+<h2>Functions</h2>
 
 <div class="ft-row">
 <div>
 <h3>Log with a double-tap</h3>
-<p>Up to 11 error tiles and an Other tile, each with its own colour and a running count. A tap by accident logs nothing: one tap only shows a hint. Made a mistake? Undo takes it back.</p>
+<p>The board has a maximum of 11 error tiles and an Other tile. Each tile has its own colour and shows a count. One tap only shows a hint. Thus, an accidental tap does not log an error. To remove an incorrect entry, tap Undo.</p>
 </div>
 <figure class="icl-device"><img src="guide/img/log-tap-hint.png" width="402" height="874" loading="lazy" alt="The Log screen after a single tap on a tile, with the hint Double-tap to log at the bottom."></figure>
 </div>
@@ -43,7 +43,7 @@ description: "Log software and hardware test errors as they happen and share the
 <div class="ft-row ft-row--flip">
 <div>
 <h3>Notes</h3>
-<p>Type a note, or hold a tile to log the error with one. Note templates cover what you write every day, such as which task you began. Where your phone can recognise speech on the phone, you can dictate a note.</p>
+<p>Type a note, or hold a tile to log the error with a note. Use note templates for the text that you write each day, for example the task that you started. If your phone can recognise speech without a connection, you can dictate a note.</p>
 </div>
 <figure class="icl-device"><img src="guide/img/log-template-value.png" width="402" height="874" loading="lazy" alt="The Began task sheet with the answer 1 typed and the line in the log below it."></figure>
 </div>
@@ -51,9 +51,9 @@ description: "Log software and hardware test errors as they happen and share the
 <div class="ft-row">
 <div>
 <h3>The day's log</h3>
-<p>The log has a header with the tester, date, unit, location and software version. If the software changes during the day, that change is logged with its time, so the entries before it keep the old version.</p>
+<p>The log has a header with the tester, date, unit, location and software version. If the software changes during the day, the app logs the change with its time. The entries before the change keep the previous version.</p>
 <h3>Share as plain text</h3>
-<p>Each entry is one line: the time, a marker, the error and your note. The downstream ticket indexer reads the marker. You can change the marker in Settings if your tool expects something else.</p>
+<p>Each entry is one line. It has the time, a marker, the error and your note. The downstream ticket indexer reads the marker. If your tool uses a different marker, change it in Settings.</p>
 </div>
 <figure class="icl-device"><img src="guide/img/review.png" width="402" height="874" loading="lazy" alt="Review: the log header and the entries, one per line with its time, and a Share log button."></figure>
 </div>
@@ -61,9 +61,9 @@ description: "Log software and hardware test errors as they happen and share the
 <div class="ft-row ft-row--flip">
 <div>
 <h3>History</h3>
-<p>Every earlier day stays on your device until you delete it. A log you changed after sharing says "Changed since sharing", so you know to send it again.</p>
-<h3>Set up your way</h3>
-<p>Set up by hand, or import a file from a Mac or another device. Light and dark appearance, larger text, and on iPad the board and the log side by side in landscape.</p>
+<p>All past logs stay on your device until you delete them. If you change a log after you share it, the app shows "Changed since sharing". Then you can share the log again.</p>
+<h3>Setup and appearance</h3>
+<p>Set up the app by hand, or import a file from a Mac or a different device. The app has a light and a dark appearance, and you can make the text larger. On an iPad in landscape, the app shows the board adjacent to the log.</p>
 </div>
 <figure class="icl-device"><img src="guide/img/history.png" width="402" height="874" loading="lazy" alt="History: logs grouped by date. Each row shows the unit and place, the number of entries and Shared with a time, or Not shared."></figure>
 </div>
@@ -74,40 +74,40 @@ description: "Log software and hardware test errors as they happen and share the
 <section class="icl-section icl-section--tint"><div class="icl-wrap ft-two">
 <div>
 <h2>Observations (optional)</h2>
-<p>Turn on Observations in Settings to get a second board for what you did as well as what went wrong. It is off until you turn it on, and the app looks the same as before.</p>
-<p>A type can ask who was involved: pick Alex Sample from your own list of people, typed once. Turn it off again and nothing is deleted.</p>
+<p>Observations is a second board for the work that you did. It is off at first. To use it, set it to on in Settings.</p>
+<p>An observation can include a person. Type a name one time, for example Alex Sample, then select it from your list. If you set Observations to off again, the app does not delete your entries.</p>
 </div>
 <div>
-<h2>Who it is for</h2>
-<p>Testers who run software or hardware test sessions and need a list of what went wrong, and when.</p>
-<p>Field Test does not do project tracking, team dashboards or cloud sync. It keeps one person's log on one device and shares it as text.</p>
+<h2>Users</h2>
+<p>Field Test is for testers who do software or hardware test sessions. It gives them a list of the errors and the time of each error.</p>
+<p>Field Test does not do project tracking, team dashboards or cloud sync. It keeps the log of one person on one device. That person can share the log as text.</p>
 </div>
 </div></section>
 
 <section class="icl-section"><div class="icl-wrap ft-two">
 <div>
 <h2>Privacy</h2>
-<p>Field Test has no account, no analytics, no advertising and no crash reporting, and the app does not use the network. Your logs stay on your device, protected by the device's data protection. They leave only when you share them. The App Store lists the app as Data Not Collected.</p>
-<p><a href="privacy/">Read the privacy page</a>. The source code is public, under the GNU General Public License, version 3 or later.</p>
+<p>Field Test has no account, no analytics, no advertising and no crash reporting, and the app does not use the internet. Your logs stay on your device, and the data protection of the device keeps them safe. They go out of the app only when you share or copy them. The App Store lists the app as Data Not Collected.</p>
+<p><a href="privacy/">Read the privacy page</a>. The source code is public. Its licence is the GNU General Public License, version 3 or later.</p>
 </div>
 <div>
 <h2>One price, no subscription</h2>
-<p>6.99 USD, once. No in-app purchases. iPhone and iPad, iOS 18.0 or later. The price in your country is shown in the App Store.</p>
+<p>You pay 6.99 USD one time. There are no in-app purchases. The app operates on iPhone and iPad with iOS 18.0 or later. The App Store shows the price in your country.</p>
 </div>
 </div></section>
 
 <section class="icl-section icl-section--tint" id="try"><div class="icl-wrap">
 <h2>Try the sample setup</h2>
-<p>Download a sample setup file. It has made-up names: Sam Example as the tester, UNIT and North Site, and a board of sample error types such as Wrong Response. Open it on your phone and Field Test offers to import it, after you confirm. It holds no logs.</p>
+<p>Download a sample setup file. The names in it are not real: the tester is Sam Example, the unit is UNIT and the location is North Site. The board has sample error types, for example Wrong Response. When you open the file on your phone, Field Test asks you to confirm the import. The file does not contain logs.</p>
 <p><a class="icl-button" href="demo/demo-setup.ejconfig">Download the sample setup</a></p>
 </div></section>
 
 <section class="icl-section" id="faq"><div class="icl-wrap">
 <h2>Questions</h2>
 <div class="icl-faq">
-<details><summary>Why does one tap do nothing?</summary><p>A tile logs on a double-tap, so a touch by accident never makes an entry. One tap shows the hint "Double-tap to log".</p></details>
-<details><summary>Can I log without a connection?</summary><p>Yes. The app does not use the network.</p></details>
-<details><summary>Can I take back a wrong entry?</summary><p>Tap Undo within five seconds. After that, open Review: tap the entry to change it, or swipe it left and tap Delete.</p></details>
+<details><summary>Why does one tap not log an error?</summary><p>You must double-tap a tile to log an error. Thus, an accidental touch does not make an entry. One tap shows the hint "Double-tap to log".</p></details>
+<details><summary>Can I log without a connection?</summary><p>Yes. The app does not use the internet.</p></details>
+<details><summary>Can I remove an incorrect entry?</summary><p>Yes. Tap Undo in less than five seconds. After that time, open Review. Tap the entry to change it, or swipe it left and tap Delete.</p></details>
 </div>
-<p>All the questions are on the <a href="faq/">FAQ</a> page. Need help? Start with the <a href="guide/">Guide</a>, then <a href="support/">Support</a>.</p>
+<p>The <a href="faq/">FAQ</a> page has all the questions. For help, read the <a href="guide/">Guide</a> first. Then go to <a href="support/">Support</a>.</p>
 </div></section>

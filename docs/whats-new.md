@@ -13,15 +13,15 @@ description: "Release notes for Field Test."
 <h2>1.0, not yet released</h2>
 <p>First release.</p>
 <ul>
-<li>Double-tap a tile to log an error with the time</li>
-<li>Note templates for what you write every day</li>
-<li>The day's log, with a header</li>
-<li>Filter the log by kind or by words, without changing what you share</li>
-<li>Share the day's log as plain text</li>
-<li>Every earlier day kept on your device</li>
-<li>Set up the board your way, by hand or from a setup file</li>
-<li>Light and dark appearance, and larger text</li>
-<li>On iPad, the board and the log side by side</li>
-<li>An optional second board, Observations</li>
+<li>Double-tap a tile to log an error with the time.</li>
+<li>Use note templates for the text that you write each day.</li>
+<li>Each day's log has a header.</li>
+<li>Filter the log by type or by words. The filter does not change the log that you share.</li>
+<li>Share the day's log as plain text.</li>
+<li>All past logs stay on your device.</li>
+<li>Set up the board by hand or from a setup file.</li>
+<li>Use a light or a dark appearance, and make the text larger.</li>
+<li>On an iPad in landscape, see the board and the log at the same time.</li>
+<li>Use an optional second board, Observations.</li>
 </ul>
 </section>
