@@ -8,7 +8,10 @@ Three questions are newer than the first draft of this page:
 
 - **Social Media**: required with a new app or an update since September 2026.
 - **Shared Location** and **Dating and Relationships**: required with an update or a change to the questionnaire since
-  November 2026, and for every app by **12 January 2027**.
+  November 2026, and for every app by **12 January 2027** (Apple's announcement; App Store Connect shows 15 January).
+
+App Store Connect lets you view the answers but not change them while the released version is the only one. Create the next
+version first (the **+** next to **iOS App**); **Edit** then replaces **View** beside the age ratings.
 
 ## Features and capabilities
 
