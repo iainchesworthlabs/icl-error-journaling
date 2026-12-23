@@ -52,6 +52,7 @@ This file applies to any automated contributor. Read it before changing the repo
 | You change | Also update |
 |---|---|
 | A user-visible behaviour | A fragment in `changelog.d/`, and the page of the user guide under `docs/guide/` that describes it |
+| A user-visible behaviour that a person would want to know after an update | A line in `WhatsNewNotes.qml`, under the version it comes out in |
 | What the app stores, sends or keeps in a backup | `docs/privacy.md` |
 | A public header in `libs/*/include` | The tests, and `docs/architecture.md` when the layout changes |
 | A capability of the bridge (`libs/ios_bridge`) | The same file in `ios/`, `android/` and `desktop/`, and `docs/architecture.md` |

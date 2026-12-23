@@ -7,6 +7,9 @@
    first job without it. A pre-release (`v1.2.0-rc.1`) can skip this step: its notes are the fragments
    still in `changelog.d/`, which stay there for the final release. `changelog_tool.py notes --version 1.2.0
    --allow-pending` prints the notes a release would get.
+   The What's New sheet and the changelog page of the app have their own short list, `apps/app/qml/components/WhatsNewNotes.qml`. Give the new
+   version its lines there, and the same lines, each after `- `, in `store/appstore/en-AU/release_notes.txt`. A test
+   compares the two when the project has that version.
 3. Tag the merge commit: `git tag -s v1.2.0 && git push origin v1.2.0`. The tag must point at a
    commit on `develop` and must be semantic version form; a suffix such as `-rc.1` makes a pre-release.
    The version before the suffix must equal `VERSION` in `project()` in `CMakeLists.txt` and `version`

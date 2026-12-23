@@ -9,27 +9,21 @@ import ErrorJournalingApp
 //   this build   the name, the version, the build number, the commit, the branch or tag when there is one, the date of the commit
 //                (UTC), the platform, the Qt version and the storage. All of it comes from `about` (AboutModel), which has it from
 //                the build (tools/licences/build_info.py) and not from anything typed here.
+//   version      the row of the version opens the changelog (`changelogRequested`)
 //   licence      its name, and a row that opens the full text (`licenceRequested("app")`)
 //   source code  the address of the repository; the row opens it in the browser
 //   components   the list that the build made from the real link line, each row opening the licence text of that component
-//
-// Five quick taps on the Version row show or hide the timing line the exit gate is read from on a phone (Stage 5, "Timing marks"):
-// `launch 812 ms; tap 41 ms (last of 12), median 38 ms, worst 77 ms`. There is no Mac to read the marks with, so this line is how
-// the numbers get off a TestFlight build. The row is read as text, not as a control, and says nothing of the gesture.
 //
 // This file is a part of SettingsScreen and is tested through it.
 SettingsPage {
     id: root
 
     required property var about
-    // The timing line from the bridge.
-    property string timingText: ""
-    // Whether the timing line is shown.
-    property bool timingShown: false
+    // Whether there is a changelog for the Version row to open. Without one the row is text.
+    property bool changelogAvailable: false
 
-    // The taps that show or hide the line, counted by the pointer handler.
-    readonly property int tapsToToggle: 5
-
+    // The changelog was asked for.
+    signal changelogRequested
     // The page was left.
     signal closeRequested
     // A licence text was asked for: "app", or the id of a component.
@@ -68,15 +62,10 @@ SettingsPage {
             objectName: "aboutVersion"
             text: qsTr("Version")
             value: root.about.version
-            tappable: false
+            tappable: root.changelogAvailable
+            showChevron: root.changelogAvailable
             minimumHeight: Theme.size.rowHeightCompact
-
-            TapHandler {
-                onTapped: {
-                    if (tapCount >= root.tapsToToggle)
-                        root.timingShown = !root.timingShown;
-                }
-            }
+            onActivated: root.changelogRequested()
         }
 
         ListRow {
@@ -135,18 +124,6 @@ SettingsPage {
             tappable: false
             minimumHeight: Theme.size.rowHeightCompact
         }
-    }
-
-    Text {
-        textFormat: Text.PlainText
-        objectName: "settingsTiming"
-        width: parent.width
-        visible: root.timingShown && root.timingText.length > 0
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
-        color: Theme.colour.textSecondary
-        font: Theme.font.caption.font
-        text: root.timingText
     }
 
     // 12 pt more than the 8 pt between blocks, as the mock-up has it above each heading.
