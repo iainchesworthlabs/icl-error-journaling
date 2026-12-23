@@ -98,7 +98,7 @@ Expansion expand(std::string_view pattern, std::string_view people, std::string_
     return result;
 }
 
-}  // namespace
+} // namespace
 
 std::string_view interaction_asks_key(InteractionAsks asks)
 {
@@ -177,4 +177,4 @@ Result<void, PickError> add_person_pick(std::vector<PersonId>& people, PersonId 
     return {};
 }
 
-}  // namespace ej
+} // namespace ej

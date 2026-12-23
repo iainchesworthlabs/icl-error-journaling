@@ -100,8 +100,9 @@ TEST_CASE("The context resolves live, retired and renamed types, locations and t
     const ExportContext context = ExportContextBuilder(sample.m_Source, sample.m_Zones).build();
 
     CHECK(context.m_ErrorTypeName(live) == "Wrong Response");
-    CHECK(context.m_ErrorTypeName(retired) == "WiFi Connect Failed"); // retired types still resolve (a past log uses them)
-    CHECK(context.m_ErrorTypeName(renamed) == "Mute Lag");    // the lookup gives the current name
+    CHECK(context.m_ErrorTypeName(retired) ==
+          "WiFi Connect Failed");                          // retired types still resolve (a past log uses them)
+    CHECK(context.m_ErrorTypeName(renamed) == "Mute Lag"); // the lookup gives the current name
     CHECK(context.m_LocationName(location_named(configuration, "North Site")) == "North Site");
     CHECK(context.m_LocationName(location_named(configuration, "South Site")) == "South Site"); // retired
     const NoteTemplate* played = context.m_Template(configuration.m_Templates[0].m_Id);
