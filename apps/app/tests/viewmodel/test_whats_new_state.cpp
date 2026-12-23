@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// WhatsNewState: which version's What's New was seen. An update from a version that kept no such file has everything
-// new, a version is new once, and a damaged file counts as none.
+// WhatsNewState: which version's What's New was seen. An update from a version that kept no such file has the notes
+// after 1.0.1 new, a version is new once, and a damaged file counts as none.
 #include "viewmodel/whats_new_state.hpp"
 
 #include <catch2/catch_test_macros.hpp>
@@ -44,13 +44,14 @@ const QString V1_10 = QStringLiteral("1.10.0");
 
 } // namespace
 
-TEST_CASE("whats_new.state: an update from a version that kept no file has every note up to this version new",
+TEST_CASE("whats_new.state: an update from a version that kept no file has the notes after 1.0.1 new",
           "[unit][whats_new]")
 {
     const Fixture fixture;
     REQUIRE(fixture.m_Dir.isValid());
     const WhatsNewState state = fixture.open("1.1.0");
-    CHECK(state.isNew(V1_0));
+    CHECK_FALSE(state.isNew(V1_0));
+    CHECK(state.includes(V1_0));
     CHECK(state.isNew(V1_1));
     // The notes of a version that is not out yet are neither new nor included.
     CHECK_FALSE(state.isNew(V1_2));

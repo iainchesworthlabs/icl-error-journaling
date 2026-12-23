@@ -11,6 +11,7 @@
 #include "settings_rig.hpp"
 #include "support/fake_sources.hpp"
 #include "viewmodel/board_model.hpp"
+#include "viewmodel/whats_new_state.hpp"
 
 #include "about_support.hpp"
 #include "board_test_support.hpp"
@@ -69,6 +70,7 @@ public:
     {
         QVariantMap given{
             {QStringLiteral("settings"), QVariant::fromValue(static_cast<QObject*>(&m_Models.m_Settings))},
+            {QStringLiteral("whatsNew"), QVariant::fromValue(static_cast<QObject*>(&m_WhatsNew))},
             {QStringLiteral("timingText"), QString::fromLatin1(TIMING_LINE)}};
         if (m_WithAbout)
         {
@@ -116,7 +118,8 @@ public:
             if (content != nullptr && content->isAncestorOf(item))
             {
                 const double top = item->mapToItem(content, QPointF(0, 0)).y();
-                const double most = std::max(0.0, flickable->property("contentHeight").toDouble() - flickable->height());
+                const double most =
+                    std::max(0.0, flickable->property("contentHeight").toDouble() - flickable->height());
                 flickable->setProperty("contentY", std::clamp(top - flickable->height() / 3, 0.0, most));
                 m_Ui.layout();
             }
@@ -230,6 +233,8 @@ public:
 
     SettingsRig m_Models;
     viewmodel::AboutModel m_About{about_facts(), [] { return about_notices(); }};
+    /// An app of version 1.1.0, whatever the version of the project.
+    viewmodel::WhatsNewState m_WhatsNew{QString(), QStringLiteral("1.1.0")};
     UiRig m_Ui;
     QQuickItem* m_Screen = nullptr;
     bool m_WithAbout = true;
@@ -626,7 +631,8 @@ TEST_CASE(
     QQuickItem* own = fixture.require(QStringLiteral("settingsPickerType_%1").arg(WRONG_RESPONSE));
     CHECK(own->property("checked").toBool());
     CHECK(own->property("value").toString() == "Position 1");
-    CHECK_FALSE(fixture.require(QStringLiteral("settingsPickerType_%1").arg(STOPPED_RESPONDING))->property("checked").toBool());
+    CHECK_FALSE(
+        fixture.require(QStringLiteral("settingsPickerType_%1").arg(STOPPED_RESPONDING))->property("checked").toBool());
 
     // A type that is on the board elsewhere swaps places with the tile's.
     fixture.m_Ui.tap(fixture.require(QStringLiteral("settingsPickerType_%1").arg(STOPPED_RESPONDING)));
@@ -858,8 +864,7 @@ TEST_CASE("settings.export: the rows emit the requests and the result of an expo
     fixture.tap(QStringLiteral("bannerClose"));
     CHECK(fixture.shown(QStringLiteral("settingsExportResult")) == nullptr);
 
-    fixture.settings().exportResult(false, QStringLiteral("Export failed"),
-                                    QStringLiteral("field-test-setup.ejconfig"),
+    fixture.settings().exportResult(false, QStringLiteral("Export failed"), QStringLiteral("field-test-setup.ejconfig"),
                                     QStringLiteral("There was no room to write the file."));
     fixture.m_Ui.layout();
     CHECK(fixture.shown(QStringLiteral("settingsExportResult")) != nullptr);
@@ -1114,7 +1119,8 @@ TEST_CASE("settings.about: without the model there is no About row", "[ui][setti
     CHECK(fixture.shown(QStringLiteral("settingsImportExport")) != nullptr);
 }
 
-TEST_CASE("settings.about: the About row is the last thing in the list, with no version line below it", "[ui][settings_screen][about]")
+TEST_CASE("settings.about: the About row is the last thing in the list, with no version line below it",
+          "[ui][settings_screen][about]")
 {
     Fixture fixture;
     fixture.reveal(QStringLiteral("settingsAboutRow"));
@@ -1177,14 +1183,39 @@ TEST_CASE("settings.about: notices that cannot be read are said so, and the fact
     CHECK(fixture.m_Ui.find_items(QStringLiteral("aboutComponent")).empty());
 }
 
-TEST_CASE("settings.about: five quick taps on the Version row show the timing line, and five more hide it",
-          "[ui][settings_screen][about]")
+TEST_CASE(
+    "settings.about: the Version row opens the changelog of this version and the ones before it, and Back returns",
+    "[ui][settings_screen][about][whats_new]")
 {
     Fixture fixture;
     fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
-    QQuickItem* version = fixture.require(QStringLiteral("aboutVersion"));
-    // It is read as text, not as a control, and says nothing of the gesture.
-    CHECK_FALSE(version->property("tappable").toBool());
+    fixture.open_page(QStringLiteral("aboutVersion"));
+    CHECK(fixture.depth() == 3);
+    const std::vector<QQuickItem*> versions = fixture.m_Ui.find_items(QStringLiteral("releaseVersion"));
+    REQUIRE(versions.size() == 2);
+    CHECK(versions.front()->property("text").toString() == "Version 1.1.0");
+    CHECK(versions.back()->property("text").toString() == "Version 1.0.0");
+    for (const bool dark : {false, true})
+    {
+        CAPTURE(dark);
+        fixture.m_Ui.set_dark(dark);
+        fixture.m_Ui.layout();
+        expect_clean(check_names(fixture.m_Ui));
+        expect_clean(check_targets(fixture.m_Ui));
+    }
+    fixture.go_back();
+    CHECK(fixture.depth() == 2);
+    CHECK(fixture.shown(QStringLiteral("aboutBuild")) != nullptr);
+}
+
+TEST_CASE(
+    "settings.about: five quick taps on the first heading of the changelog show the timing line, and five more hide it",
+    "[ui][settings_screen][about]")
+{
+    Fixture fixture;
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    fixture.open_page(QStringLiteral("aboutVersion"));
+    QQuickItem* version = fixture.require(QStringLiteral("releaseVersion"));
     CHECK(fixture.shown(QStringLiteral("settingsTiming")) == nullptr);
 
     for (int i = 0; i < 4; ++i)
@@ -1332,7 +1363,7 @@ TEST_CASE("settings.about: every page passes the checks in light and dark", "[ui
     }
 }
 
-TEST_CASE("settings.about: rows are named, the version reads as text and the licence text is read by paragraph",
+TEST_CASE("settings.about: rows are named, a fact reads as text and the licence text is read by paragraph",
           "[ui][settings_screen][about][a11y]")
 {
     Fixture fixture;
@@ -1349,10 +1380,14 @@ TEST_CASE("settings.about: rows are named, the version reads as text and the lic
         }
         return Node{};
     };
-    // A row of facts is read as one piece of text, "Version, 0.1.0", and is not a button.
+    // A row of facts is read as one piece of text, "Build, 57", and is not a button.
+    const Node build = named(QStringLiteral("aboutBuildNumber"));
+    CHECK(build.m_Name == "Build, 57");
+    CHECK(build.m_Role == QAccessible::StaticText);
+    // The version opens the changelog.
     const Node version = named(QStringLiteral("aboutVersion"));
     CHECK(version.m_Name == "Version, 0.1.0");
-    CHECK(version.m_Role == QAccessible::StaticText);
+    CHECK(version.m_Role == QAccessible::Button);
     // The rows that do something say what, and where to.
     const Node licence = named(QStringLiteral("aboutLicenceText"));
     CHECK(licence.m_Name == "Read the licence, GPL-3.0-or-later");

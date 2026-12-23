@@ -1124,7 +1124,17 @@ void scene_about(Phone& phone)
 void scene_whats_new(Phone& phone)
 {
     fill_header(phone);
-    REQUIRE(QMetaObject::invokeMethod(phone.need(QStringLiteral("whatsNewSheet")), "showAll"));
+    QQuickItem* sheet = phone.need(QStringLiteral("whatsNewSheet"));
+    const QVariantList newest = sheet->property("releases").toList().mid(0, 1);
+    REQUIRE(QMetaObject::invokeMethod(sheet, "present", Q_ARG(QVariant, QVariant(newest))));
+    phone.play();
+}
+
+/// The Version row of the About page tapped.
+void scene_changelog(Phone& phone)
+{
+    scene_about(phone);
+    phone.tap(QStringLiteral("aboutVersion"));
     phone.play();
 }
 
@@ -1449,7 +1459,8 @@ std::vector<Scene> extra_scenes()
          [](Phone& phone) { open_settings_page(phone, QStringLiteral("settingsTimeFormat")); },
          QStringLiteral("Settings, Time format.")},
         {QStringLiteral("WhatsNew"), TODAY, scene_whats_new,
-         QStringLiteral("The What's New sheet over the board, with every version of the notes.")},
+         QStringLiteral("The What's New sheet over the board, with the notes of the newest version.")},
+        {QStringLiteral("Changelog"), TODAY, scene_changelog, QStringLiteral("Settings, About Field Test, Version.")},
         {QStringLiteral("ErrorPrefix"), TODAY,
          [](Phone& phone) { open_settings_page(phone, QStringLiteral("settingsErrorPrefixRow")); },
          QStringLiteral("Settings, Error prefix (the field, the example line, Reset).")},

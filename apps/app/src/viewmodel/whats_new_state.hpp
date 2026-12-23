@@ -4,10 +4,11 @@
 // Which version's What's New the person has seen, so that the app shows the sheet once after an update.
 //
 // The version seen last is kept in a small file beside the data, like HelpState: it is a setting of the application,
-// and nothing in it reaches the store, the journals or a setup file. The versions before 1.1 wrote no such file, so an
-// update from one of them has no version seen and every note is new. A new install has no file either: the shell calls
-// `markSeen()` when the first-launch screen shows, because nothing is new to a person who has not used the app. A file
-// that cannot be read, or that holds something that is not a version, is treated as absent.
+// and nothing in it reaches the store, the journals or a setup file. The versions up to 1.0.1 wrote no such file, so
+// without one the person is taken to come from 1.0.1: the notes of 1.1 are new and those of 1.0 are not. A new install
+// has no file either: the shell calls `markSeen()` when the first-launch screen shows, because nothing is new to a
+// person who has not used the app. A file that cannot be read, or that holds something that is not a version, is
+// treated as absent.
 
 #include <QObject>
 #include <QString>
@@ -37,7 +38,7 @@ public:
 private:
     QString m_File;
     QVersionNumber m_Version;
-    QVersionNumber m_Seen; // null when no version was seen
+    QVersionNumber m_Seen;
 };
 
 } // namespace ej::viewmodel

@@ -73,13 +73,12 @@ TEST_CASE("whats_new.sheet: an update shows the versions since the last one seen
     WhatsNewState state(QString(), QStringLiteral("1.2.0"));
     QQuickItem* sheet = load_sheet(rig, state);
     CHECK_FALSE(sheet->property("isOpen").toBool());
-    CHECK(sheet->property("hasNotes").toBool());
 
     call(rig, sheet, "showNew");
     CHECK(sheet->property("isOpen").toBool());
-    CHECK(texts_of(rig, "whatsNewVersion") ==
+    CHECK(texts_of(rig, "releaseVersion") ==
           QStringList{QStringLiteral("Version 1.2.0"), QStringLiteral("Version 1.1.0")});
-    const QStringList changes = texts_of(rig, "whatsNewChange");
+    const QStringList changes = texts_of(rig, "releaseChange");
     REQUIRE(changes.size() == 4);
     CHECK(changes.constFirst() == QStringLiteral("Change 1 of version 1.2.0."));
 
@@ -87,12 +86,9 @@ TEST_CASE("whats_new.sheet: an update shows the versions since the last one seen
     rig.advance(500ms);
     CHECK_FALSE(sheet->property("isOpen").toBool());
 
-    // Seen: it does not open by itself again, and it can still be asked for.
+    // Seen: it does not open again.
     call(rig, sheet, "showNew");
     CHECK_FALSE(sheet->property("isOpen").toBool());
-    call(rig, sheet, "showAll");
-    CHECK(sheet->property("isOpen").toBool());
-    CHECK(texts_of(rig, "whatsNewVersion").size() == 2);
 }
 
 TEST_CASE("whats_new.sheet: an app older than every note has nothing to show", "[ui][whats_new]")
@@ -100,9 +96,7 @@ TEST_CASE("whats_new.sheet: an app older than every note has nothing to show", "
     UiRig rig;
     WhatsNewState state(QString(), QStringLiteral("1.0.1"));
     QQuickItem* sheet = load_sheet(rig, state);
-    CHECK_FALSE(sheet->property("hasNotes").toBool());
     call(rig, sheet, "showNew");
-    call(rig, sheet, "showAll");
     CHECK_FALSE(sheet->property("isOpen").toBool());
 }
 
@@ -150,10 +144,10 @@ TEST_CASE("whats_new.sheet: a screen reader reads each version as a heading and 
         expect_clean(check_names(rig));
         expect_clean(check_targets(rig));
         const std::vector<Node> reached = rig.accessible_tree();
-        const Node* version = find_node(reached, QStringLiteral("whatsNewVersion"));
+        const Node* version = find_node(reached, QStringLiteral("releaseVersion"));
         REQUIRE(version != nullptr);
         CHECK(version->m_Role == QAccessible::Heading);
-        CHECK(find_node(reached, QStringLiteral("whatsNewChange")) != nullptr);
+        CHECK(find_node(reached, QStringLiteral("releaseChange")) != nullptr);
         for (const Node& node : reached)
         {
             CHECK(node.m_Name != QStringLiteral("•"));

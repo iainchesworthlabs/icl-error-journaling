@@ -273,6 +273,19 @@ struct App
         whats_new->setProperty("fresh", fresh);
     }
 
+    /// Settings, About, Version. The About row is at the end of the list: it scrolls there, as the person does.
+    void open_changelog()
+    {
+        choose_tab(SETTINGS_TAB);
+        QQuickItem* flickable = need(QStringLiteral("settingsFlickable"));
+        flickable->setProperty("contentY", flickable->property("contentHeight").toDouble() - flickable->height());
+        ui.layout();
+        tap(QStringLiteral("settingsAboutRow"));
+        play();
+        tap(QStringLiteral("aboutVersion"));
+        play();
+    }
+
     [[nodiscard]] bool whats_new_open()
     {
         return need(QStringLiteral("whatsNewSheet"))->property("isOpen").toBool();
@@ -1003,23 +1016,20 @@ TEST_CASE("app.hooks: the shell leaves Stage 5 the board-enabled state", "[ui][a
     CHECK(shell->property("boardEnabled").toBool());
 }
 
-TEST_CASE("app.timing: five taps on the Version row of the About page show the timing line, and five more hide it",
+TEST_CASE("app.timing: five taps on the first heading of the changelog show the timing line, and five more hide it",
           "[ui][app]")
 {
-    App app;
+    App app(true, false);
+    app.with_whats_new(false);
+    app.load();
     app.choose_tab(SETTINGS_TAB);
 
     // The Settings list has no version line at its foot: the build facts are on the About page.
     CHECK_FALSE(app.shown(QStringLiteral("settingsVersionCaption")));
     CHECK_FALSE(app.shown(QStringLiteral("settingsTiming")));
 
-    // The About row is at the end of the list: scroll there, as the person does, and open the page.
-    QQuickItem* flickable = app.need(QStringLiteral("settingsFlickable"));
-    flickable->setProperty("contentY", flickable->property("contentHeight").toDouble() - flickable->height());
-    app.ui.layout();
-    app.tap(QStringLiteral("settingsAboutRow"));
-    app.play();
-    QQuickItem* version = app.need(QStringLiteral("aboutVersion"));
+    app.open_changelog();
+    QQuickItem* version = app.ui.find_items(QStringLiteral("releaseVersion")).front();
     CHECK_FALSE(app.shown(QStringLiteral("settingsTiming")));
 
     // Four taps do nothing; the fifth shows the line the bridge gives, which is the one the gate is read from.
@@ -3240,21 +3250,15 @@ TEST_CASE("whats_new.shell: the sheet waits for the answer to the new-day alert"
     CHECK(app.whats_new_open());
 }
 
-TEST_CASE("whats_new.shell: the What's new row of the About page opens the sheet again", "[ui][app][whats_new]")
+TEST_CASE("whats_new.shell: the Version row of the About page opens the changelog", "[ui][app][whats_new]")
 {
     App app(true, false);
     app.with_whats_new(false);
     app.load();
-    app.choose_tab(SETTINGS_TAB);
-    QQuickItem* flickable = app.need(QStringLiteral("settingsFlickable"));
-    flickable->setProperty("contentY", flickable->property("contentHeight").toDouble() - flickable->height());
-    app.ui.layout();
-    app.tap(QStringLiteral("settingsAboutRow"));
-    app.play();
-    app.tap(QStringLiteral("aboutWhatsNew"));
-    app.play();
-    CHECK(app.whats_new_open());
-    CHECK_FALSE(app.ui.find_items(QStringLiteral("whatsNewChange")).empty());
+    app.open_changelog();
+    CHECK(app.shown(QStringLiteral("changelogNotes")));
+    CHECK_FALSE(app.whats_new_open());
+    CHECK(app.ui.find_items(QStringLiteral("releaseVersion")).size() >= 2);
 }
 
 // ---- the second board (Stage 14, package I-5) ----

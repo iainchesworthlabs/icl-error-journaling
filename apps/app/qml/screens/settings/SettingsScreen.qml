@@ -30,7 +30,6 @@ import ErrorJournalingApp
 //   importRequested, exportRequested                              choose a file, then `settings.loadImport(path)` or
 //                                                                 `settings.exportTo(path)`
 //   openUrlRequested                                               open an address (the source code, a page of the guide) in the browser
-//   whatsNewRequested                                              show the What's New sheet
 //   helpRequested                                                  show the help sheet of a topic (Stage 10, 10.6)
 //
 // The shell may show an editor on the screen's stack with `pushPage` (the Back of the title bar then returns to the list),
@@ -45,12 +44,14 @@ Item {
     property var boards: null
     // How shared text is written (ExportPreferences): `nameExport`. Null leaves the Names row out.
     property var exportPreferences: null
-    // The About pages (PRF-12): the AboutModel, and the bridge's timing line that five taps on the Version row show. Without a
+    // The About pages (PRF-12): the AboutModel, and the bridge's timing line that five taps on the changelog's first heading show. Without a
     // model there is no About row.
     property var about: null
     property string timingText
-    // Whether there are notes of what is new in this version: without them the About page has no What's new row.
-    property bool whatsNewAvailable: false
+    // Whether the timing line is shown on the changelog page.
+    property bool timingShown: false
+    // Which versions this app has (WhatsNewState), for the changelog behind the Version row of the About page. Null: no changelog.
+    property var whatsNew: null
 
     signal errorTypesRequested
     // The interaction types editor and the People screen (Stage 14, 4.5): the second board's setup.
@@ -63,8 +64,6 @@ Item {
     signal exportRequested
     // An address, such as the source code, is to be opened in the browser (the About page).
     signal openUrlRequested(string url)
-    // The What's new row of the About page: the shell shows the sheet.
-    signal whatsNewRequested
     // A help button, or a row of Quick help, asks for the sheet of a topic (HelpTopics): its id.
     signal helpRequested(string topic)
 
@@ -242,15 +241,27 @@ Item {
 
         SettingsAboutPage {
             about: root.about
-            timingText: root.timingText
-            whatsNewAvailable: root.whatsNewAvailable
-            onWhatsNewRequested: root.whatsNewRequested()
+            changelogAvailable: root.whatsNew !== null
+            onChangelogRequested: stack.push(changelogPage)
             topInset: frame.topInset
             onCloseRequested: stack.pop()
             onOpenUrlRequested: url => root.openUrlRequested(url)
             onLicenceRequested: licenceId => stack.push(licencePage, {
                     "licenceId": licenceId
                 })
+        }
+    }
+
+    Component {
+        id: changelogPage
+
+        SettingsChangelogPage {
+            whatsNew: root.whatsNew
+            timingText: root.timingText
+            timingShown: root.timingShown
+            topInset: frame.topInset
+            onCloseRequested: stack.pop()
+            onTimingToggled: root.timingShown = !root.timingShown
         }
     }
 

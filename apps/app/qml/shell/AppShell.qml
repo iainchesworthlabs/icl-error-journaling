@@ -28,7 +28,7 @@ import ErrorJournalingApp
 //     first run   while `settings.configured` is false, the first-launch screen (FirstLaunch) covers the tabs.
 //     what's new  with `whatsNew`, the first time a new version shows the board, the What's New sheet opens once. It waits for the
 //                 new-day alert and the import flow. A new install does not get it: the first-launch screen counts as having
-//                 seen it. The About page opens the same sheet with every version.
+//                 seen it. The changelog behind the Version row of the About page has every version.
 //     import      the import and export rows of Settings and FirstLaunch, and "choose another file" of the import flow, go
 //                 to the file chooser (platform/<kind>/FileChooser.qml: Qt's dialog on a desktop, the document picker of
 //                 Stage 5 on the phone), which answers with a path. A chosen import goes to `ImportFlow.begin`, a chosen
@@ -61,7 +61,7 @@ Item {
     // AppRoot, for its `writeFailed(operation, message)`.
     required property var appRoot
     // The AboutModel, for the About pages behind the last row of Settings (PRF-12), which also show the timing line behind five
-    // taps on the Version row. Null leaves the row out.
+    // taps in the changelog. Null leaves the row out.
     property var about: null
     // What the in-app help remembers (HelpState), for the first-run tip of the Log screen. Null shows no tip.
     property var help: null
@@ -492,8 +492,7 @@ Item {
                     exportPreferences: root.exportPreferences
                     about: root.about
                     timingText: root.bridge.timingSummary
-                    whatsNewAvailable: whatsNewSheet.hasNotes
-                    onWhatsNewRequested: whatsNewSheet.showAll()
+                    whatsNew: root.whatsNew
                     onErrorTypesRequested: pushPage(errorTypesPage, {})
                     onInteractionTypesRequested: pushPage(interactionTypesPage, {})
                     onPeopleRequested: pushPage(peoplePage, {})
@@ -639,7 +638,7 @@ Item {
                 objectName: "helpSheet"
                 onGuideRequested: url => root.urlOpener.open(url)
             },
-            // What is new after an update, and from the About page. Under the new-day alert.
+            // What is new after an update. Under the new-day alert.
             WhatsNewSheet {
                 id: whatsNewSheet
 
