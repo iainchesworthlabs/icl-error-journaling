@@ -51,8 +51,8 @@ inline constexpr std::string_view CHANGED_SUFFIX = " changed: ";
 inline constexpr std::string_view CHANGE_ARROW = " \xE2\x86\x92 ";
 
 // Totals line (PRF-10). PROVISIONAL: the PRD does not give the wording (plan, open question 1), so this is the plan's
-// proposal: "Totals: Wrong Response 3, Stopped Responding 1". Changing it means editing these constants and regenerating
-// totals-on.txt, totals-on-empty.txt, deleted-entries.txt and interactions-initials.txt.
+// proposal: "Totals: Wrong Response 3, Stopped Responding 1". Changing it means editing these constants and
+// regenerating totals-on.txt, totals-on-empty.txt, deleted-entries.txt and interactions-initials.txt.
 inline constexpr std::string_view TOTALS_PREFIX = "Totals: ";
 /// The second line, "Observations: Paired with 2, Began task 1", which follows when the log holds an observation. The
 /// first line stays as it was, for a tool that reads it.
@@ -60,4 +60,4 @@ inline constexpr std::string_view OBSERVATION_TOTALS_PREFIX = "Observations: ";
 inline constexpr std::string_view TOTALS_SEPARATOR = ", ";
 inline constexpr std::string_view TOTALS_COUNT_SEPARATOR = " ";
 
-}  // namespace ej::export_format
+} // namespace ej::export_format

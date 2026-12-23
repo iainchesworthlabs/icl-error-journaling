@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "golden_scenarios.hpp"
 
+#include "error_journaling/header_history.hpp"
+#include "fake_time_zone_provider.hpp"
+
 #include <chrono>
 #include <cstdlib>
 #include <functional>
 #include <map>
-#include <tuple>
 #include <string>
+#include <tuple>
 #include <utility>
-
-#include "error_journaling/header_history.hpp"
-#include "fake_time_zone_provider.hpp"
 
 namespace ej::test
 {
@@ -30,7 +30,7 @@ struct World
     std::vector<ErrorTypeId> m_TotalsOrder;
     std::map<InteractionTypeId, std::string> m_InteractionNames;
     std::map<InteractionTypeId, std::string> m_InteractionPatterns;
-    std::map<PersonId, std::string> m_People;  // the fictional list of AGENTS.md; a forgotten person is not here
+    std::map<PersonId, std::string> m_People; // the fictional list of AGENTS.md; a forgotten person is not here
 };
 
 std::unique_ptr<World> make_world(bool real_zones)
@@ -42,14 +42,14 @@ std::unique_ptr<World> make_world(bool real_zones)
     }
     else
     {
-        world->m_Zones = std::make_unique<FakeTimeZoneProvider>(
-            std::map<std::string, std::chrono::minutes, std::less<>>{
+        world->m_Zones =
+            std::make_unique<FakeTimeZoneProvider>(std::map<std::string, std::chrono::minutes, std::less<>>{
                 {"Australia/Melbourne", 11h}, {"Australia/Perth", 8h}, {"UTC", 0h}});
     }
     const std::pair<std::uint64_t, const char*> errors[] = {
-        {ERROR_WRONG_RESPONSE, "Wrong Response"}, {ERROR_STOPPED_RESPONDING, "Stopped Responding"},
+        {ERROR_WRONG_RESPONSE, "Wrong Response"},       {ERROR_STOPPED_RESPONDING, "Stopped Responding"},
         {ERROR_WRONG_TRACK_PLAYED, "Incorrect Action"}, {ERROR_SPEECH_DELAY, "Timed Out"},
-        {ERROR_LATE_GREETING, "Late Greeting"}, {ERROR_ECHO_DELAY_RETIRED, "Echo Delay"}};
+        {ERROR_LATE_GREETING, "Late Greeting"},         {ERROR_ECHO_DELAY_RETIRED, "Echo Delay"}};
     for (const auto& [number, name] : errors)
     {
         world->m_ErrorNames[test_id<ErrorTypeId>(number)] = name;
@@ -161,7 +161,7 @@ std::chrono::minutes offset_of(std::string_view zone)
     {
         return 0h;
     }
-    return 11h;  // Australia/Melbourne on 7 Nov 2026
+    return 11h; // Australia/Melbourne on 7 Nov 2026
 }
 
 /// A scenario under construction. Entry ids count up from 1, so a scenario's ids are stable.
@@ -173,9 +173,18 @@ public:
     {
     }
 
-    Log& log() { return m_Log; }
-    World& world() { return *m_World; }
-    std::uint64_t next_id() { return m_NextId++; }
+    Log& log()
+    {
+        return m_Log;
+    }
+    World& world()
+    {
+        return *m_World;
+    }
+    std::uint64_t next_id()
+    {
+        return m_NextId++;
+    }
     bool totals = false;
     TimeFormat time_format;
     std::string_view prefix = "UNIT";
@@ -186,7 +195,7 @@ public:
     {
         if (!m_Log.add(std::move(entry)))
         {
-            std::abort();  // a duplicate id is a bug in the test data
+            std::abort(); // a duplicate id is a bug in the test data
         }
     }
     void error(Timestamp when, std::uint64_t type, std::optional<std::string> note = std::nullopt)
@@ -198,7 +207,10 @@ public:
     {
         add(interaction_entry(next_id(), std::move(when), type, std::move(people), std::move(value), std::move(note)));
     }
-    void note(Timestamp when, std::string text) { add(free_note_entry(next_id(), std::move(when), std::move(text))); }
+    void note(Timestamp when, std::string text)
+    {
+        add(free_note_entry(next_id(), std::move(when), std::move(text)));
+    }
     void templated(Timestamp when, std::uint64_t tpl, std::string value)
     {
         add(template_note_entry(next_id(), std::move(when), tpl, std::move(value)));
@@ -260,18 +272,18 @@ void busy_day(Builder& b)
 /// a person who was forgotten, one with several people. The scenarios differ only in the label and the name level.
 void interaction_day(Builder& b)
 {
-    b.error(on_day(10, 5), ERROR_WRONG_RESPONSE);                                       // 1
-    b.interaction(on_day(10, 12), INTERACTION_PAIRED_WITH, {PERSON_ALEX});               // 2
-    b.error(on_day(10, 20), ERROR_STOPPED_RESPONDING);                                          // 3
-    b.interaction(on_day(10, 31), INTERACTION_PLAYED_SONG, {}, "1");       // 4
+    b.error(on_day(10, 5), ERROR_WRONG_RESPONSE);                                                      // 1
+    b.interaction(on_day(10, 12), INTERACTION_PAIRED_WITH, {PERSON_ALEX});                             // 2
+    b.error(on_day(10, 20), ERROR_STOPPED_RESPONDING);                                                 // 3
+    b.interaction(on_day(10, 31), INTERACTION_PLAYED_SONG, {}, "1");                                   // 4
     b.interaction(on_day(10, 40), INTERACTION_PAIRED_WITH, {PERSON_ALEX, PERSON_JORDAN, PERSON_PAT});  // 5
-    b.note(on_day(10, 45), "Device restarted");                                          // 6
-    b.interaction(on_day(10, 48), INTERACTION_OBSERVER, {}, std::nullopt, "asked about the schedule");  // 7
-    b.interaction(on_day(11, 0), INTERACTION_ASSIGNED, {PERSON_JORDAN}, "a card");          // 8
-    b.interaction(on_day(11, 10), INTERACTION_PAIRED_WITH, {PERSON_FORGOTTEN});          // 9
-    b.interaction(on_day(11, 20), INTERACTION_PAIRED_WITH);                              // 10: nobody picked yet
-    b.interaction(on_day(11, 30), INTERACTION_START_TASK);                                 // 11: deleted
-    b.error(on_day(11, 40), ERROR_WRONG_RESPONSE);                                      // 12
+    b.note(on_day(10, 45), "Device restarted");                                                        // 6
+    b.interaction(on_day(10, 48), INTERACTION_OBSERVER, {}, std::nullopt, "asked about the schedule"); // 7
+    b.interaction(on_day(11, 0), INTERACTION_ASSIGNED, {PERSON_JORDAN}, "a card");                     // 8
+    b.interaction(on_day(11, 10), INTERACTION_PAIRED_WITH, {PERSON_FORGOTTEN});                        // 9
+    b.interaction(on_day(11, 20), INTERACTION_PAIRED_WITH); // 10: nobody picked yet
+    b.interaction(on_day(11, 30), INTERACTION_START_TASK);  // 11: deleted
+    b.error(on_day(11, 40), ERROR_WRONG_RESPONSE);          // 12
     if (!b.log().set_deleted(test_id<EntryId>(11), true))
     {
         std::abort();
@@ -300,7 +312,7 @@ const std::vector<std::pair<std::string_view, Factory>>& factories()
          []
          {
              Builder b;
-             b.totals = true;  // interactions are counted on a line of their own
+             b.totals = true; // interactions are counted on a line of their own
              interaction_day(b);
              return b.finish();
          }},
@@ -355,7 +367,8 @@ const std::vector<std::pair<std::string_view, Factory>>& factories()
              b.error(on_day(10, 5), ERROR_WRONG_RESPONSE, "asked for task 2");
              b.error(on_day(10, 20), ERROR_STOPPED_RESPONDING, "caller said wait");
              b.note(on_day(10, 20, 30), "Restarted the device");
-             b.error(on_day(10, 40), ERROR_WRONG_TRACK_PLAYED, "went from side A \xE2\x86\x92 side B \xE2\x80\x93 twice");
+             b.error(on_day(10, 40), ERROR_WRONG_TRACK_PLAYED,
+                     "went from side A \xE2\x86\x92 side B \xE2\x80\x93 twice");
              return b.finish();
          }},
         {"templated-notes",
@@ -443,9 +456,9 @@ const std::vector<std::pair<std::string_view, Factory>>& factories()
              Builder b;
              b.totals = true;
              b.error(on_day(10, 0), ERROR_WRONG_RESPONSE);
-             b.error(on_day(10, 10), ERROR_STOPPED_RESPONDING);  // 2: deleted
+             b.error(on_day(10, 10), ERROR_STOPPED_RESPONDING); // 2: deleted
              b.note(on_day(10, 20), "Device restarted");
-             b.note(on_day(10, 30), "Deleted note");  // 4: deleted
+             b.note(on_day(10, 30), "Deleted note"); // 4: deleted
              const EntryId first_change = b.change(HeaderField::SOFTWARE_VERSION, "1.4.9", on_day(11, 0));
              const EntryId second_change = b.change(HeaderField::SOFTWARE_VERSION, "1.5.0", on_day(12, 0));
              b.error(on_day(13, 0), ERROR_WRONG_RESPONSE);
@@ -456,7 +469,7 @@ const std::vector<std::pair<std::string_view, Factory>>& factories()
                      std::abort();
                  }
              }
-             (void)second_change;  // stays live: its old side is 1.4.2 because the change before it is deleted
+             (void)second_change; // stays live: its old side is 1.4.2 because the change before it is deleted
              return b.finish();
          }},
         {"twelve-hour",
@@ -585,11 +598,11 @@ const std::vector<std::pair<std::string_view, Factory>>& factories()
              header.m_LocalDate = std::chrono::year{2026} / 10 / 4;
              Builder b(header, true);
              // 2026-10-04 02:00 AEST becomes 03:00 AEDT. Instants are UTC on 2026-10-03.
-             b.error(utc_at("Australia/Melbourne", 2026, 10, 3, 15, 50), ERROR_WRONG_RESPONSE);  // 01:50 AEST
+             b.error(utc_at("Australia/Melbourne", 2026, 10, 3, 15, 50), ERROR_WRONG_RESPONSE); // 01:50 AEST
              // An entry edited into the missing hour: 02:30 does not exist, so the provider resolves it.
              const auto resolved = b.world().m_Zones->to_utc(local(2026, 10, 4, 2, 30), "Australia/Melbourne");
              b.error(Timestamp{resolved.value(), "Australia/Melbourne"}, ERROR_STOPPED_RESPONDING);
-             b.error(utc_at("Australia/Melbourne", 2026, 10, 3, 16, 5), ERROR_SPEECH_DELAY);  // 03:05 AEDT
+             b.error(utc_at("Australia/Melbourne", 2026, 10, 3, 16, 5), ERROR_SPEECH_DELAY); // 03:05 AEDT
              return b.finish();
          }},
         {"melbourne-dst-autumn",
@@ -599,10 +612,10 @@ const std::vector<std::pair<std::string_view, Factory>>& factories()
              header.m_LocalDate = std::chrono::year{2026} / 4 / 5;
              Builder b(header, true);
              // 2026-04-05 03:00 AEDT becomes 02:00 AEST. Instants are UTC on 2026-04-04.
-             b.error(utc_at("Australia/Melbourne", 2026, 4, 4, 14, 50), ERROR_WRONG_RESPONSE);  // 01:50 AEDT
-             b.error(utc_at("Australia/Melbourne", 2026, 4, 4, 15, 30), ERROR_STOPPED_RESPONDING);      // 02:30 AEDT
-             b.error(utc_at("Australia/Melbourne", 2026, 4, 4, 16, 30), ERROR_SPEECH_DELAY);    // 02:30 AEST
-             b.error(utc_at("Australia/Melbourne", 2026, 4, 4, 17, 10), ERROR_WRONG_TRACK_PLAYED);  // 03:10 AEST
+             b.error(utc_at("Australia/Melbourne", 2026, 4, 4, 14, 50), ERROR_WRONG_RESPONSE);     // 01:50 AEDT
+             b.error(utc_at("Australia/Melbourne", 2026, 4, 4, 15, 30), ERROR_STOPPED_RESPONDING); // 02:30 AEDT
+             b.error(utc_at("Australia/Melbourne", 2026, 4, 4, 16, 30), ERROR_SPEECH_DELAY);       // 02:30 AEST
+             b.error(utc_at("Australia/Melbourne", 2026, 4, 4, 17, 10), ERROR_WRONG_TRACK_PLAYED); // 03:10 AEST
              return b.finish();
          }},
         {"mixed-zones",
@@ -640,15 +653,16 @@ const std::vector<std::pair<std::string_view, Factory>>& factories()
     return all;
 }
 
-}  // namespace
+} // namespace
 
 Timestamp on_day(int hour, int minute, int second, int millisecond, std::string_view zone)
 {
     const auto local_midnight = std::chrono::sys_days{std::chrono::year{2026} / 11 / 7} - offset_of(zone);
-    return Timestamp{UtcMillis{std::chrono::duration_cast<std::chrono::milliseconds>(local_midnight.time_since_epoch())
-                               + std::chrono::hours(hour) + std::chrono::minutes(minute)
-                               + std::chrono::seconds(second) + std::chrono::milliseconds(millisecond)},
-                     std::string(zone)};
+    return Timestamp{
+        UtcMillis{std::chrono::duration_cast<std::chrono::milliseconds>(local_midnight.time_since_epoch()) +
+                  std::chrono::hours(hour) + std::chrono::minutes(minute) + std::chrono::seconds(second) +
+                  std::chrono::milliseconds(millisecond)},
+        std::string(zone)};
 }
 
 Entry error_entry(std::uint64_t id, Timestamp when, std::uint64_t error_type, std::optional<std::string> attached_note)
@@ -680,11 +694,21 @@ Entry interaction_entry(std::uint64_t id, Timestamp when, std::uint64_t type, st
     // The snapshot of the type's name, as the app writes it at the tap.
     switch (type)
     {
-    case INTERACTION_START_TASK: body.m_TypeLabel = "Start task"; break;
-    case INTERACTION_PAIRED_WITH: body.m_TypeLabel = "Paired with"; break;
-    case INTERACTION_PLAYED_SONG: body.m_TypeLabel = "Began task"; break;
-    case INTERACTION_OBSERVER: body.m_TypeLabel = "Entered room 1"; break;
-    default: body.m_TypeLabel = "Assigned"; break;
+    case INTERACTION_START_TASK:
+        body.m_TypeLabel = "Start task";
+        break;
+    case INTERACTION_PAIRED_WITH:
+        body.m_TypeLabel = "Paired with";
+        break;
+    case INTERACTION_PLAYED_SONG:
+        body.m_TypeLabel = "Began task";
+        break;
+    case INTERACTION_OBSERVER:
+        body.m_TypeLabel = "Entered room 1";
+        break;
+    default:
+        body.m_TypeLabel = "Assigned";
+        break;
     }
     for (const auto person : people)
     {
@@ -728,7 +752,7 @@ Scenario make_scenario(std::string_view name)
             return factory();
         }
     }
-    std::abort();  // an unknown scenario name is a bug in the test
+    std::abort(); // an unknown scenario name is a bug in the test
 }
 
 Scenario blank_scenario()
@@ -736,4 +760,4 @@ Scenario blank_scenario()
     return Builder().finish();
 }
 
-}  // namespace ej::test
+} // namespace ej::test
