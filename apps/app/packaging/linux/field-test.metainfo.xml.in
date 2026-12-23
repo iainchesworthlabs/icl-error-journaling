@@ -8,7 +8,7 @@
   <name>@ERROR_JOURNALING_DISPLAY_NAME@</name>
   <summary>Log errors during software and hardware tests</summary>
   <description>
-    <p>Field Test records the errors that you see while you test software or hardware. Select a tile to log an error with the time. At the end of the day, share the log as text.</p>
+    <p>Log the errors that you see while you test software or hardware. Select a tile to log an error with the time. At the end of the day, share the log as text.</p>
   </description>
   <developer id="com.iainchesworthlabs">
     <name>@EJ_PUBLISHER@</name>

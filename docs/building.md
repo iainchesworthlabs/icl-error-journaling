@@ -112,8 +112,8 @@ directory). Both are under `build/android-release/apps/app/android-build/build/o
 `ERROR_JOURNALING_ANDROID_VERSION_CODE` sets `android:versionCode`; empty, it is `MAJOR * 10000 + MINOR * 100 + PATCH`
 of the project version. Check a package with
 `python3 tools/ci/check_android_package.py --sdk "$ANDROID_SDK_ROOT" --ndk "$ANDROID_NDK_ROOT" <apk or aab>`.
-Until Stage 9's packages 9.2 to 9.6 add `libs/ios_bridge/src/platform/android/`, the Android build uses the desktop stubs
-of the bridge: no share sheet, haptics or document picker.
+The bridge has its Android code in `libs/ios_bridge/src/platform/android/` and the Java in `apps/app/packaging/android/src/`
+(`docs/architecture.md`). The Android application has run on an emulator only and is not released.
 
 ### The About page: commit, date and licences
 
