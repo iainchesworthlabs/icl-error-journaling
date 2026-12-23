@@ -31,7 +31,7 @@ YOUR SETUP
 • On iPad, see the board and the log at the same time in landscape
 
 PRIVACY
-Field Test has no account, no network access, no analytics and no advertising. Your log stays on your device, and the data protection of the device protects it. The log goes out of the device only when you share it.
+Field Test has no account, no internet access, no analytics and no advertising. Your log stays on your device, and the data protection of the device protects it. The log goes out of the device only when you share it.
 
 OPEN SOURCE
 The source code is available on GitHub. The licence is the GNU General Public License, version 3 or later.

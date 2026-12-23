@@ -1,11 +1,11 @@
 THE FUNCTION OF THE APP
 Field Test is a log for a tester who does software and hardware tests. The tester double-taps a tile each time the system under test makes a known type of error. The app logs the error with the local time. At the end of the day, the tester shares the log as plain text, usually to a team chat. The board is a grid of tiles. There is no game, wager, score or prize.
 
-NO ACCOUNT, NO NETWORK, NO HARDWARE
-The app has no sign-in, and a demo account is not necessary. The app has no network access and no server. It does not connect to the system under test or to other devices. All data stays on the device. Data goes out of the app only when the user shares or copies a log, or exports a setup file.
+NO ACCOUNT, NO INTERNET, NO HARDWARE
+The app has no sign-in, and a demo account is not necessary. The app has no internet access and no server. It does not connect to the system under test. All logs, notes and names stay on the device. They go out of the app only when the user shares or copies a log, or exports a setup file.
 
 MICROPHONE AND SPEECH RECOGNITION
-The app asks only for the microphone permission and the speech recognition permission. It asks when the user first taps the microphone in the note field to dictate a note. Recognition occurs on the device (requiresOnDeviceRecognition is set). The app does not keep the sound and does not send sound or text. If the device cannot recognise speech on the device, the app does not show the microphone. If the user does not give the permission, the user can continue to type notes.
+For dictation, the app asks for the microphone permission and the speech recognition permission. It asks when the user first taps the microphone in the note field to dictate a note. Recognition occurs on the device (requiresOnDeviceRecognition is set). The app does not keep the sound and does not send sound or text. If the device cannot recognise speech on the device, the app does not show the microphone. If the user does not give the permission, the user can continue to type notes.
 
 HOW TO DO A TEST OF THE APP (APPROXIMATELY TWO MINUTES)
 Option 1, manual setup:
