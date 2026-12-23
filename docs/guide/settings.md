@@ -57,6 +57,7 @@ A type you **retire** leaves the board and **Other…**, and stays on the entrie
   the browser does.
 - **About Field Test** lists the version of the app and, under **This build**, the commit. Give both to Support when you
   report a problem. It also lists the open-source components and their licences, and links to the source code.
+  A TestFlight version also has a **Developer** page here, for the [profiler](../privacy.md#profiling).
 
 ## What is not a setting
 

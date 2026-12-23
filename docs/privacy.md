@@ -7,7 +7,7 @@ layout: prose
 ---
 # Privacy
 
-Last changed: 18 November 2026.
+Last changed: 23 December 2026.
 
 **Field Test collects no data about you.** It has no accounts, no analytics, no advertising and no crash reporting,
 and it does not send anything over the internet. This page says what that means in practice.
@@ -69,8 +69,27 @@ Only what you choose to send, to where you choose to send it:
   The developer does not receive it.
 - **Copy.** When you copy a log, it goes to your clipboard.
 - **Export a setup file.** The file goes where you save or send it.
+- **[Profiling](#profiling).** Only while the profiler is on, a computer on the same network can read times and data about your device.
 - **Open a link.** The app has links to the project's pages (this site and the source code). A link opens in your
-  browser, which then makes its own connection. The app itself makes none.
+  browser, which then makes its own connection. The app itself makes no connection to the internet.
+
+## Profiling
+
+Field Test has a profiler for the persons who develop the app. The Tracy program, on a computer on the same network, can read
+how much time each part of the app uses. When a computer connects, the profiler sends this data to it:
+
+- Times, and the names of the parts of the app.
+- The processor, the memory and the system version of your device.
+- The name of your device and the name of the user account, if the system gives them. On a computer, these can include your name.
+
+The profiler does not send your logs, your notes, your setup or the names of people in them. While it is on, the app also announces
+itself on that network, and any computer on that network can connect. The profiler does not use the internet.
+
+- **App Store version:** the profiler is off. To turn it on, open Settings, then About Field Test. Tap the version five times, open
+  Developer, and turn on Profiling. The app keeps this switch in a small file of its own.
+- **TestFlight test versions:** the profiler is on. You can turn it off on the same page.
+
+While the profiler is on, iOS asks if the app can use your local network. The app operates correctly if you do not allow it.
 
 ## Your device backup
 
