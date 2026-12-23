@@ -13,7 +13,9 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core)
 add_library(ej_core
     src/clock.cpp
     src/configuration.cpp
+    src/csv_export.cpp
     src/day_prompt.cpp
+    src/error_counts.cpp
     src/error_phrase.cpp
     src/export_renderer.cpp
     src/extra_versions.cpp
