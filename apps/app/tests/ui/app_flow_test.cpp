@@ -626,6 +626,39 @@ TEST_CASE("app.sheets: Today's details covers the tab bar and closes on \"Start 
     CHECK(app.need(QStringLiteral("shellTabs"))->isEnabled());
 }
 
+TEST_CASE("app.settings_sheets: the type picker and the name sheet of Settings cover the tab bar, which is off under them",
+          "[ui][app]")
+{
+    App app;
+    app.choose_tab(SETTINGS_TAB);
+    QQuickItem* settings = app.need(QStringLiteral("settingsScreen"));
+    QQuickItem* tab_bar = app.need(QStringLiteral("shellTabBar"));
+    const double window_bottom = app.shell->mapToScene(QPointF(0, app.shell->height())).y();
+    const auto bottom_of = [](const QQuickItem* item) { return item->mapToScene(QPointF(0, item->height())).y(); };
+
+    // The picker of a tile is in the window's layer, reaches the foot of the window and turns the tab bar off.
+    REQUIRE(QMetaObject::invokeMethod(settings, "addTypeAt", Q_ARG(int, 1)));
+    app.play();
+    QQuickItem* picker = app.need(QStringLiteral("settingsTypePicker"));
+    CHECK(picker->property("isOpen").toBool());
+    CHECK(parent_name(picker) == QStringLiteral("sheetHostLayer"));
+    CHECK(bottom_of(picker) == window_bottom);
+    CHECK_FALSE(tab_bar->isEnabled());
+
+    // So is the name sheet that "New error type…" opens over it.
+    app.tap(QStringLiteral("settingsPickerNewType"));
+    app.play();
+    QQuickItem* name_sheet = app.need(QStringLiteral("settingsNewType"));
+    CHECK(name_sheet->property("isOpen").toBool());
+    CHECK(parent_name(name_sheet) == QStringLiteral("sheetHostLayer"));
+    CHECK(bottom_of(name_sheet) == window_bottom);
+    CHECK_FALSE(tab_bar->isEnabled());
+
+    REQUIRE(QMetaObject::invokeMethod(name_sheet, "close"));
+    app.play();
+    CHECK(tab_bar->isEnabled());
+}
+
 TEST_CASE("app.flow: log taps with the haptic first, a note, undo, Review, Edit, Share, Settings and back", "[ui][app]")
 {
     App app;

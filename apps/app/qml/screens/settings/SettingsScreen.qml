@@ -33,8 +33,9 @@ import ErrorJournalingApp
 //   helpRequested                                                  show the help sheet of a topic (Stage 10, 10.6)
 //
 // The shell may show an editor on the screen's stack with `pushPage` (the Back of the title bar then returns to the list),
-// and goes back to the list with `popToRoot` when the Settings tab is tapped again. The sheet of this screen covers the
-// screen and not the tab bar.
+// and goes back to the list with `popToRoot` when the Settings tab is tapped again. The shell
+// sets `sheetLayer` to the layer of its own SheetHost, so that the two sheets of this screen cover the tab bar as well;
+// without it they stay in the screen's own SheetHost, which ends above the tab bar.
 Item {
     id: root
 
@@ -48,6 +49,8 @@ Item {
     // model there is no About row.
     property var about: null
     property string timingText
+    // The layer of the window's SheetHost, when the shell has one; null keeps the sheets in the screen's own.
+    property Item sheetLayer: null
 
     signal errorTypesRequested
     // The interaction types editor and the People screen (Stage 14, 4.5): the second board's setup.
@@ -92,6 +95,17 @@ Item {
         picker.openFor(position, "");
     }
 
+    // Puts the sheets in the shell's layer, the picker first, so that the name sheet is over it.
+    function placeSheets(): void {
+        if (sheetLayer === null)
+            return;
+        picker.parent = sheetLayer;
+        newType.parent = sheetLayer;
+    }
+
+    onSheetLayerChanged: placeSheets()
+    Component.onCompleted: placeSheets()
+
     SafeFrame {
         id: frame
 
@@ -113,6 +127,7 @@ Item {
             SettingsTypePicker {
                 id: picker
 
+                objectName: "settingsTypePicker"
                 settings: root.settings
                 overrideInsets: root.overrideInsets
                 overrideTop: root.overrideTop
