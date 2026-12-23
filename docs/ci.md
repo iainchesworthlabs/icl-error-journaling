@@ -352,13 +352,14 @@ private S3 bucket behind CloudFront. A merge to `develop` that changes it **publ
 after a preview deploy; a release of the application does not carry it, so a change to the pages goes up on its own.
 
 - **Preview, then publish.** `docs-stage.yml` runs on a push to `develop` that changes the site's inputs (`docs/**`,
-  `mkdocs.yml`, `requirements/docs.txt`, `tools/docs/**` or `config/sample-config.json`). A change to a workflow alone starts no run. It
-  builds the site once (`site-artifact: docs-site`) and deploys that build to
+  `mkdocs.yml`, `requirements/docs.txt`, `tools/docs/**` or `config/sample-config.json`). A change to a workflow alone starts
+  no run. It builds the site once (`site-artifact: docs-site`) and deploys that build to
   `https://iainchesworthlabs.com/_preview/field-test/stage-<commit>/` (public to anyone with the link, `noindex`, gone after
   14 days; role `DOCS_PREVIEW_ROLE_ARN`, limited to `_preview/field-test/*`), and writes the address in the run summary and on
-  the deployment. Its last job then moves `site` (below), and the live site
-  follows in a few minutes. No approval is needed, so read the preview of the pull request before the merge. A newer merge
-  replaces a run that has not finished. A run that lacks a secret deploys no preview and publishes nothing.
+  the deployment. Its last job then moves `site` (below), and the live site follows in a few minutes. No approval is needed,
+  so read the preview of the pull request before the merge, and hold text about a version until that version is on the App
+  Store. A newer merge replaces a run that has not finished. A run that lacks a secret deploys no preview and publishes
+  nothing.
 - **The `site` environment.** It is separate from `release`, which is for application releases only, so that the repository page
   shows the state of each. It has no reviewer. GitHub creates it on the first run;
   `.github/repo-settings.json` limits it to `develop` when `admin/apply.sh --only environments` of `icl-common-infra` is run.
