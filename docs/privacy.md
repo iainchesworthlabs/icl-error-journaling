@@ -85,8 +85,8 @@ how much time each part of the app uses. When a computer connects, the profiler 
 The profiler does not send your logs, your notes, your setup or the names of people in them. While it is on, the app also announces
 itself on that network, and any computer on that network can connect. The profiler does not use the internet.
 
-- **App Store version:** the profiler is off. To turn it on, open Settings, then About Field Test. Tap the version five times, open
-  Developer, and turn on Profiling. The app keeps this switch in a small file of its own.
+- **App Store version:** the profiler is off. To turn it on, open Settings, then About Field Test. Tap
+  the version to open the changelog, and tap the heading of the newest version five times. Go back, open Developer, and turn on Profiling. The app keeps this switch in a small file of its own.
 - **TestFlight test versions:** the profiler is on. You can turn it off on the same page.
 
 While the profiler is on, iOS asks if the app can use your local network. The app operates correctly if you do not allow it.
