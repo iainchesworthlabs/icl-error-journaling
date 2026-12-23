@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- What a software centre shows. Configured by packaging/linux.cmake. -->
+<component type="desktop-application">
+  <id>@ERROR_JOURNALING_APPLICATION_ID@</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>@ERROR_JOURNALING_DISPLAY_NAME@</name>
+  <summary>Log errors during software and hardware tests</summary>
+  <description>
+    <p>Field Test records the errors that you see while you test software or hardware. Select a tile to log an error with the time. At the end of the day, share the log as text.</p>
+  </description>
+  <developer id="com.iainchesworthlabs">
+    <name>@EJ_PUBLISHER@</name>
+  </developer>
+  <launchable type="desktop-id">@ERROR_JOURNALING_APPLICATION_ID@.desktop</launchable>
+  <icon type="stock">@ERROR_JOURNALING_APPLICATION_ID@</icon>
+  <url type="homepage">@PROJECT_HOMEPAGE_URL@</url>
+  <url type="bugtracker">@PROJECT_HOMEPAGE_URL@/issues</url>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <provides>
+    <binary>field-test</binary>
+  </provides>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="@PROJECT_VERSION@" date="@ej_release_date@" />
+  </releases>
+</component>

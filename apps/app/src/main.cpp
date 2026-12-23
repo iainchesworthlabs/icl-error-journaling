@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app_root.hpp"
 #include "build_info.hpp"
+#include "data_folder.hpp"
 #include "error_journaling/config_exporter.hpp"
 #include "error_journaling/config_importer.hpp"
 #include "error_journaling/launch_tracker.hpp"
@@ -16,8 +17,8 @@
 #include "viewmodel/about_model.hpp"
 #include "viewmodel/board_state.hpp"
 #include "viewmodel/export_preferences.hpp"
-#include "viewmodel/people_model.hpp"
 #include "viewmodel/help_state.hpp"
+#include "viewmodel/people_model.hpp"
 #include "viewmodel/settings_model.hpp"
 
 #include <QCommandLineOption>
@@ -69,6 +70,9 @@ int main(int argc, char* argv[])
 
     const QGuiApplication app(argc, argv);
     name_the_program();
+    // The desktop entry of the Linux package, which gives the window its name and icon there. Nothing reads it
+    // elsewhere.
+    QGuiApplication::setDesktopFileName(QStringLiteral("com.iainchesworthlabs.fieldtest"));
     QCommandLineParser parser;
     parser.addOption(smoke_test);
     parser.addOption(data_dir);
@@ -104,20 +108,18 @@ int main(int argc, char* argv[])
     ej::app::ProductionEnvironment production;
     ej::app::StoreOptions store;
     store.m_Clock = &production.clock();
-    const QString data_path = parser.isSet(data_dir)
-                                  ? parser.value(data_dir)
-                                  : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
     store.m_Root = std::filesystem::path(data_path.toStdU16String());
     // How text that leaves the device is written: the level of a person's name and the label of an interaction line
     // (Stage 14, 3.6). Its own small file beside the data, outside the store. The list of people joins the environment
     // when the store of people is opened (`Environment::m_People`).
-    ej::viewmodel::ExportPreferences export_preferences(QDir(data_path).filePath(QStringLiteral("export-preferences.ini")));
+    ej::viewmodel::ExportPreferences export_preferences(
+        QDir(data_path).filePath(QStringLiteral("export-preferences.ini")));
     ej::viewmodel::Environment environment = production.environment();
     environment.m_ExportPreferences = &export_preferences;
     ej::viewmodel::PersonNamesForwarder person_names;
     environment.m_People = &person_names;
-    ej::app::AppRoot root(environment,
-                          ej::app::AppPlatform{share_sheet, haptics, clipboard, share_available},
+    ej::app::AppRoot root(environment, ej::app::AppPlatform{share_sheet, haptics, clipboard, share_available},
                           ej::app::start_sqlite_storage(store));
     person_names.set(root.people());
     // What the application does when it goes inactive and comes back (NOTE-03, DAY-01): flush the note draft and finish

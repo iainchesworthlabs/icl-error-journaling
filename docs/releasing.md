@@ -14,7 +14,7 @@
    pull request that assembles the changelog.
 4. The Release workflow archives the source at the tag (the only asset of the GitHub release) and, when
    `SIGN_IOS_UPLOAD` is `true`, builds, signs and uploads the iOS application to TestFlight (below). No desktop package
-   is built: macOS and Linux are development and CI platforms only, and Windows is not supported.
+   is released yet: `desktop-build.yml` builds unsigned ones to try (`docs/plan/desktop.md`).
 5. The publish job waits for approval in the `release` environment, then writes `SHA512SUMS`,
    detached GPG signatures, an SPDX SBOM and build provenance, creates the GitHub Release, and for a
    final release fast-forwards `main` to the tag.

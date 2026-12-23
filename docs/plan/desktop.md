@@ -1,0 +1,90 @@
+# Mac, Windows and Linux apps
+
+Field Test for the desktop. The apps have their own releases, and the App Store release of 1.1 for iPhone and iPad does not
+wait for them. This page replaces the Stage 12 page (`git show 2185fd7^:docs/plan/stage-12.md`), which has the reasons behind
+the parts that are kept.
+
+## Decisions
+
+Made by Iain on 23 Dec 2026:
+
+- The desktop apps have their own thread of work and do not hold up the App Store release.
+- The Mac app goes out through the Apple App Store, so macOS becomes a platform of the existing app record.
+- The Windows and Linux apps are not released through an app store.
+
+Proposed here. Merging this page agrees to them:
+
+| # | Question | Proposal | Why |
+|---|---|---|---|
+| 1 | Where Windows and Linux are downloaded | GitHub Releases of this repository, linked from the Field Test site | It is how Cubeulator is released, with the same checksums, signatures and approval step |
+| 2 | Package formats | Windows: an NSIS installer. Linux: `.deb`, `.rpm` and `.tar.gz` | The same as Cubeulator. x64 only at first |
+| 3 | Windows signing | The `SIGN_WINDOWS` switch of the organisation: `false` or `test` now, `production` when a service is chosen | See [Windows signing](#windows-signing) |
+| 4 | Mac identifier | `com.iainchesworthlabs.fieldtest`, the same as the iPhone app | One listing for iPhone, iPad and Mac needs one identifier |
+| 5 | Mac computers | Apple silicon, macOS 14.4 or later | 14.4 is the minimum of Qt 6.12. An Intel build doubles the Mac build time |
+| 6 | Share on Windows and Linux | Copy, and "Save as" to a text file. Both count as shared | Windows has a share window, but few desktop programs take text from it |
+| 7 | Data when the app is removed | The Windows uninstaller and the Linux packages leave it in place | An entry must not be lost because a program was removed |
+| 8 | Updates on Windows and Linux | The user downloads the new version | A check for updates is a network call, and the privacy policy says that the app makes none |
+
+## What exists
+
+The app compiles for all three systems. macOS and Linux are built and tested in CI, and Windows was built on the
+developer machine only. The window opens at the size of a phone, follows the window size, and honours a minimum size. The
+platform bridge uses the stubs of `libs/ios_bridge/src/platform/desktop/`: there is no share, and the file chooser is Qt's.
+
+## Pull requests
+
+| # | Content | Platforms |
+|---|---|---|
+| 1 | This page. The Windows installer and the Linux packages, unsigned, built and started in CI (`desktop-build.yml`). The Windows data folder moves to `%LOCALAPPDATA%` | Windows, Linux |
+| 2 | The Mac App Store bundle: icon, property list, privacy manifest, App Sandbox, and a check script. Unsigned in CI | Mac |
+| 3 | Desktop behaviour with no new screens: one running copy, the day check at midnight and after sleep, a clean end at sign-out, the remembered window | All |
+| 4 | Share: the system share menu on the Mac, copy and "Save as" on Windows and Linux. A setup file opens the app | All |
+| 5 | Mouse and keyboard: right-click menus, shortcuts, focus, Escape closes a sheet, the scroll wheel. The Mac menu bar | All |
+| 6 | The desktop jobs of `release.yml`: Windows and Linux files on the GitHub release, the Mac build to TestFlight | All |
+| 7 | The user guide and the privacy page for the desktop, merged when the apps can be downloaded | All |
+
+Pull request 5 changes screens, so it starts after the screens of 1.1 have merged, with mock-ups first where a control is new.
+
+## Mac
+
+- **App record.** Add the platform in App Store Connect (the app, Add Platform, macOS). It makes a macOS version with its own
+  screenshots, description and review, and it does not change the iOS version. A platform can be removed only while it has no
+  build, so add it when pull request 2 has merged and not before
+  ([Apple](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-platforms/)).
+- **Signing.** The Mac App Store needs a macOS App Store provisioning profile for the identifier, and a Mac Installer
+  Distribution certificate for the package, beside the Apple Distribution certificate that the iPhone app uses.
+- **Sandbox.** The store requires the App Sandbox. The app needs one permission in it: read and write files that the user
+  selects (setup files). The profiler would need another, to accept connections, so the Mac store build has no profiler unless
+  Iain wants it.
+- **Risk: Qt.** Qt's documentation says that a store build needs Qt configured with `-feature-appstore-compliant`
+  ([Qt](https://doc.qt.io/qt-6/macos.html)). CI uses Qt's prebuilt kit. Whether that kit passes Apple's check for private
+  functions is known only after an upload to TestFlight. If it fails, CI has to build Qt for the Mac.
+- **Testing.** There is no Mac on the developer machine. CI builds and starts the app, and TestFlight for Mac puts it on a real
+  one.
+
+## Windows signing
+
+An unsigned installer shows a SmartScreen warning. The options, checked on 23 Dec 2026:
+
+| Option | Cost | Condition |
+|---|---|---|
+| Stay unsigned, or sign with the organisation's own test certificate | None | Windows warns on every other computer |
+| [SignPath Foundation](https://signpath.org/terms) | None | An application, which they can refuse. The project must have released a Windows version already, needs a code signing policy page, and Windows shows SignPath Foundation as the publisher |
+| [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) | A monthly fee | Open to organisations in Australia. Individual developers must be in the United States or Canada |
+
+Proposed: release the first version with the organisation's test signature, and then apply to SignPath Foundation. If Iain
+Chesworth Labs is a registered organisation, Azure Artifact Signing shows its own name as the publisher.
+
+## Where the data is
+
+| System | Folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\field-test`. It was the roaming `%APPDATA%\field-test`, which Windows can copy between computers. The journal allows one writer. Development builds do not move old data |
+| Linux | `~/.local/share/field-test` |
+| Mac | `~/Library/Containers/com.iainchesworthlabs.fieldtest/Data/Library/Application Support/field-test`, in the sandbox |
+
+## Exit gate
+
+On a real computer of each system, with the package from the release workflow: it installs, opens a setup file, logs a day with
+the mouse and then with the keyboard, shares the log, shows the new-day question after midnight in a window that stayed open, keeps
+every entry when the process is ended, and updates to the next build with its data.

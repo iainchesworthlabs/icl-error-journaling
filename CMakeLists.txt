@@ -51,6 +51,13 @@ if(ERROR_JOURNALING_BUILD_TESTS)
     include(EjQtTestEnvironment)
 endif()
 
+# Qt writes the support files of its deploy step once, for the first directory that finds Qt. The libraries find Qt Core
+# only, and the installed tree of the desktop program then stops at "Unknown CMake command qt6_deploy_qml_imports". So the
+# desktop finds the modules of the application here, before the libraries. A phone has no install step.
+if(ERROR_JOURNALING_BUILD_APP AND NOT IOS AND NOT ANDROID)
+    find_package(Qt6 6.9 REQUIRED COMPONENTS Core Quick Sql)
+endif()
+
 add_subdirectory(libs/core)
 add_subdirectory(libs/storage)
 add_subdirectory(libs/ios_bridge)
