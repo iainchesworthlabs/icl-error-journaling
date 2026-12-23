@@ -133,11 +133,11 @@ TEST_CASE("A bad list of environments is refused in a plain sentence and changes
         return messages;
     };
 
-    CHECK(refused("[]") == QStringList{"The list of environments is empty. Name at least one, for example prod."});
+    CHECK(refused("[]") == QStringList{"The list of environments is empty. Add a minimum of one, for example prod."});
     CHECK(refused("[\"prod\", \"Dev\"]") ==
           QStringList{"Environment 2 can use only lower-case letters, digits and dashes, and cannot start or end with "
                       "a dash."});
-    CHECK(refused("[\"prod\", \"prod\"]") == QStringList{"Environments 1 and 2 are both called prod."});
+    CHECK(refused("[\"prod\", \"prod\"]") == QStringList{"Environments 1 and 2 have the same name, prod."});
     CHECK(prepared.count() == 0);
     CHECK(rig.m_Settings.unit_environments() == QStringList{"prod", "dev"});
     CHECK(rig.store().saves().size() == 0);
@@ -148,13 +148,14 @@ TEST_CASE("Every problem of the environments has a sentence of its own, without 
 {
     // The list itself.
     CHECK(messages_of(with_environments("[]")) ==
-          QStringList{"The list of environments is empty. Name at least one, for example prod."});
+          QStringList{"The list of environments is empty. Add a minimum of one, for example prod."});
     CHECK(messages_of(with_environments("\"prod\"")) ==
-          QStringList{"The environments are not written as a list of names."});
-    CHECK(messages_of(with_environments("{}")) == QStringList{"The environments are not written as a list of names."});
+          QStringList{"The environments are not in the form of a list of names."});
+    CHECK(messages_of(with_environments("{}")) ==
+          QStringList{"The environments are not in the form of a list of names."});
 
     // One name, by its place in the list, counting from 1.
-    CHECK(messages_of(with_environments("[\"prod\", 5]")) == QStringList{"Environment 2 is not written as text."});
+    CHECK(messages_of(with_environments("[\"prod\", 5]")) == QStringList{"Environment 2 is not in the form of text."});
     CHECK(messages_of(with_environments("[\"\"]")) == QStringList{"Environment 1 has no name."});
     CHECK(messages_of(with_environments("[\"prod\", \"" + std::string(21, 'a') + "\"]")) ==
           QStringList{"Environment 2 is longer than 20 characters."});
@@ -166,13 +167,13 @@ TEST_CASE("Every problem of the environments has a sentence of its own, without 
                           "with a dash."});
     }
     CHECK(messages_of(with_environments("[\"prod\", \"dev\", \"prod\"]")) ==
-          QStringList{"Environments 1 and 3 are both called prod."});
+          QStringList{"Environments 1 and 3 have the same name, prod."});
 
     // Two problems are two sentences, in the order of the file.
     CHECK(messages_of(with_environments("[\"Prod\", \"dev\", \"dev\"]")) ==
           QStringList{"Environment 1 can use only lower-case letters, digits and dashes, and cannot start or end with "
                       "a dash.",
-                      "Environments 2 and 3 are both called dev."});
+                      "Environments 2 and 3 have the same name, dev."});
 
     for (const QString& message : messages_of(with_environments("[\"Prod\", \"\", 5]")))
     {

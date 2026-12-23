@@ -364,7 +364,7 @@ TEST_CASE("A new error type on a position is refused off the board, and for a ta
     CHECK_FALSE(rig.m_Settings.addErrorTypeAt("Late Greeting", 0).isEmpty());
     CHECK_FALSE(rig.m_Settings.addErrorTypeAt("Late Greeting", 12).isEmpty());
     // The names are compared ignoring case.
-    CHECK(rig.m_Settings.addErrorTypeAt("type 1", 5).startsWith("There is already an error type called"));
+    CHECK(rig.m_Settings.addErrorTypeAt("type 1", 5).startsWith("There is an error type with the name"));
     CHECK(rig.m_Settings.addErrorTypeAt("  ", 5) == "Enter a name.");
     CHECK(rig.m_Gateway.pending() == 0);
     CHECK(added.count() == 0);
@@ -847,7 +847,8 @@ TEST_CASE("The line field shows [answer] for {value}, and the stored pattern sta
     CHECK(settings.patternFromField("Played [answe") == "Played [answe");
 
     // What the field shows and what is stored round-trip, and what is stored is accepted by the renderer.
-    for (const QString& pattern : {QString("Began task {value}"), QString("{{value}} is {value}"), QString("{{{value}}}")})
+    for (const QString& pattern :
+         {QString("Began task {value}"), QString("{{value}} is {value}"), QString("{{{value}}}")})
     {
         CHECK(settings.patternFromField(settings.patternToField(pattern)) == pattern);
         CHECK(settings.validatePattern(settings.patternFromField(settings.patternToField(pattern))).isEmpty());

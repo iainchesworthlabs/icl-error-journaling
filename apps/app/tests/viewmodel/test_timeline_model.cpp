@@ -587,7 +587,8 @@ TEST_CASE("Every entry of every golden scenario reads as the export does", "[vie
                 CHECK(full_line(rig.model(), row) == expected[static_cast<std::size_t>(row)]);
                 // An empty note has no words after its time, and no marker on the screen: just the time.
                 const QString words = row_text(rig.model(), row, TimelineModel::LINE_TEXT);
-                CHECK(row_text(rig.model(), row, TimelineModel::TIME_TEXT) + (words.isEmpty() ? QString() : " " + words) ==
+                CHECK(row_text(rig.model(), row, TimelineModel::TIME_TEXT) +
+                          (words.isEmpty() ? QString() : " " + words) ==
                       full_line(rig.model(), row));
             }
             CHECK(rig.model().header_text().toStdString() ==
@@ -866,7 +867,8 @@ TEST_CASE("Edit: previewLine is the saved line, and writes nothing", "[viewmodel
                change_at(4, 11, 40, HeaderField::SOFTWARE_VERSION, "1.6.0")});
 
     const std::vector<std::pair<std::uint64_t, QVariantMap>> edits = {
-        {1, QVariantMap{{"errorTypeId", QString::fromStdString(type_named(configuration, "Stopped Responding").format())}}},
+        {1, QVariantMap{{"errorTypeId",
+                         QString::fromStdString(type_named(configuration, "Stopped Responding").format())}}},
         {2, QVariantMap{{"attachedNote", "asked for task 2"}, {"localSeconds", seconds_of(11, 45)}}},
         {1, QVariantMap{{"localSeconds", seconds_of(11, 5)}}}};
     for (const auto& [entry, edit] : edits)
@@ -1773,16 +1775,15 @@ TEST_CASE("A row splits its line into the marker and the rest", "[viewmodel][tim
     Entry unshowable = error_at(5, 12, 0);
     unshowable.m_Captured.m_Zone = "Nowhere/Land";
     rig.start(list_of(error_at(1, 9, 42), error_at(2, 10, 5, "Incorrect Action", "asked for task 2"),
-                      note_at(3, 10, 30, "Began task 1"),
-                      change_at(4, 11, 0, HeaderField::SOFTWARE_VERSION, "1.5.0"), unshowable));
+                      note_at(3, 10, 30, "Began task 1"), change_at(4, 11, 0, HeaderField::SOFTWARE_VERSION, "1.5.0"),
+                      unshowable));
 
     CHECK(row_text(rig.model(), 0, TimelineModel::LINE_TEXT) == "T| Wrong Response");
     CHECK(row_text(rig.model(), 0, TimelineModel::PREFIX_TEXT) == "T|");
     CHECK(row_text(rig.model(), 0, TimelineModel::REST_TEXT) == "Wrong Response");
 
     CHECK(row_text(rig.model(), 1, TimelineModel::PREFIX_TEXT) == "T|");
-    CHECK(row_text(rig.model(), 1, TimelineModel::REST_TEXT) ==
-          "Incorrect Action \xE2\x80\x93 asked for task 2");
+    CHECK(row_text(rig.model(), 1, TimelineModel::REST_TEXT) == "Incorrect Action \xE2\x80\x93 asked for task 2");
 
     CHECK(row_text(rig.model(), 2, TimelineModel::PREFIX_TEXT).isEmpty()); // a note has no marker on the screen
     CHECK(row_text(rig.model(), 2, TimelineModel::REST_TEXT) == "Began task 1");
@@ -1795,7 +1796,7 @@ TEST_CASE("A row splits its line into the marker and the rest", "[viewmodel][tim
 
     // A line that cannot be rendered has no marker either.
     CHECK(row_text(rig.model(), 4, TimelineModel::PREFIX_TEXT).isEmpty());
-    CHECK(row_text(rig.model(), 4, TimelineModel::REST_TEXT) == "This entry cannot be shown.");
+    CHECK(row_text(rig.model(), 4, TimelineModel::REST_TEXT) == "The app cannot show this entry.");
 }
 
 TEST_CASE("The marker and the rest make the line again", "[viewmodel][timeline]")
@@ -1841,7 +1842,8 @@ TEST_CASE("Edit: the footnote says when the entry was logged and on which unit a
     SECTION("the unit and the version in force")
     {
         Rig rig;
-        rig.start(list_of(error_at(1, 11, 2, "Stopped Responding"), change_at(2, 12, 0, HeaderField::SOFTWARE_VERSION, "1.5.0"),
+        rig.start(list_of(error_at(1, 11, 2, "Stopped Responding"),
+                          change_at(2, 12, 0, HeaderField::SOFTWARE_VERSION, "1.5.0"),
                           note_at(3, 13, 0, "Device restarted")));
 
         CHECK(rig.model().entryForEdit(text_of(1)).value("footnote") == "Logged at 11:02 on UNIT-27, version v1.4.2.");
@@ -1883,7 +1885,8 @@ TEST_CASE("Edit: the footnote says when the entry was logged and on which unit a
         HeaderValues header = sample_header();
         header.m_UnitNumber = UnitNumber::parse("27", "prod").value();
         Rig rig;
-        rig.start(list_of(error_at(1, 11, 2, "Stopped Responding"), change_at(2, 12, 0, HeaderField::UNIT_NUMBER, "27-dev"),
+        rig.start(list_of(error_at(1, 11, 2, "Stopped Responding"),
+                          change_at(2, 12, 0, HeaderField::UNIT_NUMBER, "27-dev"),
                           note_at(3, 13, 0, "Device restarted")),
                   header);
 

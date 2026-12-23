@@ -59,8 +59,8 @@ TEST_CASE("setup.first_launch: the screen is titled Field Test and offers two ch
     CHECK(card(world, QStringLiteral("importCard"))->height() >= 54);
     CHECK(card(world, QStringLiteral("manualCard"))->height() >= 54);
     CHECK(item(world, QStringLiteral("setupFileNote"))->property("text").toString() ==
-          QStringLiteral("A setup file holds your error types, locations and note templates. You can import one later "
-                         "in Settings."));
+          QStringLiteral("A setup file contains your error types, locations and note templates. You can also import a "
+                         "file from Settings."));
     QQuickItem* icon = item(world, QStringLiteral("appIcon"));
     CHECK(icon->width() == 84);
     CHECK(icon->height() == 84);
@@ -93,8 +93,7 @@ TEST_CASE("setup.first_launch: Import a setup file asks the shell for the file d
     CHECK(world.m_Rig.store().saves().empty());
 }
 
-TEST_CASE("setup.first_launch: Set up by hand asks for the tester and the UNIT prefix, and Back returns",
-          "[ui][setup]")
+TEST_CASE("setup.first_launch: Set up by hand asks for the tester and the UNIT prefix, and Back returns", "[ui][setup]")
 {
     World world(Start::FIRST_LAUNCH);
     QQuickItem* screen = world.load("FirstLaunch");

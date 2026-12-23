@@ -409,7 +409,7 @@ TEST_CASE("edit.validation: an empty note is refused by the model and Save is of
     Editor e;
     e.open(3);
     e.set_note(QString());
-    CHECK(e.text("editRefusal") == QStringLiteral("A note cannot be empty."));
+    CHECK(e.text("editRefusal") == QStringLiteral("A note must have text."));
     CHECK_FALSE(e.can_save());
     const std::size_t posted = e.m_World.gateway().posted();
     e.save();

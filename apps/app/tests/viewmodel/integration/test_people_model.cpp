@@ -10,10 +10,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <QSignalSpy>
-#include <chrono>
-#include <variant>
 #include <QString>
 #include <QStringList>
+#include <chrono>
+#include <variant>
 
 using namespace ej;
 using namespace ej::test;
@@ -70,7 +70,7 @@ TEST_CASE("picker.search_and_add: a name that matches by case or spacing is not 
     CHECK(failed.count() == 1);
     CHECK_FALSE(people.addPerson("   ", {}));
     CHECK(people.validateName("   ") == "Type a name.");
-    CHECK(people.validateName(QString(61, 'x')) == "That name is too long.");
+    CHECK(people.validateName(QString(61, 'x')) == "The name is too long.");
     CHECK(people.count() == 1);
 }
 
@@ -195,7 +195,10 @@ TEST_CASE("export.name_levels: copy and share of a log of the real people write 
     }
 
     // The screen keeps the full name whatever the choice is.
-    CHECK(rig.timeline().data(rig.timeline().index(0), viewmodel::TimelineModel::FULL_LINE).toString().contains("Alex Sample"));
+    CHECK(rig.timeline()
+              .data(rig.timeline().index(0), viewmodel::TimelineModel::FULL_LINE)
+              .toString()
+              .contains("Alex Sample"));
 }
 
 TEST_CASE("picker.group: people of the location in force come first, and the recent ones are listed newest first",
@@ -252,6 +255,7 @@ TEST_CASE("picker.write_order: when the second write fails, the entry and the ne
     REQUIRE(stored != nullptr);
     CHECK(std::get<InteractionEntry>(stored->m_Body).m_People.empty());
     CHECK(rig.root().people()->nameOf(person) == "Alex Sample");
-    const auto stored_people = rig.in_store([](viewmodel::StorageContext& context) { return context.m_People->people().size(); });
+    const auto stored_people =
+        rig.in_store([](viewmodel::StorageContext& context) { return context.m_People->people().size(); });
     CHECK(stored_people == 1);
 }

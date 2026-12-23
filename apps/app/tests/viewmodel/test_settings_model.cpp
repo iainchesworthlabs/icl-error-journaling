@@ -603,8 +603,8 @@ TEST_CASE("A file that cannot be imported is refused with messages in file order
         REQUIRE(failed.count() == 1);
         const QStringList messages = failed.at(0).at(0).toStringList();
         REQUIRE(messages.size() == 2);
-        CHECK(messages.at(0) == "Error type 2 uses an id that another one already has.");
-        CHECK(messages.at(1) == "Error types 1 and 3 are both called Wrong Response.");
+        CHECK(messages.at(0) == "Error type 2 has the same id as a different one.");
+        CHECK(messages.at(1) == "Error types 1 and 3 have the same name, Wrong Response.");
     }
     SECTION("a file of 2 MiB")
     {
@@ -918,8 +918,7 @@ TEST_CASE("Environments are added last, lowered, and written to the configuratio
     CHECK(rig.m_Settings.addUnitEnvironment("  Staging ").isEmpty());
     rig.commit();
     CHECK(rig.m_Settings.unit_environments() == QStringList{"prod", "dev", "staging"});
-    CHECK(rig.m_Settings.configuration().m_UnitEnvironments ==
-          std::vector<std::string>{"prod", "dev", "staging"});
+    CHECK(rig.m_Settings.configuration().m_UnitEnvironments == std::vector<std::string>{"prod", "dev", "staging"});
     // The setup file carries the changed list, and reads back as it was.
     const std::string exported = export_configuration(rig.m_Settings.configuration());
     CHECK(exported.find("\"unit_environments\"") != std::string::npos);
