@@ -72,9 +72,9 @@ QRectF hit_rect(const Node& node)
     return node.m_Rect.adjusted(-margin, -margin, margin, margin);
 }
 
-/// The words in a string, as a person would say them: lower case, with every run of anything that is not a letter or a digit
-/// (a space, a middle dot, an ellipsis, a dash) made one space, and a space at each end so that a word is not found inside
-/// another ("an" is not in "pant").
+/// The words in a string, as a person would say them: lower case, with every run of anything that is not a letter or a
+/// digit (a space, a middle dot, an ellipsis, a dash) made one space, and a space at each end so that a word is not
+/// found inside another ("an" is not in "pant").
 QString words_of(const QString& value)
 {
     QString out = QStringLiteral(" ");
@@ -108,31 +108,32 @@ QString shown_text(const QQuickItem* text)
     return value;
 }
 
-/// A text field's placeholder: a hint that goes when typing starts. It is not the label of the field, which is its name.
+/// A text field's placeholder: a hint that goes when typing starts. It is not the label of the field, which is its
+/// name.
 bool is_placeholder(const QQuickItem* text)
 {
     return is_class(text, "QQuickPlaceholderText");
 }
 
-/// A role that groups or contains controls and is not said as a name of its own: its texts belong to the controls in it. A
-/// container takes a press only when it watches the finger for a drag or eats the touch behind it.
+/// A role that groups or contains controls and is not said as a name of its own: its texts belong to the controls in
+/// it. A container takes a press only when it watches the finger for a drag or eats the touch behind it.
 bool is_container_role(int role)
 {
     switch (role)
     {
-        case QAccessible::Grouping:
-        case QAccessible::Pane:
-        case QAccessible::List:
-        case QAccessible::Table:
-        case QAccessible::Tree:
-        case QAccessible::Dialog:
-        case QAccessible::Document:
-        case QAccessible::Client:
-        case QAccessible::Window:
-        case QAccessible::Section:
-            return true;
-        default:
-            return false;
+    case QAccessible::Grouping:
+    case QAccessible::Pane:
+    case QAccessible::List:
+    case QAccessible::Table:
+    case QAccessible::Tree:
+    case QAccessible::Dialog:
+    case QAccessible::Document:
+    case QAccessible::Client:
+    case QAccessible::Window:
+    case QAccessible::Section:
+        return true;
+    default:
+        return false;
     }
 }
 
@@ -218,13 +219,13 @@ Violations check_label_in_name(UiRig& rig)
                 continue;
             }
             // The nearest control that a screen reader reaches owns the text.
-            const bool owned_by_nested =
-                std::ranges::any_of(controls,
-                                    [&](const Node* other)
-                                    {
-                                        return other != control && control->m_Item->isAncestorOf(other->m_Item) &&
-                                               (other->m_Item == text.m_Item || other->m_Item->isAncestorOf(text.m_Item));
-                                    });
+            const bool owned_by_nested = std::ranges::any_of(
+                controls,
+                [&](const Node* other)
+                {
+                    return other != control && control->m_Item->isAncestorOf(other->m_Item) &&
+                           (other->m_Item == text.m_Item || other->m_Item->isAncestorOf(text.m_Item));
+                });
             if (owned_by_nested)
             {
                 continue;
@@ -326,8 +327,8 @@ Violations check_reading_order(UiRig& rig)
     return out;
 }
 
-/// Whether the item is in a row that scrolls sideways, such as the template chips at a large text size: what lies past the
-/// edge of the window is reached by the scroll, and is not lost.
+/// Whether the item is in a row that scrolls sideways, such as the template chips at a large text size: what lies past
+/// the edge of the window is reached by the scroll, and is not lost.
 static bool in_sideways_scroller(const QQuickItem* item)
 {
     constexpr int HORIZONTAL_FLICK = 1; // Flickable.HorizontalFlick
@@ -367,7 +368,8 @@ Violations check_text_scale(UiRig& rig)
         {
             out.push_back(QStringLiteral("text is wider than its box: ") + label(node));
         }
-        if ((node.m_Rect.left() < -EPSILON || node.m_Rect.right() > window_width + EPSILON) && !in_sideways_scroller(item))
+        if ((node.m_Rect.left() < -EPSILON || node.m_Rect.right() > window_width + EPSILON) &&
+            !in_sideways_scroller(item))
         {
             out.push_back(QStringLiteral("text leaves the window sideways: ") + label(node));
         }

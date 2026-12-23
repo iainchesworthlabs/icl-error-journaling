@@ -63,11 +63,11 @@ class SettingsModel : public QObject, public ConfigurationSource, public Configu
     // Empty, or why the saved file was not used at launch ("update the app", a damaged file). The file is kept.
     Q_PROPERTY(QString loadProblem READ load_problem NOTIFY configurationChanged)
     Q_PROPERTY(bool saving READ saving NOTIFY savingChanged)
-    Q_PROPERTY(QString tester READ tester NOTIFY configurationChanged) // PRF-01
-    Q_PROPERTY(QString unitPrefix READ unit_prefix NOTIFY configurationChanged)  // PRF-02
+    Q_PROPERTY(QString tester READ tester NOTIFY configurationChanged)          // PRF-01
+    Q_PROPERTY(QString unitPrefix READ unit_prefix NOTIFY configurationChanged) // PRF-02
     // The choices of the environment picker on Today's details, in order, without "None" (PRF-11). Never empty.
     Q_PROPERTY(QStringList unitEnvironments READ unit_environments NOTIFY configurationChanged)
-    Q_PROPERTY(QString timeStyle READ time_style NOTIFY timeFormatChanged)       // PRF-07: "24h" or "12h"
+    Q_PROPERTY(QString timeStyle READ time_style NOTIFY timeFormatChanged) // PRF-07: "24h" or "12h"
     Q_PROPERTY(bool timeSeconds READ time_seconds NOTIFY timeFormatChanged)
     Q_PROPERTY(QString timeMeridiem READ time_meridiem NOTIFY timeFormatChanged) // "upper" or "lower"
     // One value that changes whenever the time format does ("12h-seconds-lower"). A QML binding that calls `formatTime`
@@ -174,8 +174,8 @@ public:
 
     // The environments of a unit, which Today's details offers (PRF-11). `unitEnvironments` lists them in the order the
     // picker shows them. A name is lower-case letters, digits and dashes, at most 20 characters, not starting or ending
-    // with a dash; upper case is lowered; none is listed twice; at least one stays. Each call returns "" on success or the
-    // refusal in plain words. `from` and `to` are rows of `unitEnvironments`.
+    // with a dash; upper case is lowered; none is listed twice; at least one stays. Each call returns "" on success or
+    // the refusal in plain words. `from` and `to` are rows of `unitEnvironments`.
     Q_INVOKABLE QString addUnitEnvironment(const QString& name);
     Q_INVOKABLE QString renameUnitEnvironment(const QString& from, const QString& to);
     Q_INVOKABLE QString moveUnitEnvironment(int from, int to);
@@ -192,10 +192,10 @@ public:
     Q_INVOKABLE QString retireErrorType(const QString& id);
 
     // ---- Interaction types (Stage 14, 4.5; the tiles of the second board) ----
-    // `line` is what the "Line in the log" field shows: "Paired with [person]", "Began task [answer]", or empty (the line is
-    // then the type's name). A type with [person] asks who after it is logged, one with [answer] asks a question, and
-    // the others log at once. Each call returns "" on success or the refusal in plain words. A new type goes to the first
-    // empty tile of the second board in the same save, or is in Other when the board is full.
+    // `line` is what the "Line in the log" field shows: "Paired with [person]", "Began task [answer]", or empty (the
+    // line is then the type's name). A type with [person] asks who after it is logged, one with [answer] asks a
+    // question, and the others log at once. Each call returns "" on success or the refusal in plain words. A new type
+    // goes to the first empty tile of the second board in the same save, or is in Other when the board is full.
     Q_INVOKABLE QString addInteractionType(const QString& name, const QString& line);
     Q_INVOKABLE QString updateInteractionType(const QString& id, const QString& name, const QString& line);
     Q_INVOKABLE QString retireInteractionType(const QString& id);
