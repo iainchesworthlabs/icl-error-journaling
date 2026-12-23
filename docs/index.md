@@ -10,8 +10,8 @@ description: "Log software and hardware test errors as they happen and share the
 <h1>Log errors during a test session</h1>
 <p class="icl-lead">Field Test is an error log for people who run software or hardware test sessions. Each common error has its own tile. Double-tap a tile to log the error with the time. At the end of the day, share the log as plain text.</p>
 <div class="icl-actions" id="get">
-<!-- OWNER DECISION: the App Store badge and link go here when the app is live (Apple's artwork, unmodified, and the App Store ID). Until then this is plain text. -->
-<span class="ft-get">Coming to the App Store</span>
+<!-- OWNER DECISION: Apple's App Store badge (its artwork, unmodified) can replace this link. -->
+<a class="icl-button" href="https://apps.apple.com/app/id6833719819">Get it on the App Store</a>
 <a class="icl-button" href="how-to-use/">How to use it</a>
 </div>
 <p class="icl-hero__meta">iPhone and iPad &middot; 6.99 USD, once &middot; No account &middot; Works offline &middot; Data Not Collected</p>

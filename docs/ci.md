@@ -16,8 +16,8 @@ commit SHA. Dependabot proposes the SHA bump; the pull request also needs
 | Change to what the Android build reads, or a manual run | Android build (`android-build.yml`, not required): the unsigned APK and bundle of `android-release`, checked by `tools/ci/check_android_package.py`. A pull request runs it for the Android paths; the push to `develop` runs it for any change to `libs/`, `apps/` or the build files |
 | Push to `develop`, a manual run, or a pull request with the label `android-emulator` | Android emulator smoke test (`android-emulator.yml`, not required, below): the x86_64 build starts on an API 36 emulator and survives Home and a return |
 | Pull request that changes the documentation site (`docs/`, `mkdocs.yml`, `tools/docs/`, `config/sample-config.json`) | The site build and a preview (`docs.yml`, [Publishing the site](#publishing-the-site)). A change to the site's own files plans no build ([below](#a-site-update-runs-no-build-and-publishing-it-runs-no-ci)). The hook `tools/docs/demo_setup_hook.py` adds `demo/demo-setup.ejconfig`, a copy of the sample setup, for App Review (Stage 11, 11.3) |
-| Push to `develop` that changes the documentation site | `docs-stage.yml` builds the site and deploys it to a preview address, then waits for the owner's approval in the `release` environment. On approval it moves the branch `site` to that commit, and the push to `site` runs `docs.yml`, which deploys the live site. Nothing is published without the approval ([Publishing the site](#publishing-the-site)) |
-| Manual run of Publish site, on `develop` | `publish-site.yml` moves the branch `site` to the tip of `develop` at once, without a preview or an approval. The push to `site` runs `docs.yml`, which deploys the site, and no other workflow ([Publishing the site](#publishing-the-site)) |
+| Push to `develop` that changes the documentation site | `docs-stage.yml` builds the site and deploys it to a preview address, then moves the branch `site` to that commit, and the push to `site` runs `docs.yml`, which deploys the live site. No approval is needed ([Publishing the site](#publishing-the-site)) |
+| Manual run of Publish site, on `develop` | `publish-site.yml` moves the branch `site` to the tip of `develop` at once, without a preview. The push to `site` runs `docs.yml`, which deploys the site, and no other workflow ([Publishing the site](#publishing-the-site)) |
 | Nightly | CodeQL; the kill harness at 1,000 random kills (`kill-nightly.yml`); the weekly CI metrics (`ci-metrics.yml`, Mondays 06:00 UTC) |
 | Hourly | The Actions cache prune (`cache-prune.yml`, below) |
 | Every 15 minutes | Cancel the runs of merge-queue entries that are gone (`cancel-orphan-queue-runs.yml`, below) |
@@ -348,25 +348,29 @@ tracked file. The unit tests are in `tools/tests/test_store_text.py`.
 ## Publishing the site
 
 The guide, support and privacy pages are one MkDocs site, served at `https://iainchesworthlabs.com/field-test/` from a
-private S3 bucket behind CloudFront. A merge to `develop` that changes it **previews itself, and the owner's approval
-publishes it**; a release of the application does not carry it, so a change to the pages goes up on its own.
+private S3 bucket behind CloudFront. A merge to `develop` that changes it **publishes it**,
+after a preview deploy; a release of the application does not carry it, so a change to the pages goes up on its own.
 
-- **Preview, then approve.** `docs-stage.yml` runs on a push to `develop` that changes the site's inputs (`docs/**`,
-  `mkdocs.yml`, `requirements/docs.txt`, `tools/docs/**`, `config/sample-config.json`, `docs.yml` or `docs-stage.yml`). It
+- **Preview, then publish.** `docs-stage.yml` runs on a push to `develop` that changes the site's inputs (`docs/**`,
+  `mkdocs.yml`, `requirements/docs.txt`, `tools/docs/**` or `config/sample-config.json`). A change to a workflow alone starts no run. It
   builds the site once (`site-artifact: docs-site`) and deploys that build to
   `https://iainchesworthlabs.com/_preview/field-test/stage-<commit>/` (public to anyone with the link, `noindex`, gone after
   14 days; role `DOCS_PREVIEW_ROLE_ARN`, limited to `_preview/field-test/*`), and writes the address in the run summary and on
-  the deployment. Its last job then waits at the `release` environment, which has the owner as its required reviewer. Open the
-  run, look at the preview, and choose **Review deployments**, **Approve**: that job moves `site` (below), and the live site
-  follows in a few minutes. Reject, or leave it, and the live site stays as it is. A newer merge replaces a run that is
-  waiting, so the run that waits is the latest commit. A run that lacks a secret deploys no preview and offers no release.
+  the deployment. Its last job then moves `site` (below), and the live site
+  follows in a few minutes. No approval is needed, so read the preview of the pull request before the merge. A newer merge
+  replaces a run that has not finished. A run that lacks a secret deploys no preview and publishes nothing.
+- **The `site` environment.** It is separate from `release`, which is for application releases only, so that the repository page
+  shows the state of each. It has no reviewer. GitHub creates it on the first run;
+  `.github/repo-settings.json` limits it to `develop` when `admin/apply.sh --only environments` of `icl-common-infra` is run.
+- **No GitHub Pages.** The site is not on GitHub Pages. Run `admin/apply.sh` with `--only`: a run for everything also turns
+  Pages on.
 - **The `site` branch.** `site` holds the commit of `develop` that the live site was last built from: source, not built pages
-  (it is not a `gh-pages` branch). Nothing moves it but the approved `release` job of `docs-stage.yml` and
+  (it is not a `gh-pages` branch). Nothing moves it but the `release` job of `docs-stage.yml` and
   `publish-site.yml`, both with the release bot's App token, and nobody opens a pull request into it. It is always an ancestor
   of `develop`. Nothing is forced, so `site` only moves forward along `develop`.
 - **To publish without a preview**, run `gh workflow run publish-site.yml --ref develop`, or *Run workflow* on the Actions
   page with `develop` chosen. The workflow moves `site` to the tip of `develop` at once (it creates the branch the first
-  time), with no preview and no approval, and a run on any other branch does nothing. What `develop` holds went through the
+  time), with no preview, and a run on any other branch does nothing. What `develop` holds went through the
   merge queue. Build the site first (`mkdocs serve`) and read the pages that changed.
 - **The deploy.** The push to `site` starts `docs.yml`, which builds that commit once (`site-artifact: docs-site`) and calls
   `docs-deploy-aws.yml` of `icl-common-infra` (prefix `field-test`, `production-ref: refs/heads/site`). That assumes an IAM
