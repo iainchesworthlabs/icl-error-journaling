@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=@ERROR_JOURNALING_DISPLAY_NAME@
+Comment=Log errors during software and hardware tests, and share the log
+Exec=field-test
+Icon=@ERROR_JOURNALING_APPLICATION_ID@
+Terminal=false
+Categories=Utility;
+Keywords=test;error;log;
+StartupNotify=true
+StartupWMClass=field-test

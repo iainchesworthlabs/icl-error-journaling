@@ -47,7 +47,8 @@ ctest --preset linux-debug
 | `ios-simulator` | The same for the iOS simulator. Not working with the aqtinstall kit and not in CI: the link fails because the kit's `qmltooling` plugin objects are built for the device only ("building for 'iOS-simulator', but linking in object file ... built for 'iOS'") |
 | `android-release` | The Android application, `arm64-v8a` and `armeabi-v7a`, Release: an unsigned APK (build preset `android-release`) and bundle (`android-release-bundle`), on Linux or Windows; no tests |
 | `android-emulator` | The same for an `x86_64` emulator, RelWithDebInfo, APK only; no tests |
-| `windows-msvc-release`, `windows-msvc-asan` | The developer machine only. Windows is not a v1 platform and CI has no Windows leg |
+| `windows-msvc-release` | The Windows program and its tests; `desktop-build.yml` builds, tests and packages it |
+| `windows-msvc-asan` | AddressSanitizer on Windows, on the developer machine only |
 
 Sanitizers, Tracy, coverage and fuzzing exclude each other. The configure step stops with a
 message when two are enabled.
@@ -140,7 +141,7 @@ and review the diff (`docs/licensing.md`, "Maintaining it").
 ### Windows (developer machine)
 
 `cmake --preset windows-msvc-release` from a Visual Studio developer prompt builds the libraries, the application and
-their tests. Nothing ships from Windows.
+their tests. The installer is under [Desktop packages](#desktop-packages).
 
 Windows has no rpath, so a test executable finds the Qt DLLs only through `PATH`. The build does this for you:
 `cmake/EjQtTestEnvironment.cmake` prepends the `bin` directory of the Qt kit that `find_package(Qt6)` found to `PATH` for
@@ -148,5 +149,26 @@ every test, both when the build discovers the tests (`ej_discover_tests`, which 
 runs them. You do not need Qt on `PATH`. Without it the loader shows a dialog ("Qt6Qml.dll was not found") for each launch,
 before `main` runs, so a new Qt test must be added with `ej_discover_tests`, or with `ej_qt_test_environment(<test>)` after
 `add_test`, and not with a bare `catch_discover_tests`. On other systems both are a no-op.
+
+### Desktop packages
+
+CPack makes the Windows installer and the Linux packages from a release build (`apps/app/packaging/desktop.cmake`):
+
+```bash
+cmake --preset linux-release
+cmake --build --preset linux-release
+cpack --config build/linux-release/CPackConfig.cmake -B dist
+python3 tools/ci/check_desktop_package.py dist/*.deb dist/*.rpm
+```
+
+| System | Package | Needs | Installs |
+|---|---|---|---|
+| Windows | `FieldTest-<version>-windows-x64.exe` (NSIS) | [NSIS](https://nsis.sourceforge.io/) on `PATH` | `C:\Program Files\Field Test`, a Start menu entry and an uninstaller |
+| Linux | `.deb`, `.rpm` and `.tar.gz` of the same name | `dpkg-deb`; `rpmbuild` for the `.rpm` | The program and its Qt in `/usr/lib/field-test`, a link in `/usr/bin`, the desktop entry, metadata, icons and licences in `/usr/share` |
+
+The packages are unsigned. Build a Linux package on the oldest system it is for (Ubuntu 24.04): a newer one links against a
+newer glibc. The program is `field-test` in the packages and `error-journaling` elsewhere. The icons come from
+`python3 tools/store/make_desktop_icons.py`; run it again after a change to `make_app_icon.py`. The user's data is not in the
+installed folder, and removing the package leaves it. A Mac has no package yet (`docs/plan/desktop.md`).
 
 Put personal settings in `CMakeUserPresets.json`, which is ignored by git.
