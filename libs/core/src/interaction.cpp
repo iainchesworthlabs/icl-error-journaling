@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/interaction.hpp"
 
+#include "pattern.hpp"
+
 #include <algorithm>
+#include <array>
+#include <utility>
 
 namespace ej
 {
 
 namespace
 {
-
-constexpr std::string_view PERSON_SLOT = "{person}";
-constexpr std::string_view VALUE_SLOT = "{value}";
 
 bool is_ascii_space(char c)
 {
@@ -35,67 +36,18 @@ struct Expansion
     std::string m_Text;
     std::size_t m_People = 0;
     std::size_t m_Values = 0;
-    std::optional<InteractionPatternError> m_Problem; // the first structural problem; the scan carries on
+    std::optional<PatternProblem> m_Problem;
 };
 
-/// One scanner for validation, the question and rendering, so they cannot disagree about what a pattern means.
 Expansion expand(std::string_view pattern, std::string_view people, std::string_view value)
 {
-    Expansion result;
-    const auto problem = [&result](InteractionPatternError error)
-    {
-        if (!result.m_Problem)
-        {
-            result.m_Problem = error;
-        }
-    };
-    for (std::size_t i = 0; i < pattern.size();)
-    {
-        const char c = pattern[i];
-        if ((c == '{' || c == '}') && i + 1 < pattern.size() && pattern[i + 1] == c)
-        {
-            result.m_Text += c;
-            i += 2;
-        }
-        else if (c == '{')
-        {
-            if (pattern.substr(i, PERSON_SLOT.size()) == PERSON_SLOT)
-            {
-                result.m_Text += people;
-                if (++result.m_People > 1)
-                {
-                    problem(InteractionPatternError::REPEATED_PLACEHOLDER);
-                }
-                i += PERSON_SLOT.size();
-            }
-            else if (pattern.substr(i, VALUE_SLOT.size()) == VALUE_SLOT)
-            {
-                result.m_Text += value;
-                if (++result.m_Values > 1)
-                {
-                    problem(InteractionPatternError::REPEATED_PLACEHOLDER);
-                }
-                i += VALUE_SLOT.size();
-            }
-            else
-            {
-                problem(pattern.find('}', i) == std::string_view::npos ? InteractionPatternError::UNBALANCED_BRACE
-                                                                       : InteractionPatternError::UNKNOWN_PLACEHOLDER);
-                result.m_Text += c;
-                ++i;
-            }
-        }
-        else
-        {
-            if (c == '}')
-            {
-                problem(InteractionPatternError::UNBALANCED_BRACE);
-            }
-            result.m_Text += c;
-            ++i;
-        }
-    }
-    return result;
+    std::array slots{PatternSlot{.m_Placeholder = "{person}", .m_Text = people},
+                     PatternSlot{.m_Placeholder = "{value}", .m_Text = value}};
+    auto expanded = expand_pattern(pattern, slots);
+    return {.m_Text = std::move(expanded.m_Text),
+            .m_People = slots[0].m_Count,
+            .m_Values = slots[1].m_Count,
+            .m_Problem = expanded.m_Problem};
 }
 
 } // namespace
@@ -134,7 +86,15 @@ Result<void, InteractionPatternError> validate_interaction_pattern(std::string_v
     }
     if (const auto expansion = expand(pattern, {}, {}); expansion.m_Problem)
     {
-        return fail(*expansion.m_Problem);
+        switch (*expansion.m_Problem)
+        {
+        case PatternProblem::UNBALANCED_BRACE:
+            return fail(InteractionPatternError::UNBALANCED_BRACE);
+        case PatternProblem::UNKNOWN_PLACEHOLDER:
+            return fail(InteractionPatternError::UNKNOWN_PLACEHOLDER);
+        case PatternProblem::REPEATED_PLACEHOLDER:
+            return fail(InteractionPatternError::REPEATED_PLACEHOLDER);
+        }
     }
     return {};
 }

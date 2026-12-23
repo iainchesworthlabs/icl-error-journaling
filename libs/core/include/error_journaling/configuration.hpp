@@ -31,6 +31,8 @@ struct ErrorType
     bool m_Retired = false;
     /// 1 to 11 on the capture board, or none. A retired type keeps its value but is left out of the layout.
     std::optional<int> m_BoardPosition;
+    /// What the log writes after the prefix in place of the name, or none for the name (`error_phrase.hpp`).
+    std::optional<std::string> m_ExportPhrase = std::nullopt;
 
     friend bool operator==(const ErrorType&, const ErrorType&) = default;
 };
@@ -116,7 +118,7 @@ struct ConfigError
         NO_PLACEHOLDER,       // a pattern without {value}
         STRAY_BRACE,          // a pattern with a brace that is not closed or doubled
         UNKNOWN_PLACEHOLDER,  // a pattern with a placeholder it does not know
-        REPEATED_PLACEHOLDER, // an interaction line with {person} or {value} twice
+        REPEATED_PLACEHOLDER, // a line or a phrase with a placeholder twice
         PEOPLE_IN_FILE        // a `people` or `residents` key: a setup file never holds people
     };
 

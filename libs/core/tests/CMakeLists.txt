@@ -23,6 +23,7 @@ add_executable(ej_core_tests
     test_configuration.cpp
     test_clock.cpp
     test_day_prompt.cpp
+    test_error_phrase.cpp
     test_export_header.cpp
     test_export_golden.cpp
     test_export_rules.cpp

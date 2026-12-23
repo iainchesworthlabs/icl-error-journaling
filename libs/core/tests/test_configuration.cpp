@@ -944,3 +944,33 @@ TEST_CASE("config.error_sections: a problem names the section the file used, old
     CHECK(board_type[0].m_Section == "interaction_types");
     CHECK(board_type[0].m_Code == Code::BAD_PATTERN);
 }
+
+TEST_CASE("config.export_phrase: an error type may have a phrase, read, written and refused", "[config][phrase]")
+{
+    using Problem = ConfigError::Problem;
+    const std::string position = "\"board_position\": 1";
+    const auto with_phrase = [&](const std::string& phrase)
+    { return edited(sample(), position, position + ",\n      \"export_phrase\": " + phrase); };
+
+    CHECK_FALSE(imported(sample()).m_ErrorTypes[0].m_ExportPhrase.has_value());
+
+    const auto text = with_phrase("\"{unit} gave a wrong response\"");
+    const auto config = imported(text);
+    CHECK(config.m_ErrorTypes[0].m_ExportPhrase == "{unit} gave a wrong response");
+    CHECK_FALSE(config.m_ErrorTypes[1].m_ExportPhrase.has_value());
+    CHECK(ej::export_configuration(config) == text);
+
+    const auto problem_of = [&](const std::string& phrase)
+    {
+        const auto errors = errors_of(with_phrase(phrase));
+        REQUIRE(errors.size() == 1);
+        CHECK(errors[0].m_Path == "/error_types/0/export_phrase");
+        return errors[0].m_Problem;
+    };
+    CHECK(problem_of("\"{unit gave\"") == Problem::STRAY_BRACE);
+    CHECK(problem_of("\"{person} gave\"") == Problem::UNKNOWN_PLACEHOLDER);
+    CHECK(problem_of("\"{unit} {unit}\"") == Problem::REPEATED_PLACEHOLDER);
+    CHECK(problem_of("\"  \"") == Problem::EMPTY);
+    CHECK(problem_of("\"" + std::string(501, 'x') + "\"") == Problem::TOO_LONG);
+    CHECK(problem_of("7") == Problem::OTHER);
+}
