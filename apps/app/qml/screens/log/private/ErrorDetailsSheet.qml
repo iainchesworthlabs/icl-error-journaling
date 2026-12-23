@@ -46,7 +46,7 @@ Sheet {
 
     accessibleName: root.typeName
     detent: Sheet.Content
-    contentImplicitHeight: bar.height + content.height
+    contentImplicitHeight: bar.height + form.height
     onOpened: root.focusField(0)
 
     NavBar {
@@ -87,11 +87,11 @@ Sheet {
         height: Math.max(0, parent.height - y)
         clip: true
         contentWidth: width
-        contentHeight: content.height
+        contentHeight: form.height
         boundsBehavior: Flickable.StopAtBounds
 
         Column {
-            id: content
+            id: form
 
             objectName: "errorDetailsContent"
             x: Theme.space.screenMargin
@@ -140,7 +140,7 @@ Sheet {
                     readonly property bool last: index === root.names.length - 1
 
                     objectName: "errorDetailField"
-                    width: content.width
+                    width: form.width
                     compact: true
                     surface: Theme.colour.surfaceRaised
                     label: modelData
