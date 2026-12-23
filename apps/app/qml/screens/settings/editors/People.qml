@@ -300,6 +300,7 @@ SheetHost {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "peopleIntro"
                     width: parent.width
                     wrapMode: Text.WordWrap

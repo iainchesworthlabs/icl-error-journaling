@@ -2813,6 +2813,13 @@ TEST_CASE("board.voiceover: tiles are named, a screen reader activation logs onc
     screen.rig.settle();
     CHECK(screen.open(QStringLiteral("logOtherInteractions")));
     CHECK(sim.entries().size() == 1);
+
+    // A tap on a tile that has a type does not open the list again.
+    screen.close_sheet(QStringLiteral("logOtherInteractions"));
+    REQUIRE_FALSE(screen.open(QStringLiteral("logOtherInteractions")));
+    screen.rig.tap(screen.itile(OBSERVER_ROW));
+    screen.rig.settle();
+    CHECK_FALSE(screen.open(QStringLiteral("logOtherInteractions")));
 }
 
 

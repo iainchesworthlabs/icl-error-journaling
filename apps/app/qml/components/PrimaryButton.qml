@@ -87,6 +87,7 @@ Item {
         Text {
             id: label
 
+            textFormat: Text.PlainText
             objectName: "buttonLabel"
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, root.width - 2 * Theme.space.rowPadding - (root.hasIcon ? root.iconSize + content.spacing : 0))

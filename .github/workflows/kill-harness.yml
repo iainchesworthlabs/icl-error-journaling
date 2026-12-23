@@ -134,16 +134,16 @@ jobs:
 
       - name: Install GCC
         if: matrix.leg.compiler == 'gcc' || matrix.leg.compiler == 'clang'
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-gcc@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-gcc@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
         with:
           export-compiler: ${{ matrix.leg.compiler == 'gcc' }}
 
       - name: Install Clang
         if: matrix.leg.compiler == 'clang'
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-llvm@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-llvm@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
 
       - name: Set up CMake
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
 
       - name: Read toolchain versions
         id: versions
@@ -152,15 +152,15 @@ jobs:
           echo "qt=$(python3 -c "import json; print(json.load(open('.github/toolchain-versions.json')).get('qt',''))")" >> "$GITHUB_OUTPUT"
 
       - name: Install Qt
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
         with:
           version: ${{ steps.versions.outputs.qt }}
 
       - name: Set up vcpkg
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
 
       - name: Set up ccache
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-ccache@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-ccache@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
         with:
           key: ${{ matrix.leg.name }}-kill
 
@@ -225,7 +225,7 @@ jobs:
       - name: Save vcpkg caches
         if: always()
         continue-on-error: true
-        uses: iainchesworthlabs/icl-common-infra/actions/save-vcpkg-cache@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/save-vcpkg-cache@2a5d8f888875ec2e09b32ccf6effc107be88160b # v0.1.44
 
   result:
     name: Result

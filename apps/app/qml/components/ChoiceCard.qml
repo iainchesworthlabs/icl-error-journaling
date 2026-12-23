@@ -82,6 +82,7 @@ Item {
         spacing: Theme.space.tileGap / 2
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             color: Theme.colour.textPrimary
             font: Theme.font.body.selectedFont
@@ -90,6 +91,7 @@ Item {
             Accessible.ignored: true
         }
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             visible: root.description.length > 0
             color: Theme.colour.textSecondary

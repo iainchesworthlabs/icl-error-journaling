@@ -125,6 +125,7 @@ Item {
             Text {
                 id: unitLabel
 
+                textFormat: Text.PlainText
                 width: parent.width
                 opacity: root.skeleton ? 0 : 1
                 color: Theme.colour.textOnHeaderCard
@@ -139,6 +140,7 @@ Item {
             Text {
                 id: siteLabel
 
+                textFormat: Text.PlainText
                 width: parent.width
                 opacity: root.skeleton ? 0 : 1
                 color: Theme.colour.headerCardTextSecondary
@@ -164,6 +166,7 @@ Item {
             Text {
                 id: dateLabel
 
+                textFormat: Text.PlainText
                 width: parent.width
                 opacity: root.skeleton ? 0 : 1
                 horizontalAlignment: Text.AlignRight
@@ -177,6 +180,7 @@ Item {
             Text {
                 id: testerLabel
 
+                textFormat: Text.PlainText
                 width: parent.width
                 opacity: root.skeleton ? 0 : 1
                 horizontalAlignment: Text.AlignRight
@@ -274,6 +278,7 @@ Item {
         Text {
             id: stripText
 
+            textFormat: Text.PlainText
             x: stripGlyph.x + stripGlyph.width + Theme.space.tileGap
             y: strip.rowTop + (strip.rowHeight - height) / 2
             width: parent.width - x - Theme.space.screenMargin

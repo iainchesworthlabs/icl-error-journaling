@@ -895,6 +895,22 @@ TEST_CASE("A draft submitted as a note is not written again by the debounce", "[
     CHECK(rig.session->draft().isEmpty());
 }
 
+TEST_CASE("A draft that could not be kept is written by the next flush", "[viewmodel][session]")
+{
+    SessionRig rig;
+    rig.storage.repository().fail_next(RepositoryOp::SET_DRAFT);
+    rig.session->set_draft(QStringLiteral("a note being typed"));
+    rig.session->flushDraft();
+    rig.gateway.run_all();
+    REQUIRE_FALSE(rig.storage.memory().get_draft().value().has_value());
+
+    rig.session->flushDraft(); // the app goes to the background; nothing was typed since
+    rig.gateway.run_all();
+
+    REQUIRE(rig.storage.memory().get_draft().value().has_value());
+    CHECK(rig.storage.memory().get_draft().value()->m_Text == "a note being typed");
+}
+
 TEST_CASE("Typing during the commit keeps the newer draft", "[viewmodel][session]")
 {
     SessionRig rig;

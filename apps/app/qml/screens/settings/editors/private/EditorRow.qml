@@ -182,6 +182,7 @@ Item {
                 width: parent.width
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     color: root.action ? Theme.colour.primaryText : Theme.colour.textPrimary
                     font: Theme.font.body.font
@@ -196,6 +197,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: root.detail.length > 0
                     color: Theme.colour.textSecondary

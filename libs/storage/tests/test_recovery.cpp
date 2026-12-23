@@ -835,6 +835,39 @@ TEST_CASE("J11: a record and its void leave nothing behind", "[recovery][journal
     require_recovered(store, expected(), pristine().m_OpenLog);
 }
 
+TEST_CASE("J11: the first record after the database that cannot be applied is counted as lost", "[recovery][journal]")
+{
+    StoreCopy store;
+    // A good line, next in the sequence, that deletes an entry the log never had.
+    const auto line = encode_record(
+        sample_record(pristine().m_OpenLastSeq + 1, SetDeletedBody{sample_error(6100, 700).m_Id, true}, 3));
+    REQUIRE(line.has_value());
+    write_bytes(store.journal(pristine().m_OpenLog), open_journal(store) + *line + "\n");
+    const RecoveryReport report = must_recover(store);
+    CHECK(report.m_Outcome == RecoveryOutcome::PARTIAL_LOSS);
+    require_recovered(store, expected(), pristine().m_OpenLog);
+}
+
+TEST_CASE("A journal folder that cannot be listed stops the recovery and changes nothing", "[recovery][journal]")
+{
+    StoreCopy store;
+    const std::string journal = open_journal(store);
+    const std::filesystem::path folder = store.location().journal_dir();
+    // The folder can still be entered and written to, so only the listing fails.
+    std::filesystem::permissions(folder, std::filesystem::perms::owner_write | std::filesystem::perms::owner_exec);
+    std::error_code code;
+    const std::filesystem::directory_iterator listing(folder, code);
+    const bool listable = !code;
+    const bool recovered = recover(store.location()).has_value();
+    std::filesystem::permissions(folder, std::filesystem::perms::owner_all);
+    if (listable)
+    {
+        SKIP("this user can list a folder whatever its permissions");
+    }
+    CHECK_FALSE(recovered);
+    CHECK(open_journal(store) == journal);
+}
+
 TEST_CASE("J12: a ten megabyte line with no newline is cut off without being read into memory", "[recovery][journal]")
 {
     StoreCopy store;

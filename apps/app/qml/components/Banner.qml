@@ -147,6 +147,7 @@ Item {
                 width: textFlick.width
 
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "bannerTitle"
                     width: parent.width
                     wrapMode: Text.WordWrap
@@ -159,6 +160,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "bannerMessage"
                     visible: root.message.length > 0
                     width: parent.width
@@ -192,6 +194,7 @@ Item {
                     Text {
                         id: actionLabel
 
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         wrapMode: Text.WordWrap

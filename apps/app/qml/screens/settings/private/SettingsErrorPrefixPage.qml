@@ -77,6 +77,7 @@ SettingsPage {
         Text {
             id: exampleLine
 
+            textFormat: Text.PlainText
             objectName: "errorPrefixExample"
             x: Theme.space.rowPadding
             y: Theme.space.rowPadding

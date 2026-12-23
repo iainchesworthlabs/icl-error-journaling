@@ -182,6 +182,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             objectName: "logPaneCount"
             anchors.verticalCenter: parent.verticalCenter
             // The count is the first to go when the title and the count do not both fit (a large text size): Review has it.
@@ -296,6 +297,7 @@ Item {
                     Text {
                         id: timeLabel
 
+                        textFormat: Text.PlainText
                         objectName: "logPaneTime"
                         width: line.stackTimes ? parent.width : root.timeColumnWidth
                         height: root.rowPitch
@@ -400,6 +402,7 @@ Item {
                 Text {
                     id: copiedLabel
 
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     width: parent.width - 2 * Theme.space.rowPadding
                     horizontalAlignment: Text.AlignHCenter

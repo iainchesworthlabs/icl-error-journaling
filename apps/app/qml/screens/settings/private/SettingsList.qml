@@ -156,6 +156,7 @@ SettingsPage {
         spacing: 0
 
         Text {
+            textFormat: Text.PlainText
             x: Theme.space.tileGap / 2
             width: parent.width - 2 * x
             color: Theme.colour.textSecondary
@@ -206,6 +207,7 @@ SettingsPage {
         }
 
         Text {
+            textFormat: Text.PlainText
             objectName: "settingsBoardHint"
             x: Theme.space.tileGap / 2
             width: parent.width - 2 * x

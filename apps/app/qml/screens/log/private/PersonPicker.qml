@@ -190,6 +190,7 @@ Sheet {
             spacing: Theme.space.sectionGap
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "personPickerNotice"
                 width: parent.width
                 visible: root.notice.length > 0
@@ -220,6 +221,7 @@ Sheet {
                 visible: root.recentIds.length > 0 && root.filterText.length === 0
 
                 Text {
+                    textFormat: Text.PlainText
                     x: Theme.space.tileGap / 2
                     color: Theme.colour.textSecondary
                     font: Theme.font.sectionLabel.font

@@ -201,6 +201,22 @@ TEST_CASE("Rule 9: the header block is one line per field too", "[export][rule9]
     CHECK(render(scenario) == "Tester: Sam Example\nDate: 7 Nov 2026\nUNIT #:\nLocation: North Site\nSoftware Version:");
 }
 
+TEST_CASE("Rule 9: a name or a unit prefix from a setup file stays on its line", "[export][rule9]")
+{
+    HeaderValues header;
+    header.m_Tester = "Sam Example";
+    header.m_LocalDate = std::chrono::year{2026} / 11 / 7;
+    header.m_UnitNumber = UnitNumber::parse("27").value();
+    auto scenario = blank_scenario();
+    scenario.m_Log = Log(header);
+    scenario.m_Context.m_UnitPrefix = "UN\nIT";
+    scenario.m_Context.m_IncludeTotals = true;
+    scenario.m_Context.m_ErrorTypeName = [](ErrorTypeId) -> std::string_view { return "Wrong\n10:09 T| Response"; };
+    must_add(scenario.m_Log, error_entry(1, on_day(10, 5), ERROR_WRONG_RESPONSE));
+    CHECK(render(scenario) == "Tester: Sam Example\nDate: 7 Nov 2026\nUN IT #: UN IT-27\nLocation:\nSoftware Version:"
+                              "\n\n10:05 T| Wrong 10:09 T| Response\n\nTotals: Wrong 10:09 T| Response 1");
+}
+
 TEST_CASE("render_entry_line of every entry equals the matching line of render_export", "[export]")
 {
     for (const auto name : golden_names())

@@ -52,6 +52,7 @@ EditorPage {
             spacing: Theme.space.tileGap + Theme.border.hairline * 2
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "fromText"
                 width: parent.width
                 bottomPadding: Theme.space.sectionGap

@@ -214,6 +214,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             width: parent.width - 2 * Theme.space.sectionGap
             horizontalAlignment: Text.AlignHCenter
@@ -353,6 +354,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             // The name wraps rather than push Copy-all out of the window at the largest text sizes.
                             width: Math.min(implicitWidth, bar.width - Theme.size.badge - 3 * Theme.size.minTouchTarget)
                             color: Theme.colour.primaryText
@@ -369,6 +371,7 @@ Item {
                 Text {
                     id: summary
 
+                    textFormat: Text.PlainText
                     objectName: "reviewSummary"
                     visible: !root.pastLog
                     anchors.verticalCenter: parent.verticalCenter
@@ -528,6 +531,7 @@ Item {
                     bottomPadding: Theme.space.sectionGap
 
                     Text {
+                        textFormat: Text.PlainText
                         objectName: "reviewTitle"
                         width: parent.width
                         color: Theme.colour.reviewText
@@ -540,6 +544,7 @@ Item {
 
                     // A past log says how many entries it has and when it was shared, on one line.
                     Text {
+                        textFormat: Text.PlainText
                         objectName: "reviewSubtitle"
                         visible: root.pastLog
                         width: parent.width
@@ -583,6 +588,7 @@ Item {
                         Text {
                             id: headerText
 
+                            textFormat: Text.PlainText
                             objectName: "reviewHeaderText"
                             x: Theme.space.rowPadding + headerCard.edge
                             // Qt puts a fixed line at the top of its box and CSS in the middle: half the leading moves it.
@@ -628,6 +634,7 @@ Item {
                             Text {
                                 id: filterLabel
 
+                                textFormat: Text.PlainText
                                 objectName: "reviewFilterLabel"
                                 width: parent.width - clearFilter.width - Theme.space.tileGap
                                 anchors.verticalCenter: parent.verticalCenter
@@ -954,6 +961,7 @@ Item {
                             Text {
                                 id: timeLabel
 
+                                textFormat: Text.PlainText
                                 objectName: "reviewTime"
                                 width: root.stackTimes ? parent.width : root.timeColumnWidth
                                 height: root.rowPitch
@@ -1091,6 +1099,7 @@ Item {
                         Text {
                             id: copiedLabel
 
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             width: parent.width - 2 * Theme.space.rowPadding
                             horizontalAlignment: Text.AlignHCenter
