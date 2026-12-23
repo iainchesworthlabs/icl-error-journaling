@@ -40,6 +40,12 @@ include(IclCoverage)
 include(IclPlatform)
 include(IclQtApp)
 
+# MSVC 14.52 reports C4864 (a missing 'template' keyword) in the code that qmlcachegen of Qt 6.12 writes. The flag goes only on
+# generated files: icl_relax_generated_warnings() reads this variable at the end of each directory.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    list(APPEND ICL_WARNINGS_OFF_FLAG "/wd4864")
+endif()
+
 option(ERROR_JOURNALING_BUILD_TESTS "Build the tests" ON)
 option(ERROR_JOURNALING_BUILD_APP "Build the Qt Quick application (the iPhone application on iOS, a desktop program elsewhere)" ON)
 

@@ -117,7 +117,8 @@ jobs:
         shell: bash
         env:
           PRESET: ${{ matrix.preset }}
-        run: cmake --build --preset "$PRESET"
+        # Keep going after a failure, so that one run shows every file that does not compile.
+        run: cmake --build --preset "$PRESET" -- -k 0
 
       - name: Package
         shell: bash
