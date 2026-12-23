@@ -49,6 +49,8 @@ add_executable(ej_core_tests
     test_version.cpp)
 target_link_libraries(ej_core_tests
     PRIVATE ej_core ej_core_test_support Catch2::Catch2WithMain icl::warnings icl::coverage)
+# A false report about the copy of an Entry: see libs/core/CMakeLists.txt.
+target_compile_options(ej_core_tests PRIVATE "$<$<CXX_COMPILER_ID:GNU>:-Wno-maybe-uninitialized>")
 
 target_compile_definitions(ej_core_tests
     PRIVATE
