@@ -212,6 +212,10 @@ public:
     Q_INVOKABLE QString updateErrorType(const QString& id, const QString& name, const QString& phrase,
                                         const QStringList& details);
 
+    /// The id of the error type in use that `text` names, by its id or by its name in any case; empty when there is
+    /// none. For a request from outside the app (`bridge::LogRequests`).
+    Q_INVOKABLE QString errorTypeFor(const QString& text) const;
+
     /// The names of the details that a type asks for, in order.
     Q_INVOKABLE QStringList errorDetails(const QString& id) const;
     /// What is wrong with the name at `index`; empty when it can be saved, as a blank one can (it is left out).

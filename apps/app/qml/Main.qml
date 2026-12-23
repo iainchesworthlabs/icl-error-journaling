@@ -41,6 +41,7 @@ Window {
     // The pages over several days behind History (ErrorCountsModel, CsvExportModel). Null: no row for the page.
     property QtObject errorCounts: null
     property QtObject csvExport: null
+    property QtObject logRequests: null
     required property var bridge
 
     width: Theme.frame.width
@@ -85,6 +86,7 @@ Window {
         exportPreferences: root.exportPreferences
         errorCounts: root.errorCounts
         csvExport: root.csvExport
+        logRequests: root.logRequests
         people: root.people
         peopleAdmin: root.peopleAdmin
     }

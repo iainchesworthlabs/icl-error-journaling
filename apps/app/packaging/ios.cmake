@@ -24,6 +24,10 @@ set(ERROR_JOURNALING_IOS_SIGNING_PROFILE "" CACHE STRING "Name of the provisioni
 # device").
 set(ERROR_JOURNALING_IOS_SIGNING_IDENTITY "Apple Distribution" CACHE STRING "Code signing identity of a signed iOS build")
 
+# The profile of the Lock Screen widget, which is a bundle of its own with an App ID of its own (<application id>.widget). A
+# signed build without it leaves the widget out; an unsigned build always has the widget.
+set(ERROR_JOURNALING_IOS_WIDGET_SIGNING_PROFILE "" CACHE STRING "Name of the provisioning profile the Lock Screen widget is signed with (empty: a signed build has no widget)")
+
 # The iOS kit's plugin targets that carry no QT_DEFAULT_PLUGIN property: Qt's plugin auto-linking reads it as an operand
 # of $<AND:...>, and an empty value is a generate-time error ("Parameters to $<AND> must resolve to either '0' or '1'").
 # Only a plugin with no value is given one, with what the desktop kits say: the ones the application needs are linked,
@@ -60,6 +64,63 @@ function(ej_ios_default_plugins)
     endforeach()
 endfunction()
 
+# The "Log an error" action (Swift). The files are in the application target and not in a library, because Xcode makes the
+# list of a program's actions from the Swift files of its own target.
+function(ej_add_ios_intents target)
+    target_sources(${target} PRIVATE "${ERROR_JOURNALING_PACKAGING_DIR}/ios/intents/LogErrorIntent.swift")
+    set_target_properties(${target} PROPERTIES
+        Swift_LANGUAGE_VERSION 5
+        # The program stays a C++ one: `main` and the link are Qt's.
+        LINKER_LANGUAGE CXX
+        XCODE_ATTRIBUTE_SWIFT_OBJC_BRIDGING_HEADER "${PROJECT_SOURCE_DIR}/libs/ios_bridge/src/platform/ios/shortcuts_hooks.h"
+        # The target's own options and definitions are for the C++ compiler, and the Swift compiler refuses them. These two
+        # take their place.
+        XCODE_ATTRIBUTE_OTHER_SWIFT_FLAGS "-warnings-as-errors"
+        XCODE_ATTRIBUTE_SWIFT_ACTIVE_COMPILATION_CONDITIONS "FIELD_TEST_APP"
+        XCODE_ATTRIBUTE_SWIFT_OPTIMIZATION_LEVEL "-O")
+    target_link_libraries(${target} PRIVATE "$<LINK_LIBRARY:FRAMEWORK,AppIntents>")
+endfunction()
+
+# The Lock Screen widget: an extension, which is a program with a bundle of its own inside the application's (PlugIns/). It
+# links only the system, and shares no data with the application.
+function(ej_add_ios_widget app build_number)
+    set(widget ej_widget)
+    add_executable(${widget} MACOSX_BUNDLE "${ERROR_JOURNALING_PACKAGING_DIR}/ios/widget/LogErrorWidget.swift")
+    set_target_properties(${widget} PROPERTIES
+        OUTPUT_NAME "error-journaling-widget"
+        BUNDLE_EXTENSION appex
+        XCODE_PRODUCT_TYPE "com.apple.product-type.app-extension"
+        XCODE_EXPLICIT_FILE_TYPE "wrapper.app-extension"
+        Swift_LANGUAGE_VERSION 5
+        MACOSX_BUNDLE_INFO_PLIST "${ERROR_JOURNALING_PACKAGING_DIR}/ios/widget/Info.plist.in"
+        MACOSX_BUNDLE_BUNDLE_NAME "${ERROR_JOURNALING_DISPLAY_NAME}"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "${ERROR_JOURNALING_APPLICATION_ID}.widget"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${build_number}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_COPYRIGHT "Copyright (C) Iain Chesworth Labs contributors"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${ERROR_JOURNALING_APPLICATION_ID}.widget"
+        XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+        XCODE_ATTRIBUTE_APPLICATION_EXTENSION_API_ONLY "YES"
+        XCODE_ATTRIBUTE_SKIP_INSTALL "YES"
+        XCODE_ATTRIBUTE_OTHER_SWIFT_FLAGS "-warnings-as-errors"
+        XCODE_ATTRIBUTE_SWIFT_OPTIMIZATION_LEVEL "-O")
+    target_link_libraries(${widget} PRIVATE "$<LINK_LIBRARY:FRAMEWORK,WidgetKit>" "$<LINK_LIBRARY:FRAMEWORK,SwiftUI>"
+        "$<LINK_LIBRARY:FRAMEWORK,AppIntents>")
+    # An extension starts in the system's code, not in `main`.
+    target_link_options(${widget} PRIVATE "LINKER:-e,_NSExtensionMain")
+    if(ERROR_JOURNALING_IOS_SIGNING_TEAM)
+        set_target_properties(${widget} PROPERTIES
+            XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "YES"
+            XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "YES"
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Manual"
+            XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "${ERROR_JOURNALING_IOS_SIGNING_IDENTITY}"
+            XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${ERROR_JOURNALING_IOS_SIGNING_TEAM}"
+            XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER "${ERROR_JOURNALING_IOS_WIDGET_SIGNING_PROFILE}")
+    endif()
+    set_target_properties(${app} PROPERTIES XCODE_EMBED_APP_EXTENSIONS ${widget})
+    add_dependencies(${app} ${widget})
+endfunction()
+
 # Makes the application target a program of this device.
 function(ej_configure_ios_app target)
     if(ERROR_JOURNALING_IOS_BUILD_NUMBER)
@@ -93,6 +154,7 @@ function(ej_configure_ios_app target)
     target_sources(${target} PRIVATE "${privacy_manifest}")
     set_source_files_properties("${privacy_manifest}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     ej_ios_default_plugins()
+    ej_add_ios_intents(${target})
 
     # Signing, for a build that is signed. They sign the application target alone: signing every Xcode target forces Xcode
     # to sign static libraries and Qt's resource bundles, which have no bundle identifier and were never meant to be signed.
@@ -108,5 +170,12 @@ function(ej_configure_ios_app target)
         message(FATAL_ERROR "ERROR_JOURNALING_IOS_SIGNING_TEAM and ERROR_JOURNALING_IOS_SIGNING_PROFILE go together: one of "
             "them is set and the other is empty. Give both for a signed build, or neither for an unsigned one "
             "(docs/building.md, iOS).")
+    endif()
+
+    if(ERROR_JOURNALING_IOS_SIGNING_TEAM AND NOT ERROR_JOURNALING_IOS_WIDGET_SIGNING_PROFILE)
+        message(WARNING "ERROR_JOURNALING_IOS_WIDGET_SIGNING_PROFILE is empty: this signed build has no Lock Screen widget "
+            "(docs/releasing.md, iOS and TestFlight).")
+    else()
+        ej_add_ios_widget(${target} "${build_number}")
     endif()
 endfunction()

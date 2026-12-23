@@ -118,6 +118,8 @@ jobs:
           certificate-password: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
           profile-base64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
           bundle-id: ${{ env.BUNDLE_ID }}
+          # The Lock Screen widget is a bundle of its own. With the secret unset the build has no widget.
+          extra-profiles: ${{ secrets.IOS_WIDGET_PROVISIONING_PROFILE_BASE64 != '' && format('{0}.widget:{1}', env.BUNDLE_ID, secrets.IOS_WIDGET_PROVISIONING_PROFILE_BASE64) || '' }}
           method: app-store
 
       - name: Set up vcpkg
@@ -171,13 +173,25 @@ jobs:
         env:
           TEAM_ID: ${{ steps.signing.outputs.team-id }}
           PROFILE_NAME: ${{ steps.signing.outputs.profile-name }}
+          # `<bundle id>=<profile name>`, or empty.
+          WIDGET_PROFILE: ${{ steps.signing.outputs.extra-profiles }}
           BUILD_NUMBER: ${{ github.run_number }}
-        run: >
-          cmake --preset ios-release
-          -DCMAKE_XCODE_GENERATE_SCHEME=ON
-          -DERROR_JOURNALING_IOS_BUILD_NUMBER="$BUILD_NUMBER"
-          -DERROR_JOURNALING_IOS_SIGNING_TEAM="$TEAM_ID"
-          -DERROR_JOURNALING_IOS_SIGNING_PROFILE="$PROFILE_NAME"
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          widget_profile="${WIDGET_PROFILE#*=}"
+          if [ -z "$widget_profile" ]; then
+            missing="The secret IOS_WIDGET_PROVISIONING_PROFILE_BASE64 is not set, so the build has no Lock Screen widget (docs/releasing.md)."
+            # The notes of a release name the widget, so a release must have it.
+            if [ "$REF_TYPE" = tag ]; then echo "::error::$missing"; exit 1; fi
+            echo "::warning::$missing"
+          fi
+          cmake --preset ios-release \
+            -DCMAKE_XCODE_GENERATE_SCHEME=ON \
+            -DERROR_JOURNALING_IOS_BUILD_NUMBER="$BUILD_NUMBER" \
+            -DERROR_JOURNALING_IOS_SIGNING_TEAM="$TEAM_ID" \
+            -DERROR_JOURNALING_IOS_SIGNING_PROFILE="$PROFILE_NAME" \
+            -DERROR_JOURNALING_IOS_WIDGET_SIGNING_PROFILE="$widget_profile"
 
       - name: Name the package
         id: name
@@ -204,6 +218,7 @@ jobs:
           bundle-id: ${{ env.BUNDLE_ID }}
           team-id: ${{ steps.signing.outputs.team-id }}
           profile-name: ${{ steps.signing.outputs.profile-name }}
+          extra-profiles: ${{ steps.signing.outputs.extra-profiles }}
           method: app-store
           output: ${{ steps.name.outputs.ipa }}
 
@@ -215,9 +230,11 @@ jobs:
           IPA: ${{ steps.export.outputs.ipa }}
           VERSION: ${{ steps.name.outputs.version }}
           REF_TYPE: ${{ github.ref_type }}
+          WIDGET_PROFILE: ${{ steps.signing.outputs.extra-profiles }}
         run: |
           set -euo pipefail
           args=(--bundle-id "$BUNDLE_ID" --executable "$EXECUTABLE" --signed --store)
+          if [ -z "$WIDGET_PROFILE" ]; then args+=(--no-widget); fi
           if [ "$REF_TYPE" = tag ]; then args+=(--version "${VERSION%%-*}"); fi
           apps/app/packaging/ios/verify_app.sh "$IPA" "${args[@]}"
 

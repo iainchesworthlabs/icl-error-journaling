@@ -1338,6 +1338,22 @@ QString SettingsModel::errorPhrase(const QString& id) const
     return slot_to_token(QString::fromStdString(*found->m_ExportPhrase), UNIT_SLOT, UNIT_TOKEN);
 }
 
+QString SettingsModel::errorTypeFor(const QString& text) const
+{
+    const QString wanted = text.trimmed();
+    const auto type_id = parse_id<ErrorTypeId>(wanted);
+    for (const ErrorType& type : view().m_ErrorTypes)
+    {
+        const bool same = type_id ? type.m_Id == *type_id
+                                  : QString::fromStdString(type.m_Name).toCaseFolded() == wanted.toCaseFolded();
+        if (same && !type.m_Retired)
+        {
+            return QString::fromStdString(type.m_Id.format());
+        }
+    }
+    return {};
+}
+
 QStringList SettingsModel::errorDetails(const QString& id) const
 {
     QStringList names;

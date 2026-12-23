@@ -6,6 +6,7 @@
 #include "error_journaling/launch_tracker.hpp"
 #include "error_journaling/lifecycle.hpp"
 #include "error_journaling/lifecycle_adapter.hpp"
+#include "error_journaling/log_requests.hpp"
 #include "error_journaling/open_file_filter.hpp"
 #include "error_journaling/platform_services.hpp"
 #include "error_journaling/qml_bridge.hpp"
@@ -19,12 +20,14 @@
 #include "viewmodel/help_state.hpp"
 #include "viewmodel/people_model.hpp"
 #include "viewmodel/settings_model.hpp"
+#include "viewmodel/shortcut_types.hpp"
 #include "viewmodel/whats_new_state.hpp"
 
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDate>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -68,6 +71,11 @@ int main(int argc, char* argv[])
         parser.process(core);
     }
 
+    // An error that the Lock Screen widget asks for arrives as an address. The handler is set before the application is
+    // made, because the address that starts the application can come as soon as the window scene connects.
+    ej::bridge::LogRequests log_requests;
+    QDesktopServices::setUrlHandler(QLatin1String(ej::bridge::LogRequests::URL_SCHEME), &log_requests, "openUrl");
+
     const QGuiApplication app(argc, argv);
     name_the_program();
     QCommandLineParser parser;
@@ -89,6 +97,7 @@ int main(int argc, char* argv[])
     ej::bridge::DocumentPicker& document_picker = *services.m_DocumentPicker;
     ej::bridge::BackgroundTasks& background_tasks = *services.m_BackgroundTasks;
     ej::bridge::WindowLimits& window_limits = *services.m_WindowLimits;
+    ej::bridge::Shortcuts& shortcuts = *services.m_Shortcuts;
     ej::bridge::OpenFileFilter open_files([&marks](std::string_view line) { marks.log(line); });
     QCoreApplication::instance()->installEventFilter(&open_files);
     const QString temporary_path = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
@@ -144,6 +153,10 @@ int main(int argc, char* argv[])
     // file and shares it. The Settings screens call these in Stage 4; until then only a file opened in the application
     // reaches them.
     ej::viewmodel::SettingsModel& settings = *root.settings();
+    // The "Log an error" action: the error types it offers, and what it asks for.
+    const ej::viewmodel::ShortcutTypes shortcut_types(settings, shortcuts);
+    shortcuts.set_request_handler([&log_requests](const std::string& type_id)
+                                  { log_requests.request(QString::fromStdString(type_id)); });
     // The importer hands a file to the shell (SetupFiles::fileReady), which asks for confirmation and then calls
     // settings.loadImport; the importer deletes the file when the model has answered.
     ej::bridge::SetupFiles* setup_files_ptr = nullptr;
@@ -210,6 +223,7 @@ int main(int argc, char* argv[])
     QQmlEngine::setObjectOwnership(&help, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&whats_new, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&boards, QQmlEngine::CppOwnership);
+    QQmlEngine::setObjectOwnership(&log_requests, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&export_preferences, QQmlEngine::CppOwnership);
     // The root owns the models; QML must never delete one.
     QObject* const models[] = {
@@ -240,6 +254,7 @@ int main(int argc, char* argv[])
                                  {QStringLiteral("help"), QVariant::fromValue(&help)},
                                  {QStringLiteral("whatsNew"), QVariant::fromValue(&whats_new)},
                                  {QStringLiteral("boards"), QVariant::fromValue(&boards)},
+                                 {QStringLiteral("logRequests"), QVariant::fromValue(&log_requests)},
                                  {QStringLiteral("exportPreferences"), QVariant::fromValue(&export_preferences)},
                                  {QStringLiteral("interactionBoard"), QVariant::fromValue(root.interaction_board())},
                                  {QStringLiteral("errorCounts"), QVariant::fromValue(root.error_counts())},

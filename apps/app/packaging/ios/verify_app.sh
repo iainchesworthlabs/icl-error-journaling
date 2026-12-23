@@ -3,7 +3,7 @@
 # Check that an iOS application (a built .app, or an exported .ipa) is complete.
 #
 #   apps/app/packaging/ios/verify_app.sh <name.app | package.ipa> --bundle-id <id> --executable <name>
-#       [--version <x.y.z>] [--signed [--store]]
+#       [--version <x.y.z>] [--signed [--store]] [--no-widget]
 #
 # What it looks for:
 #
@@ -24,12 +24,15 @@
 #     calls (found from its imports and its Objective-C names);
 #   * Info.plist declares that the application uses no encryption beyond the system's, and a
 #     build number, as TestFlight asks;
+#   * the "Log an error" action is in the bundle's list of actions, and the Lock Screen widget is in PlugIns/ with the
+#     application's versions, for arm64 and linked to nothing outside the system (--no-widget: a signed build without the
+#     widget's profile must not have it);
 #   * with --signed: the code signature verifies, the profile is embedded, it is an
 #     ad-hoc one (it names devices and does not allow a debugger to attach) and it
 #     belongs to this bundle identifier. With --store it must be an App Store one
 #     instead: no devices, and no debugger. The profile and the signature carry the
 #     default data protection entitlement with its exact value, and no iCloud, app
-#     group or associated domain entitlement.
+#     group or associated domain entitlement. The widget has a signature and a profile of its own.
 #
 # macOS only (plutil, otool, nm, codesign, security).
 set -euo pipefail
@@ -40,6 +43,7 @@ executable=""
 version=""
 signed=false
 store=false
+widget=true
 while [ $# -gt 0 ]; do
   case "$1" in
     --bundle-id) bundle_id="${2:?}"; shift 2 ;;
@@ -47,12 +51,13 @@ while [ $# -gt 0 ]; do
     --version) version="${2:?}"; shift 2 ;;
     --signed) signed=true; shift ;;
     --store) store=true; shift ;;
-    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-widget) widget=false; shift ;;
+    -h|--help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "verify_app.sh: unknown argument '$1'" >&2; exit 2 ;;
     *) target="$1"; shift ;;
   esac
 done
-[ -e "$target" ] || { echo "usage: verify_app.sh <app|ipa> --bundle-id <id> --executable <name> [--version v] [--signed [--store]]" >&2; exit 2; }
+[ -e "$target" ] || { echo "usage: verify_app.sh <app|ipa> --bundle-id <id> --executable <name> [--version v] [--signed [--store]] [--no-widget]" >&2; exit 2; }
 [ -n "$bundle_id" ] && [ -n "$executable" ] || { echo "verify_app.sh: --bundle-id and --executable are required" >&2; exit 2; }
 fail() { echo "FAILED: $*" >&2; exit 1; }
 
@@ -220,6 +225,30 @@ done
 rm -f "$imports"
 echo "    privacy manifest: no tracking, nothing collected; required-reason APIs found:${found:- none}; all declared"
 
+# The "Log an error" action (Shortcuts, Action Button). Xcode writes the list of actions from the Swift files of the application;
+# without it the Shortcuts app shows nothing, and no other step of the build fails.
+grep -q "LogErrorIntent" "$app/Metadata.appintents/extract.actionsdata" 2>/dev/null || fail "the bundle does not list the LogErrorIntent action (Metadata.appintents)"
+echo "    actions: LogErrorIntent"
+
+appex="$app/PlugIns/error-journaling-widget.appex"
+if $widget; then
+  [ -f "$appex/Info.plist" ] || fail "no Lock Screen widget at PlugIns/error-journaling-widget.appex"
+  wkey() { /usr/libexec/PlistBuddy -c "Print :$1" "$appex/Info.plist" 2>/dev/null || true; }
+  [ "$(wkey CFBundleIdentifier)" = "$bundle_id.widget" ] || fail "the widget's CFBundleIdentifier is '$(wkey CFBundleIdentifier)', expected $bundle_id.widget"
+  [ "$(wkey NSExtension:NSExtensionPointIdentifier)" = "com.apple.widgetkit-extension" ] || fail "the widget is not a WidgetKit extension"
+  for version_key in CFBundleShortVersionString CFBundleVersion; do
+    [ "$(wkey $version_key)" = "$(key $version_key)" ] || fail "the widget's $version_key is '$(wkey $version_key)', and the application's is '$(key $version_key)'"
+  done
+  widget_executable="$appex/$(wkey CFBundleExecutable)"
+  [ "$(lipo -archs "$widget_executable" 2>/dev/null || true)" = "arm64" ] || fail "the widget is not for arm64"
+  bad="$(otool -L "$widget_executable" | tail -n +2 | awk '{print $1}' | grep -Ev '^(/usr/lib/|/System/Library/)' || true)"
+  [ -z "$bad" ] || fail "the widget links outside the system: $bad"
+  echo "    widget: $bundle_id.widget, the application's versions, arm64, links only the system"
+else
+  [ ! -e "$app/PlugIns" ] || fail "the bundle has PlugIns, and --no-widget was given"
+  echo "    widget: none (--no-widget)"
+fi
+
 if $signed; then
   codesign --verify --strict --verbose=2 "$app" || fail "the code signature does not verify"
   profile="$app/embedded.mobileprovision"
@@ -250,6 +279,17 @@ if $signed; then
     fail "the signature carries an iCloud, app group or associated domain entitlement: the application uses none"
   fi
   rm -f "$signed_entitlements"
+  if $widget; then
+    codesign --verify --strict --verbose=2 "$appex" || fail "the widget's code signature does not verify"
+    [ -f "$appex/embedded.mobileprovision" ] || fail "the widget has no embedded.mobileprovision"
+    widget_profile="$(mktemp)"
+    security cms -D -i "$appex/embedded.mobileprovision" > "$widget_profile" 2>/dev/null || fail "cannot decode the widget's profile"
+    case "$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" "$widget_profile" 2>/dev/null || true)" in
+      *."$bundle_id.widget") ;;
+      *) fail "the widget's profile is not for $bundle_id.widget" ;;
+    esac
+    rm -f "$widget_profile"
+  fi
   kind="ad-hoc"; $store && kind="App Store"
   echo "    signed: the signature verifies; $kind profile '$(pkey Name)' ($devices device(s)), default data protection $protection_class, expires $(pkey ExpirationDate)"
   rm -f "$decoded"
