@@ -300,7 +300,7 @@ const std::vector<std::pair<std::string_view, Factory>>& factories()
          []
          {
              Builder b;
-             b.totals = true;  // interactions are not counted
+             b.totals = true;  // interactions are counted on a line of their own
              interaction_day(b);
              return b.finish();
          }},

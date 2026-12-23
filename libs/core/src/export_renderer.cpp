@@ -373,6 +373,65 @@ Result<std::string, RenderError> render_totals(const Log& log, const ExportConte
     return out;
 }
 
+/// The line that counts the observations, in order of first use, or empty when the log has none. The name is the name of
+/// the type, never a person's.
+Result<std::string, RenderError> render_observation_totals(const Log& log, const ExportContext& context)
+{
+    struct TypeCount
+    {
+        InteractionTypeId m_Type;
+        std::string m_Name;
+        std::size_t m_Count = 0;
+    };
+    std::vector<TypeCount> counts;
+    for (const Entry* entry : log.sorted_entries(false))
+    {
+        const auto* observation = std::get_if<InteractionEntry>(&entry->m_Body);
+        if (observation == nullptr)
+        {
+            continue;
+        }
+        auto it = std::find_if(counts.begin(), counts.end(),
+                               [observation](const TypeCount& c) { return c.m_Type == observation->m_Type; });
+        if (it == counts.end())
+        {
+            it = counts.insert(counts.end(), TypeCount{.m_Type = observation->m_Type, .m_Name = {}, .m_Count = 0});
+        }
+        ++it->m_Count;
+        // As for the errors, the first snapshot names the type, so that a rename mid-day does not split the count.
+        if (it->m_Name.empty())
+        {
+            it->m_Name = observation->m_TypeLabel;
+        }
+    }
+    if (counts.empty())
+    {
+        return std::string{};
+    }
+
+    std::string out(export_format::OBSERVATION_TOTALS_PREFIX);
+    for (std::size_t i = 0; i < counts.size(); ++i)
+    {
+        std::string name = counts[i].m_Name;
+        if (name.empty() && context.m_InteractionTypeName)
+        {
+            name = context.m_InteractionTypeName(counts[i].m_Type);
+        }
+        if (name.empty())
+        {
+            return fail(RenderError::UNKNOWN_INTERACTION_TYPE);
+        }
+        if (i != 0)
+        {
+            out += export_format::TOTALS_SEPARATOR;
+        }
+        out += name;
+        out += export_format::TOTALS_COUNT_SEPARATOR;
+        out += std::to_string(counts[i].m_Count);
+    }
+    return out;
+}
+
 }  // namespace
 
 Result<std::string, RenderError> render_header(const Log& log, const ExportContext& context)
@@ -482,10 +541,21 @@ Result<std::string, RenderError> render_export(const Log& log, const ExportConte
         {
             return fail(totals.error());
         }
-        if (!totals->empty())
+        const auto observation_totals = render_observation_totals(log, context);
+        if (!observation_totals)
         {
-            *out += "\n\n";
-            *out += *totals;
+            return fail(observation_totals.error());
+        }
+        // A blank line, then the lines that have something to count.
+        std::string_view separator = "\n\n";
+        for (const std::string* line : {&*totals, &*observation_totals})
+        {
+            if (!line->empty())
+            {
+                *out += separator;
+                *out += *line;
+                separator = "\n";
+            }
         }
     }
     return out;

@@ -165,6 +165,25 @@ TEST_CASE("Rule 7: no totals line when there are no errors", "[export][rule7]")
     CHECK(render(scenario) == std::string(HEADER) + "\n\n10:05 A note");
 }
 
+TEST_CASE("Rule 7: observations are counted on a line of their own, by type and never by person", "[export][rule7]")
+{
+    auto scenario = blank_scenario();
+    must_add(scenario.m_Log, interaction_entry(1, on_day(10, 1), INTERACTION_PLAYED_SONG, {}, "1"));
+    must_add(scenario.m_Log, interaction_entry(2, on_day(10, 2), INTERACTION_PAIRED_WITH, {PERSON_ALEX}));
+    must_add(scenario.m_Log, interaction_entry(3, on_day(10, 3), INTERACTION_PAIRED_WITH, {PERSON_JORDAN}));
+    must_add(scenario.m_Log, interaction_entry(4, on_day(10, 4), INTERACTION_OBSERVER));
+    REQUIRE(scenario.m_Log.set_deleted(test_id<EntryId>(4), true).has_value());
+    CHECK(render(scenario).find("Observations: ") == std::string::npos);  // totals are off
+
+    // With no error the line stands alone, after the blank line.
+    scenario.m_Context.m_IncludeTotals = true;
+    CHECK(render(scenario).ends_with("\n\nObservations: Began task 1, Paired with 2"));
+
+    // With one it is under the errors line, which does not change.
+    must_add(scenario.m_Log, error_entry(5, on_day(10, 5), ERROR_WRONG_RESPONSE));
+    CHECK(render(scenario).ends_with("\n\nTotals: Wrong Response 1\nObservations: Began task 1, Paired with 2"));
+}
+
 TEST_CASE("Rule 8: header, a blank line, the timeline; LF only and no trailing newline", "[export][rule8]")
 {
     auto scenario = blank_scenario();

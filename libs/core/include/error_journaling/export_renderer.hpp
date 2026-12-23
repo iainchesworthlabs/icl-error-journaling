@@ -64,8 +64,9 @@ enum class RenderError
 /// The header block from the log's initial values: five lines, no trailing newline.
 [[nodiscard]] Result<std::string, RenderError> render_header(const Log& log, const ExportContext& context);
 
-/// The whole log: header block, a blank line, the timeline of live entries in time order and, when totals are on and
-/// there is at least one error, a blank line and the totals line. LF line endings, no trailing newline. On an error
+/// The whole log: header block, a blank line, the timeline of live entries in time order and, when totals are on, a
+/// blank line, the totals line if there is at least one error and the observations line if there is at least one
+/// observation. LF line endings, no trailing newline. On an error
 /// nothing is returned, so no partial text can leak.
 [[nodiscard]] Result<std::string, RenderError> render_export(const Log& log, const ExportContext& context);
 
