@@ -1,7 +1,7 @@
 {
   "name": "tracy",
   "version": "0.14.1",
-  "port-version": 101,
+  "port-version": 102,
   "description": "Tracy's profiler client, built for Field Test's runtime switch: on demand, started and stopped by the program (TRACY_MANUAL_LIFETIME with TRACY_DELAYED_INIT), listening on the local network. An overlay of vcpkg's port at the baseline of vcpkg.json, without its tools.",
   "homepage": "https://github.com/wolfpld/tracy",
   "license": "BSD-3-Clause",

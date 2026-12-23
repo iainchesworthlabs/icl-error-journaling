@@ -25,6 +25,12 @@ vcpkg_from_github(
         listen-again.patch
 )
 
+# vcpkg's iOS triplet names no oldest system, so the client would be built for the newest one only. It is the one of the
+# app: CMAKE_OSX_DEPLOYMENT_TARGET of the preset ios-base (CMakePresets.json).
+if(VCPKG_TARGET_IS_IOS)
+    set(VCPKG_OSX_DEPLOYMENT_TARGET "18.0")
+endif()
+
 vcpkg_cmake_configure(
     SOURCE_PATH ${SOURCE_PATH}
     OPTIONS
