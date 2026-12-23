@@ -211,7 +211,7 @@ private:
         QString m_IdText;
         QString m_Time;
         QString m_Line;
-        QString m_Full; // the export line; empty when the entry could not be rendered
+        QString m_Full;  // the export line; empty when the entry could not be rendered
         QString m_Shown; // the line as the screens show it (a note without its marker); empty likewise
         QString m_Kind;
         QString m_Prefix; // the marker of the line, or empty
