@@ -149,7 +149,7 @@ QString PeopleAdminModel::validateName(const QString& typed, const QString& pers
     const auto name = normalise_person_name(typed.toStdString());
     if (!name)
     {
-        return name.error() == NameError::TOO_LONG ? tr("That name is too long.") : tr("Type a name.");
+        return name.error() == NameError::TOO_LONG ? tr("The name is too long.") : tr("Type a name.");
     }
     const auto own = parse_person(personId);
     for (const Person& person : m_People)
@@ -160,7 +160,7 @@ QString PeopleAdminModel::validateName(const QString& typed, const QString& pers
         }
         if (person_names_match(person.m_DisplayName, *name))
         {
-            return tr("That name is in the list already.");
+            return tr("The name is in the list.");
         }
     }
     return {};
@@ -186,7 +186,7 @@ void PeopleAdminModel::commit(Work work)
             }
             if (!result)
             {
-                emit failed(tr("That change could not be saved. Please try again."));
+                emit failed(tr("The app could not save the change. Try again."));
             }
             reload();
             if (result)
@@ -200,7 +200,7 @@ QString PeopleAdminModel::addPerson(const QString& typed, const QString& locatio
 {
     if (!m_Available)
     {
-        return tr("People are not available right now.");
+        return tr("The list of people is not available at this time.");
     }
     if (const QString message = validateName(typed); !message.isEmpty())
     {
@@ -227,7 +227,7 @@ QString PeopleAdminModel::renamePerson(const QString& personId, const QString& t
     const auto id = parse_person(personId);
     if (!m_Available || !id || row_of(*id) < 0)
     {
-        return tr("People are not available right now.");
+        return tr("The list of people is not available at this time.");
     }
     if (const QString message = validateName(typed, personId); !message.isEmpty())
     {
@@ -243,7 +243,7 @@ QString PeopleAdminModel::setLocation(const QString& personId, const QString& lo
     const auto id = parse_person(personId);
     if (!m_Available || !id || row_of(*id) < 0)
     {
-        return tr("People are not available right now.");
+        return tr("The list of people is not available at this time.");
     }
     const std::optional<LocationId> location = parse_location(locationId);
     commit([id = *id, location](PeopleStore& store) { return store.set_person_location(id, location); });
@@ -256,7 +256,7 @@ QString PeopleAdminModel::setRetired(const QString& personId, bool retired)
     const int row = id ? row_of(*id) : -1;
     if (!m_Available || row < 0)
     {
-        return tr("People are not available right now.");
+        return tr("The list of people is not available at this time.");
     }
     if (!retired)
     {
@@ -276,7 +276,7 @@ QString PeopleAdminModel::forgetPerson(const QString& personId)
     const auto id = parse_person(personId);
     if (!m_Available || !id || row_of(*id) < 0)
     {
-        return tr("People are not available right now.");
+        return tr("The list of people is not available at this time.");
     }
     commit([id = *id](PeopleStore& store) { return store.forget_person(id); });
     return {};

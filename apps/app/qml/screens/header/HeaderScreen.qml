@@ -27,7 +27,7 @@ import ErrorJournalingApp
 // Nothing here blocks logging (HDR-06): "Start logging" only closes the screen, and an empty or refused field is left as
 // it was. The screen holds what is typed, and the model holds what is saved; a value the model refuses is never sent.
 //
-// The last row, "Start a new log for another unit or site" (decision 8), asks first, because it archives the open log: the
+// The last row, "Start a log for a different unit or site" (decision 8), asks first, because it archives the open log: the
 // alert says how many entries the log has (`session.liveEntryCount`), and that the log has not been shared while
 // `session.unshared` (never shared, or shared and changed since: `session.changedSinceShare` says which), with "Share this log first" (`share.shareOpenLog()`; the alert comes back when the share has ended,
 // without the button once the share is recorded). Then `session.startNewLog()` runs.
@@ -88,7 +88,7 @@ SheetHost {
     readonly property string unitError: unitTouched ? session.validateUnit(unitDraft, environmentDraft) : ""
     readonly property string environmentLabel: environmentDraft.length > 0 ? environmentDraft : qsTr("None")
     // What is under the Environment row: nothing, unless an environment was picked before there is a number to save it with.
-    readonly property string environmentNote: environmentDraft.length > 0 && unitSaved.length === 0 ? qsTr("Saved with the number, once you have typed it.") : qsTr("Added after the number, like %1-27-prod.").arg(settings.unitPrefix)
+    readonly property string environmentNote: environmentDraft.length > 0 && unitSaved.length === 0 ? qsTr("The app saves this with the number, after you type the number.") : qsTr("The app adds this after the number, for example %1-27-prod.").arg(settings.unitPrefix)
     readonly property string otherError: otherTouched ? session.validateHeaderValue("location", otherDraft) : ""
     // The version field is the three numbers; the commit has its own field and its own message.
     readonly property string versionError: versionTouched ? session.validateVersion(versionDraft, "") : ""
@@ -107,7 +107,7 @@ SheetHost {
         return qsTr("Today’s log");
     }
     readonly property bool canShareFirst: session.unshared && share !== null && share.available
-    readonly property string newLogMessage: session.changedSinceShare ? qsTr("%1 has %2 and has changed since it was last shared. It stays in History. The new log starts empty, with %3 as tester.").arg(logLabel).arg(entriesText).arg(session.tester) : session.unshared ? qsTr("%1 has %2 and hasn’t been shared. It stays in History. The new log starts empty, with %3 as tester.").arg(logLabel).arg(entriesText).arg(session.tester) : qsTr("%1 has %2. It stays in History. The new log starts empty, with %3 as tester.").arg(logLabel).arg(entriesText).arg(session.tester)
+    readonly property string newLogMessage: session.changedSinceShare ? qsTr("%1 has %2. It changed after you shared it. It stays in History. The new log is empty, with %3 as the tester.").arg(logLabel).arg(entriesText).arg(session.tester) : session.unshared ? qsTr("%1 has %2. You did not share it. It stays in History. The new log is empty, with %3 as the tester.").arg(logLabel).arg(entriesText).arg(session.tester) : qsTr("%1 has %2. It stays in History. The new log is empty, with %3 as the tester.").arg(logLabel).arg(entriesText).arg(session.tester)
     // The field being typed in, kept in view above the keyboard.
     property Item activeField: null
     // The height of the collapsed bar: its row and the divider under it.
@@ -396,7 +396,7 @@ SheetHost {
                     width: parent.width
                     color: Theme.colour.textSecondary
                     font: Theme.font.bodySmall.font
-                    text: qsTr("Set these once at the start of the day. They head your log.")
+                    text: qsTr("Set these at the start of the day. They are the header of your log.")
                     wrapMode: Text.WordWrap
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text
@@ -428,7 +428,7 @@ SheetHost {
                     prefixText: root.unitLead
                     text: root.unitDraft
                     valueFont: Theme.font.fieldValueLarge.font
-                    hint: qsTr("Type the number only.")
+                    hint: qsTr("Type only the number.")
                     errorText: root.unitError
                     inputMethodHints: Qt.ImhDigitsOnly
                     onTextEdited: text => {
@@ -517,7 +517,7 @@ SheetHost {
                     text: root.versionDraft
                     valueFont: Theme.font.fieldValueLarge.font
                     placeholderText: qsTr("1.4.2")
-                    hint: qsTr("Numbers only, like 1.4.2. The v is added for you.")
+                    hint: qsTr("Type only numbers and dots, for example 1.4.2. The app adds the v.")
                     errorText: root.versionError
                     valid: root.versionDraft.length > 0 && root.versionError.length === 0
                     // The check mark is the way to the Software version sheet while the field shows the version in force.
@@ -540,7 +540,7 @@ SheetHost {
                     text: root.commitDraft
                     valueFont: Theme.font.fieldValueLarge.font
                     placeholderText: qsTr("For example a1b2c3d")
-                    hint: root.commitWaits ? qsTr("Saved with the version, once you have typed it.") : qsTr("The short code (7 to 12 letters and numbers) that identifies the exact build. Leave it empty if you can’t get it.")
+                    hint: root.commitWaits ? qsTr("The app saves this with the version, after you type the version.") : qsTr("The short code (7 to 12 letters and numbers) that identifies the build. If you do not know the code, keep this field empty.")
                     errorText: root.commitError
                     valid: root.commitDraft.trim().length > 0 && root.commitError.length === 0
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhPreferLowercase
@@ -557,7 +557,7 @@ SheetHost {
                 GroupedList {
                     objectName: "headerOtherVersionsGroup"
                     width: parent.width
-                    footer: root.session.extraVersionsText.length > 0 ? root.session.versionsSummary : qsTr("Add a companion phone app, or other software.")
+                    footer: root.session.extraVersionsText.length > 0 ? root.session.versionsSummary : qsTr("Add a phone app or other software.")
 
                     ListRow {
                         objectName: "headerOtherVersions"
@@ -579,12 +579,12 @@ SheetHost {
                         objectName: "headerNewLog"
                         y: Theme.space.tileGap
                         width: parent.width
-                        title: qsTr("Another unit or site")
-                        footer: qsTr("Keeps today’s log in History and opens an empty one. Only the tester carries over.")
+                        title: qsTr("A different unit or site")
+                        footer: qsTr("Keeps today’s log in History and opens an empty log. The new log keeps only the tester.")
 
                         ListRow {
                             objectName: "headerNewLogRow"
-                            text: qsTr("Start a new log for another unit or site")
+                            text: qsTr("Start a log for a different unit or site")
                             leadingIcon: "plus"
                             leadingIconStroke: Theme.border.hairline * 2.2
                             labelColour: Theme.colour.primaryText
@@ -638,7 +638,7 @@ SheetHost {
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.colour.textSecondary
                 font: Theme.font.caption.font
-                text: qsTr("You can log errors before every field is filled.")
+                text: qsTr("You can log errors when some fields are empty.")
                 wrapMode: Text.WordWrap
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text

@@ -179,7 +179,7 @@ QtObject {
         readonly property real tabBarHeight: 83
         readonly property real listRowHeight: 48
         // The named row heights of the design: settings rows (44), the Other picker's rows (46), the rows of a form such
-        // as Edit entry and the import errors (52), an action row such as "Start a new log for another unit or site"
+        // as Edit entry and the import errors (52), an action row such as "Start a log for a different unit or site"
         // (56) and a History row (60). A ListRow or SwipeRow takes one as its `minimumHeight`.
         readonly property real rowHeightCompact: 44
         readonly property real rowHeightPicker: 46

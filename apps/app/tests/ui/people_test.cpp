@@ -85,7 +85,7 @@ public:
         {
             if (row.m_Id != id && !row.m_Retired && row.m_Name.compare(name, Qt::CaseInsensitive) == 0)
             {
-                return QStringLiteral("That name is in the list already.");
+                return QStringLiteral("The name is in the list.");
             }
         }
         return {};

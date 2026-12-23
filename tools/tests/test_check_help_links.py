@@ -85,15 +85,15 @@ class HelpLinksCheck(unittest.TestCase):
 
     def test_a_topic_needs_two_to_five_paragraphs(self) -> None:
         self.topics(
-            '"paragraphs": [qsTr("A template is a note you log often. Its chip is above the note field on the Log screen."), ',
+            '"paragraphs": [qsTr("A template is a note that you log frequently. Its chip is above the note field on the Log screen."), ',
             '"paragraphs": [',
         )
         self.topics(
-            'qsTr("<b>Name</b> is what the chip says. <b>Question to ask</b> is what you are asked when you tap it, for example “Which task?”."), ',
+            'qsTr("<b>Name</b> is the text on the chip. <b>Question to ask</b> is the question that the app shows when you tap the chip, for example “Which task?”."), ',
             "",
         )
         self.topics(
-            'qsTr("<b>Line in the log</b> is what gets written. Tap <b>Insert answer</b> to put the answer where you want it, for example “Began task [answer]”."), ',
+            'qsTr("<b>Line in the log</b> is the text that the app writes. Tap <b>Insert answer</b> to put the answer in the line, for example “Began task [answer]”."), ',
             "",
         )
         self.assertTrue(any("'templates' has 1 paragraphs" in p for p in self.problems()))

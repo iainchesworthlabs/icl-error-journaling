@@ -122,7 +122,7 @@ SheetHost {
                     width: parent.width
                     visible: root.problem.length > 0
                     tone: Banner.Warning
-                    title: qsTr("That did not work")
+                    title: qsTr("The app could not do this")
                     message: root.problem
                     onCloseRequested: root.problem = ""
                 }
@@ -172,7 +172,7 @@ SheetHost {
                     wrapMode: Text.WordWrap
                     color: Theme.colour.textSecondary
                     font: Theme.font.bodySmall.font
-                    text: boardRepeater.count + otherRepeater.count === 0 ? qsTr("These are the tiles of the Observations board: what you did around the unit. Add one, for example “Paired with [person]”. A type with [person] asks who after you log it.") : qsTr("Types with a position are on the Observations board. The rest are in Other. A type with [person] asks who after you log it.")
+                    text: boardRepeater.count + otherRepeater.count === 0 ? qsTr("These are the tiles of the Observations board. Use them for the work that you did near the unit. Add one, for example “Paired with [person]”. After you log a type with [person], select the person.") : qsTr("Types with a position are on the Observations board. The other types are in Other. After you log a type with [person], select the person.")
                 }
 
                 Item {
@@ -292,7 +292,7 @@ SheetHost {
                     font: Theme.font.footnote.font
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Theme.font.footnote.linePitch
-                    text: qsTr("Drag the handle, or use the arrows. The first %1 types fill the board in this order.").arg(Theme.tileSlots)
+                    text: qsTr("Drag the handle, or use the arrows. The first %1 types are on the board in this sequence.").arg(Theme.tileSlots)
                     wrapMode: Text.WordWrap
                 }
             }

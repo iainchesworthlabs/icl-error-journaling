@@ -495,7 +495,7 @@ The **Confidentiality** job of `ci.yml` is part of CI Status. It runs the unit t
   `apps/app/qml/components/HelpTopics.qml` and the pages of `docs/`: the app's `siteUrl` is not `site_url` of `mkdocs.yml`; a
   topic has fewer than two or more than five paragraphs, or names a page that is not a file of the guide, or a heading
   (`anchor`) that the page does not have (the anchor is the one MkDocs makes of the heading); the pages of the Help group
-  (guide, support, privacy) or the heading that "How to fix a setup file" opens are missing; or a screen asks for a topic
+  (guide, support, privacy) or the heading that "How to correct a setup file" opens are missing; or a screen asks for a topic
   id that does not exist. So a heading of the guide cannot be renamed, or a page moved, without the app's links changing in
   the same pull request. It needs no build. `tools/ci/precheck.py` runs it too. When the site moves to a custom domain,
   change `site_url` and `siteUrl` together (the check fails until they match) and the host allowed in

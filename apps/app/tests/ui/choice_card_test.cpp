@@ -28,14 +28,14 @@ constexpr auto CHOICES = R"(
         ChoiceCard {
             objectName: "changed"
             title: "It changed during the day"
-            description: "For example an over-the-air update. Adds a timed entry to the log."
+            description: "For example, after an over-the-air update. This adds an entry with the time to the log."
             selected: host.selectedIndex === 0
             onClicked: host.selectedIndex = 0
         }
         ChoiceCard {
             objectName: "typo"
-            title: "I typed it wrong"
-            description: "Corrects the value. Nothing is added to the log."
+            title: "The version was incorrect"
+            description: "Corrects the value without a new entry in the log."
             selected: host.selectedIndex === 1
             onClicked: host.selectedIndex = 1
         }
@@ -131,7 +131,7 @@ TEST_CASE("choice_card.voiceover: a radio button with its explanation as the des
     REQUIRE(second != nullptr);
     CHECK(first->role() == QAccessible::RadioButton);
     CHECK(first->text(QAccessible::Name).startsWith(QStringLiteral("It changed during the day")));
-    CHECK(first->text(QAccessible::Name).contains(QStringLiteral("timed entry")));
+    CHECK(first->text(QAccessible::Name).contains(QStringLiteral("entry with the time")));
     CHECK(first->state().checkable);
     CHECK(first->state().checked);
     CHECK_FALSE(second->state().checked);

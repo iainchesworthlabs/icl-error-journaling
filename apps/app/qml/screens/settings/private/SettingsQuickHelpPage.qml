@@ -26,7 +26,7 @@ SettingsPage {
         width: parent.width - 2 * x
         color: Theme.colour.textSecondary
         font: Theme.font.bodySmall.font
-        text: qsTr("Short answers that work without a connection.")
+        text: qsTr("Short answers that you can read without a connection.")
         wrapMode: Text.WordWrap
     }
 

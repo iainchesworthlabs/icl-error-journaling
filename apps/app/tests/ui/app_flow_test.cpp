@@ -8,8 +8,8 @@
 //
 // Cases: app.no_services_missing, app.first_frame, app.first_launch, app.import, app.navigation, app.sheets,
 // app.new_day, app.history, app.flow, app.settings, app.export, app.messages, app.theme, app.hooks, app.timing,
-// app.accessibility, and the second board of Stage 14 (package I-5): shell.five_tabs, shell.last_board, shell.default_off,
-// shell.toggle, shell.title_strip_swipe and shell.board_area.
+// app.accessibility, and the second board of Stage 14 (package I-5): shell.five_tabs, shell.last_board,
+// shell.default_off, shell.toggle, shell.title_strip_swipe and shell.board_area.
 //
 // The project and Stage 3 headers come before the Qt Quick ones, because the core headers define a name that the
 // Windows headers behind Qt Quick define as a macro. clang-format would sort them the other way, so it is switched off.
@@ -224,19 +224,19 @@ struct App
         const auto object = [](QObject& value) { return QVariant::fromValue<QObject*>(&value); };
         auto& root = services.root();
         QVariantMap given{{QStringLiteral("session"), object(*root.session())},
-                           {QStringLiteral("undo"), object(*root.undo())},
-                           {QStringLiteral("board"), object(*root.board())},
-                           {QStringLiteral("picker"), object(*root.picker())},
-                           {QStringLiteral("timeline"), object(*root.timeline())},
-                           {QStringLiteral("history"), object(*root.history())},
-                           {QStringLiteral("day"), object(*root.day())},
-                           {QStringLiteral("settings"), object(*root.settings())},
-                           {QStringLiteral("share"), object(*root.share())},
-                           {QStringLiteral("appRoot"), object(root)},
-                           {QStringLiteral("bridge"), object(bridge)},
-                           {QStringLiteral("fileChooser"), object(*chooser)},
-                           {QStringLiteral("urlOpener"), object(*url_opener)},
-                           {QStringLiteral("about"), object(about)}};
+                          {QStringLiteral("undo"), object(*root.undo())},
+                          {QStringLiteral("board"), object(*root.board())},
+                          {QStringLiteral("picker"), object(*root.picker())},
+                          {QStringLiteral("timeline"), object(*root.timeline())},
+                          {QStringLiteral("history"), object(*root.history())},
+                          {QStringLiteral("day"), object(*root.day())},
+                          {QStringLiteral("settings"), object(*root.settings())},
+                          {QStringLiteral("share"), object(*root.share())},
+                          {QStringLiteral("appRoot"), object(root)},
+                          {QStringLiteral("bridge"), object(bridge)},
+                          {QStringLiteral("fileChooser"), object(*chooser)},
+                          {QStringLiteral("urlOpener"), object(*url_opener)},
+                          {QStringLiteral("about"), object(about)}};
         if (help != nullptr)
         {
             given.insert(QStringLiteral("help"), object(*help));
@@ -250,7 +250,8 @@ struct App
         return given;
     }
 
-    /// What the in-app help remembers (Stage 10, 10.6), given to the shell for the first-run tip. Call it before `load()`.
+    /// What the in-app help remembers (Stage 10, 10.6), given to the shell for the first-run tip. Call it before
+    /// `load()`.
     void with_help()
     {
         QQmlComponent component(&ui.engine(), MODULE, "UiStubHelpState");
@@ -258,8 +259,8 @@ struct App
         REQUIRE(help != nullptr);
     }
 
-    /// The state of the boards (BoardState) and the stand-in model of the Interactions board, given to the shell: the second
-    /// board is `enabled`, and the app was last on `last`. Call it before `load()`.
+    /// The state of the boards (BoardState) and the stand-in model of the Interactions board, given to the shell: the
+    /// second board is `enabled`, and the app was last on `last`. Call it before `load()`.
     void with_boards(bool enabled, const QString& last = QStringLiteral("errors"))
     {
         QQmlComponent component(&ui.engine(), MODULE, "UiStubBoardState");
@@ -1214,9 +1215,10 @@ TEST_CASE("ipad.screens_fit: on every iPad in portrait the tabs are in their col
             expect_clean(check_targets(app.ui, minimum));
             if (tab == SETTINGS_TAB)
             {
-                // The Settings list scrolls: what is below the fold is reached by scrolling, so the safe area is held by the
-                // page that scrolls, which ends above the tab bar and inside the bottom inset, and starts under the top inset
-                // with a spacer of its own (Stage 10, 10.6: the Help group made the list longer than the window).
+                // The Settings list scrolls: what is below the fold is reached by scrolling, so the safe area is held
+                // by the page that scrolls, which ends above the tab bar and inside the bottom inset, and starts under
+                // the top inset with a spacer of its own (Stage 10, 10.6: the Help group made the list longer than the
+                // window).
                 const QRectF page = app.ui.geometry(app.need(QStringLiteral("settingsFlickable")));
                 CHECK(page.bottom() <= size.height() - IPAD_BOTTOM + 0.5);
                 const QRectF title = app.ui.geometry(app.need(QStringLiteral("settingsNavBar")));
@@ -1236,8 +1238,9 @@ TEST_CASE("ipad.screens_fit: on every iPad in portrait the tabs are in their col
     }
 }
 
-TEST_CASE("ipad.settings_board_card: on an iPad the miniature board of Settings is in a card, and on the phone it is not",
-          "[ui][app][ipad]")
+TEST_CASE(
+    "ipad.settings_board_card: on an iPad the miniature board of Settings is in a card, and on the phone it is not",
+    "[ui][app][ipad]")
 {
     App app;
     app.fill_header();
@@ -1891,8 +1894,9 @@ TEST_CASE("ipad.log_pane_title: the title and the count never overlap, and the t
     }
 }
 
-TEST_CASE("ipad.header_nav: Today's details has its title and Back in the form column of a wide window, as on the phone",
-          "[ui][app][ipad]")
+TEST_CASE(
+    "ipad.header_nav: Today's details has its title and Back in the form column of a wide window, as on the phone",
+    "[ui][app][ipad]")
 {
     App app;
     app.fill_header();
@@ -2456,10 +2460,9 @@ TEST_CASE("app.keyboard_review: the note of Edit entry is above the keyboard and
     CHECK(app.ui.geometry(inside(app, QStringLiteral("sheetPanel"), sheet)).top() >= SHEET_TOP);
 }
 
-TEST_CASE(
-    "app.keyboard_settings: the tester page, the editors of locations and note templates, and the sheets of the "
-    "error types and of a location end at the keyboard",
-    "[ui][app]")
+TEST_CASE("app.keyboard_settings: the tester page, the editors of locations and note templates, and the sheets of the "
+          "error types and of a location end at the keyboard",
+          "[ui][app]")
 {
     App app;
     // The tab is chosen first: the Log screen of the test machine's fonts is taller than the phone's, and its board
@@ -2787,8 +2790,8 @@ namespace
 {
 
 /// The topics of HelpTopics, in the order of the Quick help list.
-const QStringList HELP_TOPIC_IDS{QStringLiteral("logging"),   QStringLiteral("board"),     QStringLiteral("errorTypes"),
-                                 QStringLiteral("templates"), QStringLiteral("details"),   QStringLiteral("setupFile"),
+const QStringList HELP_TOPIC_IDS{QStringLiteral("logging"),   QStringLiteral("board"),   QStringLiteral("errorTypes"),
+                                 QStringLiteral("templates"), QStringLiteral("details"), QStringLiteral("setupFile"),
                                  QStringLiteral("review")};
 
 /// The accessible names of the help buttons on screen: those of a title bar and the one of Review.
@@ -2877,10 +2880,10 @@ TEST_CASE("help.entry_points: every screen of the entry point table has its help
         const char* button;
         const char* heading;
     };
-    for (const Page& page : {Page{"settingsErrorTypes", "Help with error types", "Error types"},
-                             Page{"settingsTemplates", "Help with note templates", "Note templates"},
-                             Page{"settingsImportExport", "Help with importing a setup file",
-                                  "Import or export a setup file"}})
+    for (const Page& page :
+         {Page{"settingsErrorTypes", "Help with error types", "Error types"},
+          Page{"settingsTemplates", "Help with note templates", "Note templates"},
+          Page{"settingsImportExport", "Help with importing a setup file", "Import or export a setup file"}})
     {
         CAPTURE(page.row);
         activate(app, QString::fromLatin1(page.row));
@@ -2908,8 +2911,10 @@ TEST_CASE("help.entry_points: every screen of the entry point table has its help
     close_help(app);
 }
 
-TEST_CASE("help.import_errors: a refused file has a help button and the \"How to fix a setup file\" row, which opens the guide",
-          "[ui][help]")
+TEST_CASE(
+    "help.import_errors: a refused file has a help button and the \"How to correct a setup file\" row, which opens "
+    "the guide",
+    "[ui][help]")
 {
     App app;
     app.add_file("broken.json", "{ this is not a setup file");
@@ -2932,7 +2937,7 @@ TEST_CASE("help.import_errors: a refused file has a help button and the \"How to
 
     QQuickItem* row = app.ui.find_item(QStringLiteral("fixGuideRow"), errors);
     REQUIRE(row != nullptr);
-    CHECK(row->property("text").toString() == QStringLiteral("How to fix a setup file"));
+    CHECK(row->property("text").toString() == QStringLiteral("How to correct a setup file"));
     CHECK(app.url_opener->property("opened").toList().isEmpty());
     REQUIRE(QMetaObject::invokeMethod(row, "activated"));
     const QVariantList opened = app.url_opener->property("opened").toList();
@@ -2960,7 +2965,7 @@ TEST_CASE("help.sheet: a topic reads in order, \"Read more\" asks for its guide 
     CHECK(read_more_tree.front().m_Name == QStringLiteral("Read more in the guide"));
     CHECK(read_more_tree.front().m_InAccessibleTree);
     CHECK(app.need(QStringLiteral("helpOfflineNote"))->property("text").toString() ==
-          QStringLiteral("The guide opens in your browser. This help works without a connection."));
+          QStringLiteral("The guide opens in your browser. You can read this help without a connection."));
 
     // Nothing is opened until "Read more" is asked for, and then the opener gets the topic's address, once.
     CHECK(app.url_opener->property("opened").toList().isEmpty());
@@ -2983,9 +2988,10 @@ TEST_CASE("help.sheet: a topic reads in order, \"Read more\" asks for its guide 
     CHECK_FALSE(sheet->property("isOpen").toBool());
 }
 
-TEST_CASE("help.sheet_large: at the largest text size the sheet stays inside the window, the text scrolls and the button is "
-          "reachable",
-          "[ui][help]")
+TEST_CASE(
+    "help.sheet_large: at the largest text size the sheet stays inside the window, the text scrolls and the button is "
+    "reachable",
+    "[ui][help]")
 {
     App app;
     app.bridge.set_text_scale(3.0);
@@ -3090,8 +3096,9 @@ TEST_CASE("help.settings_group: the Help group lists Quick help and the three on
     CHECK(app.shown(QStringLiteral("quickHelp_review")));
 }
 
-TEST_CASE("help.offline: every topic shows from the text in the app, and the browser is not asked for until \"Read more\"",
-          "[ui][help]")
+TEST_CASE(
+    "help.offline: every topic shows from the text in the app, and the browser is not asked for until \"Read more\"",
+    "[ui][help]")
 {
     App app;
     QQuickItem* sheet = app.need(QStringLiteral("helpSheet"));
@@ -3134,7 +3141,6 @@ TEST_CASE("help.first_run_tip_shell: the shell gives the Log screen the state of
     app.choose_tab(LOG_TAB);
     CHECK(app.ui.find_item(QStringLiteral("logFirstRunTip")) == nullptr);
 }
-
 
 // ---- the second board (Stage 14, package I-5) ----
 
@@ -3452,7 +3458,8 @@ TEST_CASE("shell.board_area: the Interactions board shares the header, composer 
     CHECK(app.ui.geometry(app.need(QStringLiteral("logComposer"))) == composer_errors);
     CHECK(app.shown(QStringLiteral("logLastBar")));
     CHECK_FALSE(app.shown(QStringLiteral("logBoard")));
-    CHECK(app.need(QStringLiteral("interactionsStripTitle"))->property("text").toString() == QStringLiteral("Observations"));
+    CHECK(app.need(QStringLiteral("interactionsStripTitle"))->property("text").toString() ==
+          QStringLiteral("Observations"));
     CHECK(app.need(QStringLiteral("addInteractionTypes"))->isVisible());
 
     const QQuickItem* screen = app.need(QStringLiteral("logScreen"));
@@ -3472,7 +3479,8 @@ TEST_CASE("shell.board_area: the Interactions board shares the header, composer 
     // A draft typed on one board is still there on the other.
     app.services.root().session()->setProperty("draft", QStringLiteral("North Site is quiet"));
     app.choose_tab_named(QStringLiteral("tabLog"));
-    CHECK(app.need(QStringLiteral("logComposer"))->property("draft").toString() == QStringLiteral("North Site is quiet"));
+    CHECK(app.need(QStringLiteral("logComposer"))->property("draft").toString() ==
+          QStringLiteral("North Site is quiet"));
 }
 
 // ---- Stage 14, I-8: the second board in the larger windows ----
@@ -3489,8 +3497,8 @@ struct SecondBoardWindow
     const char* m_Name;
 };
 
-/// iPads (Regular and Wide) and the foldable frames of Stage 13 (unfolded, book, tabletop, flip tabletop). The fold itself is
-/// a posture: until Stage 13 is built the app sees only the size, which is what these cases give it.
+/// iPads (Regular and Wide) and the foldable frames of Stage 13 (unfolded, book, tabletop, flip tabletop). The fold
+/// itself is a posture: until Stage 13 is built the app sees only the size, which is what these cases give it.
 const SecondBoardWindow SECOND_BOARD_WINDOWS[] = {
     {QSize(744, 1133), IPAD_TOP, IPAD_BOTTOM, false, "iPad mini portrait"},
     {QSize(820, 1180), IPAD_TOP, IPAD_BOTTOM, false, "iPad Air portrait"},
@@ -3499,13 +3507,14 @@ const SecondBoardWindow SECOND_BOARD_WINDOWS[] = {
     {QSize(1133, 744), IPAD_TOP, IPAD_BOTTOM, true, "iPad mini landscape"},
     {QSize(1366, 1024), IPAD_TOP, IPAD_BOTTOM, true, "iPad Pro 13 landscape"},
     {QSize(701, 841), IPAD_TOP, IPAD_BOTTOM, false, "fold open, portrait (Regular until Stage 13)"},
-    // The unfolded landscape and book windows (841 x 701) are Wide only with Stage 13 (the app sees them as Regular, where even
-    // the Errors board does not fit); the case for them comes with 13.1.
+    // The unfolded landscape and book windows (841 x 701) are Wide only with Stage 13 (the app sees them as Regular,
+    // where even the Errors board does not fit); the case for them comes with 13.1.
 };
 } // namespace
 
-TEST_CASE("ipad.second_board_geometry: the tiles are at least 88 pt, the panes and the tab bar are where Stage 8 puts them",
-          "[ui][app][ipad][fold]")
+TEST_CASE(
+    "ipad.second_board_geometry: the tiles are at least 88 pt, the panes and the tab bar are where Stage 8 puts them",
+    "[ui][app][ipad][fold]")
 {
     App app(true, false);
     app.with_boards(true);
@@ -3530,8 +3539,8 @@ TEST_CASE("ipad.second_board_geometry: the tiles are at least 88 pt, the panes a
         app.ui.layout();
         const double tile = screen->property("interactionTileHeight").toDouble();
         CHECK(tile >= 88.0);
-        // Regular, in a tall window: the same tile size as the Errors board (Stage 14, 4.2). Wide: the pane's height less the strip, so a little
-        // less, and never under the 88 pt minimum.
+        // Regular, in a tall window: the same tile size as the Errors board (Stage 14, 4.2). Wide: the pane's height
+        // less the strip, so a little less, and never under the 88 pt minimum.
         if (window.m_Wide)
         {
             CHECK(tile <= errors_tile);
@@ -3608,7 +3617,8 @@ TEST_CASE("fold.state_kept: a fold or unfold on the Interactions board loses no 
     const int entries = app.services.root().timeline()->rowCount();
 
     // Open, half folded (the same size, the posture changes), tabletop, the cover screen, and open again.
-    for (const QSize size : {QSize(841, 701), QSize(701, 841), QSize(344, 882), QSize(466, 678), QSize(701, 841), QSize(841, 701)})
+    for (const QSize size :
+         {QSize(841, 701), QSize(701, 841), QSize(344, 882), QSize(466, 678), QSize(701, 841), QSize(841, 701)})
     {
         CAPTURE(size.width(), size.height());
         app.ui.set_window_size(size);
@@ -3620,6 +3630,7 @@ TEST_CASE("fold.state_kept: a fold or unfold on the Interactions board loses no 
         CHECK(app.boards->property("lastBoard").toString() == QStringLiteral("interactions"));
         CHECK(app.shown(QStringLiteral("interactionsStrip")));
         CHECK(app.services.root().timeline()->rowCount() == entries);
-        CHECK(app.need(QStringLiteral("interactionsStripTitle"))->property("text").toString() == QStringLiteral("Observations"));
+        CHECK(app.need(QStringLiteral("interactionsStripTitle"))->property("text").toString() ==
+              QStringLiteral("Observations"));
     }
 }

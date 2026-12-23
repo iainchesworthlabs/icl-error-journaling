@@ -487,7 +487,7 @@ TEST_CASE("details.new_log_row: starting a new log asks first and then archives 
     REQUIRE(alert != nullptr);
     QQuickItem* row = need(rig, QStringLiteral("headerNewLogRow"));
     REQUIRE(row != nullptr);
-    CHECK(row->property("text").toString() == QStringLiteral("Start a new log for another unit or site"));
+    CHECK(row->property("text").toString() == QStringLiteral("Start a log for a different unit or site"));
     CHECK_FALSE(alert->property("isOpen").toBool());
 
     SECTION("Cancel leaves the log as it is")
@@ -499,8 +499,8 @@ TEST_CASE("details.new_log_row: starting a new log asks first and then archives 
         CHECK(world.storage().repository().call_count(RepositoryOp::START_NEW_LOG) == 0);
         // The log has entries and has never been shared, and the alert says so.
         CHECK(alert->property("message").toString() ==
-              QStringLiteral("UNIT-27 at North Site has 2 entries and hasn’t been shared. It stays in History. The new "
-                             "log starts empty, with Sam Example as tester."));
+              QStringLiteral("UNIT-27 at North Site has 2 entries. You did not share it. It stays in History. The new "
+                             "log is empty, with Sam Example as the tester."));
         rig.tap(need(rig, QStringLiteral("alertCancel"), alert));
         play(rig, 400);
         rig.settle();
@@ -544,9 +544,9 @@ TEST_CASE("details.new_log_row: the row is the design's, with the plus, in the l
     CHECK(row->height() >= 56.0);
     CHECK(row->property("showChevron").toBool());
     QQuickItem* group = need(rig, QStringLiteral("headerNewLog"));
-    CHECK(group->property("title").toString() == QStringLiteral("Another unit or site"));
+    CHECK(group->property("title").toString() == QStringLiteral("A different unit or site"));
     CHECK(group->property("footer").toString() ==
-          QStringLiteral("Keeps today’s log in History and opens an empty one. Only the tester carries over."));
+          QStringLiteral("Keeps today’s log in History and opens an empty log. The new log keeps only the tester."));
 }
 
 TEST_CASE("details.new_log_row: an unshared log offers to be shared first, and the alert comes back",
@@ -598,8 +598,8 @@ TEST_CASE("details.new_log_row: a log shared and then added to is unshared again
         REQUIRE(alert->property("isOpen").toBool());
         CHECK_FALSE(need(rig, QStringLiteral("alertAlternate"))->isVisible());
         CHECK(alert->property("message").toString() ==
-              QStringLiteral("UNIT-27 at North Site has 2 entries. It stays in History. The new log starts empty, with "
-                             "Sam Example as tester."));
+              QStringLiteral("UNIT-27 at North Site has 2 entries. It stays in History. The new log is empty, with Sam "
+                             "Example as the tester."));
     }
 
     SECTION("shared, then another entry")
@@ -612,8 +612,8 @@ TEST_CASE("details.new_log_row: a log shared and then added to is unshared again
         REQUIRE(alert->property("isOpen").toBool());
         CHECK(need(rig, QStringLiteral("alertAlternate"))->isVisible());
         CHECK(alert->property("message").toString() ==
-              QStringLiteral("UNIT-27 at North Site has 3 entries and has changed since it was last shared. It stays "
-                             "in History. The new log starts empty, with Sam Example as tester."));
+              QStringLiteral("UNIT-27 at North Site has 3 entries. It changed after you shared it. It stays in "
+                             "History. The new log is empty, with Sam Example as the tester."));
     }
 }
 
@@ -643,8 +643,8 @@ TEST_CASE("details.new_log_row: without a share sheet, or with the log shared, t
         play(rig, 400);
         CHECK_FALSE(need(rig, QStringLiteral("alertAlternate"))->isVisible());
         CHECK(need(rig, QStringLiteral("newLogAlert"))->property("message").toString() ==
-              QStringLiteral("UNIT-27 at North Site has 0 entries. It stays in History. The new log starts empty, with "
-                             "Sam Example as tester."));
+              QStringLiteral("UNIT-27 at North Site has 0 entries. It stays in History. The new log is empty, with Sam "
+                             "Example as the tester."));
     }
 }
 
@@ -700,7 +700,7 @@ TEST_CASE("details.footer: the button and its line end at the bottom of the safe
     screen->setProperty("overrideBottom", 34.0);
     rig.layout();
     const QRectF start = rig.geometry(need(rig, QStringLiteral("headerStart")));
-    QQuickItem* note = text_item(rig, QStringLiteral("You can log errors before every field is filled."));
+    QQuickItem* note = text_item(rig, QStringLiteral("You can log errors when some fields are empty."));
     REQUIRE(note != nullptr);
     const QRectF line = rig.geometry(note);
     CHECK(start.height() >= 54.0);
@@ -720,7 +720,7 @@ TEST_CASE("details.footer: once the page has scrolled the line goes and the butt
     rig.layout();
     QQuickItem* scroller = need(rig, QStringLiteral("headerScroller"));
     QQuickItem* start = need(rig, QStringLiteral("headerStart"));
-    QQuickItem* note = text_item(rig, QStringLiteral("You can log errors before every field is filled."));
+    QQuickItem* note = text_item(rig, QStringLiteral("You can log errors when some fields are empty."));
     REQUIRE(note != nullptr);
 
     // At rest, the line is under the button.
@@ -972,14 +972,16 @@ TEST_CASE("details.environment: a typed number and the environment are saved tog
         CHECK(world.session().unit_text().isEmpty());
         CHECK(writes() == 0);
         // The note under the row says so.
-        CHECK(text_item(rig, QStringLiteral("Saved with the number, once you have typed it.")) != nullptr);
+        CHECK(text_item(rig, QStringLiteral("The app saves this with the number, after you type the number.")) !=
+              nullptr);
 
         retype(rig, unit, QStringLiteral("27"));
         rig.settle();
         CHECK(world.session().unit_text() == QStringLiteral("UNIT-27-prod"));
         CHECK(writes() == 1);
         CHECK(row->property("value").toString() == QStringLiteral("prod"));
-        CHECK(text_item(rig, QStringLiteral("Saved with the number, once you have typed it.")) == nullptr);
+        CHECK(text_item(rig, QStringLiteral("The app saves this with the number, after you type the number.")) ==
+              nullptr);
     }
 
     SECTION("the number is typed first and the environment saved with it when picked")
@@ -1070,9 +1072,8 @@ TEST_CASE("details.environment: a new log starts with None", "[ui][header_screen
 namespace
 {
 
-const QString COMMIT_HINT = QStringLiteral("The short code (7 to 12 letters and numbers) that identifies the exact "
-                                           "build. Leave it empty if you can\u2019t get "
-                                           "it.");
+const QString COMMIT_HINT = QStringLiteral("The short code (7 to 12 letters and numbers) that identifies the build. If "
+                                           "you do not know the code, keep this field empty.");
 
 } // namespace
 
@@ -1097,7 +1098,8 @@ TEST_CASE("details.commit_field: an optional field under the version, empty at f
     // It sits under the version field, which is the same as it was.
     CHECK(rig.geometry(commit).top() >= rig.geometry(version).bottom());
     CHECK(input_text(rig, "headerVersion") == QStringLiteral("1.4.2"));
-    CHECK(version->property("hint").toString() == QStringLiteral("Numbers only, like 1.4.2. The v is added for you."));
+    CHECK(version->property("hint").toString() ==
+          QStringLiteral("Type only numbers and dots, for example 1.4.2. The app adds the v."));
     // The same 20 pt face as the version.
     CHECK(input_of(rig, commit)->property("font").value<QFont>().pixelSize() == 20);
     CHECK(commit->height() >= 52.0);
@@ -1208,7 +1210,8 @@ TEST_CASE("details.commit_field: a commit typed before the version waits for it,
     CHECK(world.session().commit_text().isEmpty());
     CHECK(world.session().version_text().isEmpty());
     // The hint says it waits; the field keeps what was typed, even when another field is saved meanwhile.
-    CHECK(commit->property("hint").toString() == QStringLiteral("Saved with the version, once you have typed it."));
+    CHECK(commit->property("hint").toString() ==
+          QStringLiteral("The app saves this with the version, after you type the version."));
     retype(rig, unit, QStringLiteral("27"));
     CHECK(writes() == 1);
     CHECK(input_text(rig, "headerCommit") == QStringLiteral("a1b2c3d"));
