@@ -11,7 +11,8 @@ Made by Iain on 23 Dec 2026:
 - The desktop apps have their own thread of work and do not hold up the App Store release.
 - The Mac app goes out through the Apple App Store, so macOS becomes a platform of the existing app record.
 - The Windows and Linux apps are not released through an app store.
-- The Windows and Linux apps are free to download, and the site has a way to donate.
+- The Windows and Linux apps are free to download, and the site has links to donate through GitHub Sponsors and Buy Me a
+  Coffee.
 
 Proposed here. Merging this page agrees to them:
 
@@ -99,9 +100,10 @@ Windows and Linux apps come out on different days, each has its own pull request
 | User guide | Installation, mouse and keyboard, sharing on a computer, and what to do when a package does not start |
 | `docs/icl-app.json` | The tags that the Iain Chesworth Labs home page shows |
 
-The Windows and Linux apps are free. The Downloads page has a link to donate, beside those two entries only. The link stays out of
-the apps and away from the App Store entry, because the app is a purchase there. Iain chooses the donation service and opens the
-account.
+The Windows and Linux apps are free. The Downloads page has two links to donate, GitHub Sponsors and Buy Me a Coffee, beside those
+two entries only. They are plain links, with no script or widget from either service. They stay out of the apps and away from the
+App Store entry, because the app is a purchase there. `.github/FUNDING.yml` names the same two pages, for the Sponsor button of the
+repository. Iain opens both accounts.
 
 ## Exit gate
 
