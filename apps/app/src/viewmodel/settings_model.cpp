@@ -2,6 +2,7 @@
 #include "viewmodel/settings_model.hpp"
 
 #include "error_journaling/entry.hpp"
+#include "error_journaling/error_details.hpp"
 #include "error_journaling/error_phrase.hpp"
 #include "error_journaling/export_renderer.hpp"
 #include "error_journaling/interaction.hpp"
@@ -49,6 +50,8 @@ const QString UNIT_TOKEN = QStringLiteral("[unit]");
 /// The example under the phrase: 10:05, and the unit number of the mock-ups.
 constexpr int SAMPLE_ERROR_SECONDS = 10 * 60 * 60 + 5 * 60;
 constexpr std::string_view SAMPLE_UNIT = "27";
+/// The answers to the details in the example, in order.
+constexpr std::array<std::string_view, MAX_ERROR_DETAILS> SAMPLE_ANSWERS = {"task 2", "task 3"};
 constexpr int MAX_SORT_ORDER = 1'000'000;
 
 const QString OP_TESTER = QStringLiteral("tester");
@@ -378,6 +381,35 @@ QString error_phrase_message(ErrorPhraseError error)
         break;
     }
     return SettingsModel::tr("The phrase cannot be used.");
+}
+
+/// What is wrong with the name of the detail at `index`; empty for one that can be saved and for a blank one.
+QString detail_problem(const QStringList& details, qsizetype index)
+{
+    const QString name = details.at(index).simplified();
+    if (name.isEmpty())
+    {
+        return {};
+    }
+    if (static_cast<std::size_t>(index) >= MAX_ERROR_DETAILS)
+    {
+        return SettingsModel::tr("An error type can ask for up to %1 details.").arg(MAX_ERROR_DETAILS);
+    }
+    for (qsizetype before = 0; before < index; ++before)
+    {
+        if (details.at(before).simplified() == name)
+        {
+            return SettingsModel::tr("The two details need different names.");
+        }
+    }
+    if (const auto valid = validate_detail_name(name.toStdString()); !valid)
+    {
+        return valid.error() == ErrorDetailsProblem::TOO_LONG
+                   ? SettingsModel::tr("The name of a detail can have up to %1 characters.")
+                         .arg(MAX_DETAIL_NAME_CODE_POINTS)
+                   : SettingsModel::tr("The name of the detail cannot be used.");
+    }
+    return {};
 }
 
 /// The phrase as the file stores it, from what the field holds; none for an empty field.
@@ -1110,7 +1142,7 @@ QString SettingsModel::removeUnitEnvironment(const QString& name)
 
 std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(const QString& name, bool needs_configured,
                                                                              Placement placement, int position,
-                                                                             std::optional<std::string> phrase)
+                                                                             ErrorTypeWords words)
 {
     const auto text = checked_name(name);
     if (!text)
@@ -1126,7 +1158,7 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
     int placed = 0;
     const auto result = change(
         OP_ERROR_TYPE,
-        [value = *text, id, placement, position, phrase = std::move(phrase), at = m_BoardLocation,
+        [value = *text, id, placement, position, words = std::move(words), at = m_BoardLocation,
          &placed](Configuration& configuration) -> EditResult
         {
             if (configuration.m_ErrorTypes.size() >= CONFIG_MAX_ENTRIES_PER_LIST)
@@ -1141,7 +1173,8 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
             ErrorType type;
             type.m_Id = id;
             type.m_Name = value;
-            type.m_ExportPhrase = phrase;
+            type.m_ExportPhrase = words.m_Phrase;
+            type.m_Details = words.m_Details;
             configuration.m_ErrorTypes.push_back(std::move(type));
             int target = 0;
             if (placement == Placement::AT_POSITION)
@@ -1173,9 +1206,33 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
     return Added{id, placed};
 }
 
-QString SettingsModel::add_and_announce(const QString& name, Placement placement, int position, const QString& phrase)
+std::expected<SettingsModel::ErrorTypeWords, QString> SettingsModel::checked_words(const QString& phrase,
+                                                                                   const QStringList& details)
 {
     const auto checked = checked_error_phrase(phrase);
+    if (!checked)
+    {
+        return std::unexpected(checked.error());
+    }
+    ErrorTypeWords words{*checked, {}};
+    for (qsizetype i = 0; i < details.size(); ++i)
+    {
+        if (const QString problem = detail_problem(details, i); !problem.isEmpty())
+        {
+            return std::unexpected(problem);
+        }
+        if (const QString name = details.at(i).simplified(); !name.isEmpty())
+        {
+            words.m_Details.push_back(name.toStdString());
+        }
+    }
+    return words;
+}
+
+QString SettingsModel::add_and_announce(const QString& name, Placement placement, int position, const QString& phrase,
+                                        const QStringList& details)
+{
+    const auto checked = checked_words(phrase, details);
     if (!checked)
     {
         return checked.error();
@@ -1210,29 +1267,31 @@ Result<ErrorTypeId, ConfigEditError> SettingsModel::add_error_type(std::string n
     return added->m_Id;
 }
 
-QString SettingsModel::addErrorType(const QString& name, const QString& phrase)
+QString SettingsModel::addErrorType(const QString& name, const QString& phrase, const QStringList& details)
 {
-    return add_and_announce(name, Placement::FIRST_EMPTY, 0, phrase);
+    return add_and_announce(name, Placement::FIRST_EMPTY, 0, phrase, details);
 }
 
-QString SettingsModel::addErrorTypeAt(const QString& name, int position, const QString& phrase)
+QString SettingsModel::addErrorTypeAt(const QString& name, int position, const QString& phrase,
+                                      const QStringList& details)
 {
-    return add_and_announce(name, Placement::AT_POSITION, position, phrase);
+    return add_and_announce(name, Placement::AT_POSITION, position, phrase, details);
 }
 
 QString SettingsModel::renameErrorType(const QString& id, const QString& name)
 {
-    return updateErrorType(id, name, errorPhrase(id));
+    return updateErrorType(id, name, errorPhrase(id), errorDetails(id));
 }
 
-QString SettingsModel::updateErrorType(const QString& id, const QString& name, const QString& phrase)
+QString SettingsModel::updateErrorType(const QString& id, const QString& name, const QString& phrase,
+                                       const QStringList& details)
 {
     const auto text = checked_name(name);
     if (!text)
     {
         return text.error();
     }
-    const auto checked = checked_error_phrase(phrase);
+    const auto checked = checked_words(phrase, details);
     if (!checked)
     {
         return checked.error();
@@ -1255,9 +1314,11 @@ QString SettingsModel::updateErrorType(const QString& id, const QString& name, c
             {
                 return std::unexpected(name_taken(value, NameKind::ERROR_TYPE));
             }
-            const bool changed = found->m_Name != value || found->m_ExportPhrase != words;
+            const bool changed = found->m_Name != value || found->m_ExportPhrase != words.m_Phrase ||
+                                 found->m_Details != words.m_Details;
             found->m_Name = value;
-            found->m_ExportPhrase = words;
+            found->m_ExportPhrase = words.m_Phrase;
+            found->m_Details = words.m_Details;
             return changed;
         });
 }
@@ -1277,13 +1338,34 @@ QString SettingsModel::errorPhrase(const QString& id) const
     return slot_to_token(QString::fromStdString(*found->m_ExportPhrase), UNIT_SLOT, UNIT_TOKEN);
 }
 
+QStringList SettingsModel::errorDetails(const QString& id) const
+{
+    QStringList names;
+    const auto type_id = parse_id<ErrorTypeId>(id);
+    const auto& types = view().m_ErrorTypes;
+    const auto found = type_id ? std::ranges::find(types, *type_id, &ErrorType::m_Id) : types.end();
+    if (found != types.end())
+    {
+        for (const std::string& name : found->m_Details)
+        {
+            names.append(QString::fromStdString(name));
+        }
+    }
+    return names;
+}
+
+QString SettingsModel::validateErrorDetail(const QStringList& details, int index) const
+{
+    return index >= 0 && index < details.size() ? detail_problem(details, index) : QString();
+}
+
 QString SettingsModel::validateErrorPhrase(const QString& phrase) const
 {
     const auto checked = checked_error_phrase(phrase);
     return checked ? QString() : checked.error();
 }
 
-QString SettingsModel::previewErrorLine(const QString& name, const QString& phrase) const
+QString SettingsModel::previewErrorLine(const QString& name, const QString& phrase, const QStringList& details) const
 {
     const auto checked = checked_error_phrase(phrase);
     if (!checked)
@@ -1305,8 +1387,17 @@ QString SettingsModel::previewErrorLine(const QString& name, const QString& phra
     entry.m_Id = EntryId(Uuid::from_random(~std::uint64_t{0}, ~std::uint64_t{0}));
     entry.m_Captured = *when;
     const QString label = name.trimmed().isEmpty() ? tr("Error") : name.trimmed();
-    entry.m_Body = ErrorEntry{ErrorTypeId(Uuid::from_random(~std::uint64_t{0}, ~std::uint64_t{0})), std::nullopt,
-                              label.toStdString()};
+    ErrorEntry error{ErrorTypeId(Uuid::from_random(~std::uint64_t{0}, ~std::uint64_t{0})), std::nullopt,
+                     label.toStdString()};
+    for (const QString& detail : details)
+    {
+        if (!detail.simplified().isEmpty() && error.m_Details.size() < SAMPLE_ANSWERS.size())
+        {
+            error.m_Details.push_back(
+                ErrorDetail{detail.simplified().toStdString(), std::string(SAMPLE_ANSWERS.at(error.m_Details.size()))});
+        }
+    }
+    entry.m_Body = std::move(error);
     Log scratch{header};
     if (!scratch.add(entry))
     {

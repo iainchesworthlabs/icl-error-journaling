@@ -640,6 +640,7 @@ Item {
                 picker: root.picker
                 session: root.session
                 bridge: root.bridge
+                onLogged: (entryId, typeId) => logScreen.askForDetails(entryId, typeId)
             },
             // The help of a screen (Stage 10, 10.6). Over the tab bar and the import flow, under the new-day alert.
             HelpSheet {

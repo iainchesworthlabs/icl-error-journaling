@@ -16,7 +16,7 @@ import ErrorJournalingApp
 // What it binds to:
 //   picker   ErrorPickerModel: the rows (roles typeId, label, section, count, colourSlot), `filter` and `addTypeError`,
 //            and `addType(name)`, which returns the new id or an empty string when the model refuses the name.
-//   session  LogSession: `recordError(typeId)`.
+//   session  LogSession: `recordErrorEntry(typeId)`.
 //   bridge   the haptics: `hapticImpact()`.
 //
 // Choosing a type fires the impact haptic and then records, as a tile does, and closes the sheet; the count, the toast
@@ -37,11 +37,16 @@ Sheet {
     readonly property int offBoardSection: 0
     readonly property int onBoardSection: 1
 
+    // A type was logged as the entry `entryId`: the shell has the Log screen ask for its details, if it has any.
+    signal logged(string entryId, string typeId)
+
     // Choosing a type: the haptic first, then the entry, then the sheet closes. The same two calls as a tile's press.
     function pick(typeId: string): void {
         root.bridge.hapticImpact();
-        root.session.recordError(typeId);
+        const entryId = root.session.recordErrorEntry(typeId);
         root.close();
+        if (entryId.length > 0)
+            root.logged(entryId, typeId);
     }
 
     // The "Add" button, the Return key in the field, and nothing else: ask the model, and show its refusal or finish.

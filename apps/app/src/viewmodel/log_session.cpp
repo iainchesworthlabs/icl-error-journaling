@@ -844,6 +844,67 @@ bool LogSession::setInteractionValue(const QString& entryId, const QString& valu
     return settle(OPERATION, m_Document->edit_entry(*id, LogDocument::Mutator(put), make_done(OPERATION, {})));
 }
 
+QStringList LogSession::detailsFor(const QString& errorTypeId) const
+{
+    QStringList names;
+    const auto id = parse_id<ErrorTypeId>(errorTypeId);
+    const auto& types = m_Configuration.configuration().m_ErrorTypes;
+    const auto type = id ? std::ranges::find(types, *id, &ErrorType::m_Id) : types.end();
+    if (type != types.end())
+    {
+        for (const std::string& name : type->m_Details)
+        {
+            names.append(to_qstring(name));
+        }
+    }
+    return names;
+}
+
+bool LogSession::setErrorDetails(const QString& entryId, const QStringList& names, const QStringList& values)
+{
+    constexpr const char* OPERATION = "setErrorDetails";
+    if (!can_write(OPERATION))
+    {
+        return false;
+    }
+    const auto id = parse_id<EntryId>(entryId);
+    if (!id || names.size() != values.size())
+    {
+        return false;
+    }
+    ErrorDetails details;
+    for (qsizetype i = 0; i < names.size(); ++i)
+    {
+        // One line: a pasted line break becomes a space.
+        if (std::string value = to_utf8(values.at(i).simplified()); !value.empty())
+        {
+            details.push_back(ErrorDetail{to_utf8(names.at(i)), std::move(value)});
+        }
+    }
+    const Entry* found = m_Document->log().find(*id);
+    if (found == nullptr || found->m_Deleted || !std::holds_alternative<ErrorEntry>(found->m_Body) ||
+        !validate_error_details(details))
+    {
+        return false;
+    }
+    if (details.empty())
+    {
+        return true;
+    }
+    ++m_OwnPending;
+    const auto put = [details = std::move(details)](Entry& entry) -> std::optional<std::string>
+    {
+        auto* error = std::get_if<ErrorEntry>(&entry.m_Body);
+        if (error == nullptr)
+        {
+            return "That entry is not an error.";
+        }
+        error->m_Details = details;
+        return std::nullopt;
+    };
+    return settle(OPERATION, m_Document->edit_entry(*id, LogDocument::Mutator(put), make_done(OPERATION, {})));
+}
+
 bool LogSession::addNote(const QString& text)
 {
     const QString trimmed = text.trimmed();

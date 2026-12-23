@@ -202,6 +202,14 @@ public:
     /// Puts the answer (trimmed, not empty, at most 1,000 characters) on the interaction entry `entryId`: one edit.
     Q_INVOKABLE bool setInteractionValue(const QString& entryId, const QString& value);
 
+    /// The details that an error type asks for (docs/plan/v1.1.md, item 7), in order; empty for none.
+    Q_INVOKABLE QStringList detailsFor(const QString& errorTypeId) const;
+
+    /// Puts the answers on the error entry `entryId`, in place of any it has: one edit. `values` go with `names`, in
+    /// order, and a blank value is left out. True with nothing written when all are blank. Refused for an entry that is
+    /// not a live error entry of the open log, and an answer over 200 characters.
+    Q_INVOKABLE bool setErrorDetails(const QString& entryId, const QStringList& names, const QStringList& values);
+
     /// NOTE-01. The text is trimmed; empty text and text over 10,000 characters are refused.
     Q_INVOKABLE bool addNote(const QString& text);
 
