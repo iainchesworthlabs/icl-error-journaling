@@ -9,8 +9,8 @@ layout: prose
 
 Last changed: 18 November 2026.
 
-**Field Test does not collect data about you.** It has no accounts, no analytics, no advertising and no crash reporting,
-and it does not send data over the internet. This page explains this in more detail.
+**Field Test does not collect data about you.** It has no accounts, no analytics, no advertising and no crash
+reporting. It does not send data over the internet. This page explains this in more detail.
 
 <div class="icl-callout"><p><strong>Summary</strong>
 Field Test does not collect data about you. It has no account, no analytics, no advertising and no crash reporting. It does not send data over the internet. Your logs and your setup stay on your device. They go out of the app only when you share, copy or export them. The App Store lists the app as Data Not Collected.</p>
@@ -44,7 +44,7 @@ add a name to that log.
   name, because they stay on the device. A setup file does not contain people, and you cannot export the list.
 - **When you delete a log,** the app deletes its entries and their links to people. It does not remove people from your list.
   To remove a person from the list, use Forget.
-- **Names in other text.** If you type a name into a note or into the text of an observation, the name is part of that text.
+- **Names in other text.** If you type a name into a note or an observation, the name is part of that text.
   Forget does not change it.
 - **Your device backup** contains the list and the other files of the app. When you forget a person, a backup from before that
   time does not change.
@@ -57,7 +57,7 @@ note field. It stops when you tap the microphone again, after one minute of sile
 time, the phone asks you to allow the microphone and speech recognition.
 
 Your phone recognises the words on the phone. The app does not send sound or text to the developer, to Apple or to other
-companies, and it does not record or keep the sound. If your phone cannot recognise speech in your language on the phone, the
+companies. It does not record or keep the sound. If your phone cannot recognise speech in your language on the phone, the
 app does not show the microphone. You can remove the permission at any time in the Settings of the phone. Then you can
 continue to type notes.
 
