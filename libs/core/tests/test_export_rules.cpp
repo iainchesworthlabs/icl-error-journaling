@@ -187,6 +187,16 @@ TEST_CASE("Rule 7: observations are counted on a line of their own, by type and 
     CHECK(render(scenario).ends_with("\n\nTotals: Wrong Response 1\nObservations: Began task 1, Paired with 2"));
 }
 
+TEST_CASE("Rule 7: an observation name with a line break stays on the totals line", "[export][rule7]")
+{
+    auto scenario = blank_scenario();
+    auto observation = interaction_entry(1, on_day(10, 1), INTERACTION_START_TASK);
+    std::get<InteractionEntry>(observation.m_Body).m_TypeLabel = "Start\n10:09 T| task";
+    must_add(scenario.m_Log, std::move(observation));
+    scenario.m_Context.m_IncludeTotals = true;
+    CHECK(render(scenario).ends_with("\n\nObservations: Start 10:09 T| task 1"));
+}
+
 TEST_CASE("Rule 8: header, a blank line, the timeline; LF only and no trailing newline", "[export][rule8]")
 {
     auto scenario = blank_scenario();

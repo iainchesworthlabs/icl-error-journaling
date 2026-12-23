@@ -430,7 +430,8 @@ Result<std::string, RenderError> render_observation_totals(const Log& log, const
         {
             out += export_format::TOTALS_SEPARATOR;
         }
-        out += name;
+        // One line whatever the name holds: a setup file can carry a line break.
+        out += collapse(name);
         out += export_format::TOTALS_COUNT_SEPARATOR;
         out += std::to_string(counts[i].m_Count);
     }
