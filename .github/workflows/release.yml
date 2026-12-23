@@ -273,6 +273,10 @@ jobs:
       id-token: write
       attestations: write
     uses: iainchesworthlabs/icl-common-infra/.github/workflows/release-publish.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+    with:
+      # A final release stays a draft until the version is on the App Store; the owner then publishes it (docs/releasing.md). A
+      # tag with a suffix is for testers and is published as a pre-release at once.
+      draft: ${{ !contains(github.ref_name, '-') }}
     secrets:
       REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}
       REPO_GPG_PASSPHRASE: ${{ secrets.REPO_GPG_PASSPHRASE }}
