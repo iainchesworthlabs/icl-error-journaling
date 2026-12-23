@@ -23,11 +23,11 @@ SettingsPage {
         case "connected":
             return qsTr("Connected to Tracy.");
         case "listening":
-            return qsTr("On. In Tracy, on a computer on the same network, connect to an address below.");
+            return qsTr("On. Use Tracy on a computer on the same network, and connect to one of the addresses that follow.");
         case "stopping":
             return qsTr("The profiler stops when you close the app.");
         default:
-            return qsTr("Off. When profiling is on, Tracy on a computer on the same network can read how long the app takes to do its work.");
+            return qsTr("Off. When profiling is on, Tracy on a computer on the same network can read how much time the app uses for its work.");
         }
     }
 
@@ -103,7 +103,7 @@ SettingsPage {
         width: parent.width - 2 * x
         color: Theme.colour.textSecondary
         font: Theme.font.footnote.font
-        text: root.available ? qsTr("Tracy reads times and details of this device. It does not read your logs, your notes or the names of people. The profiler does not use the internet.") : qsTr("This build has no profiler.")
+        text: root.available ? qsTr("Tracy reads times and data about this device. It does not read your logs, your notes or the names of people in them. The profiler does not use the internet.") : qsTr("This build has no profiler.")
         wrapMode: Text.WordWrap
     }
 }

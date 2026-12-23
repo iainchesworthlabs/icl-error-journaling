@@ -49,7 +49,7 @@
     <!-- Tracy's profiler (docs/profiling.md) listens on the local network while it runs: by itself in a TestFlight build, and
          in an App Store build only after the switch on the hidden Developer page is turned on. -->
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Profiling lets the developer's computer on this network read how long the app takes to do its work. It reads times and details of this device, not your logs. The app operates correctly without it.</string>
+    <string>Profiling lets the developer's computer on this network read how much time the app uses for its work. It reads times and data about this device, not your logs. The app operates correctly without it.</string>
     <key>NSHumanReadableCopyright</key>
     <string>${MACOSX_BUNDLE_COPYRIGHT}</string>
 
