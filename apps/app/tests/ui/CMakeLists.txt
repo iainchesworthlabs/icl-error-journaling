@@ -48,6 +48,7 @@ target_compile_definitions(ej_ui_tests PRIVATE
     EJ_TOKENS_JSON="${PROJECT_SOURCE_DIR}/docs/design/tokens.json"
     EJ_PERF_BUDGET="${CMAKE_CURRENT_SOURCE_DIR}/perf-budget.json"
     EJ_SAMPLE_CONFIG="${PROJECT_SOURCE_DIR}/config/sample-config.json"
+    EJ_STORE_RELEASE_NOTES="${PROJECT_SOURCE_DIR}/store/appstore/en-AU/release_notes.txt"
     EJ_SCREENS_JSON="${PROJECT_SOURCE_DIR}/tools/ej_screenshots/screens.json"
     EJ_QML_SCREENS_DIR="${PROJECT_SOURCE_DIR}/apps/app/qml/screens")
 target_link_libraries(ej_ui_tests PRIVATE ej_ui_test_support Qt6::Quick Qt6::Test Catch2::Catch2 icl::warnings icl::coverage)

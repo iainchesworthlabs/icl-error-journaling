@@ -12,14 +12,14 @@ flaky tests stay visible. A phase that matches no tests fails, unless the phase 
 | integration | `libs/storage/tests` | `ej_storage_integration_tests`: real SQLite and real files, each test in a directory of its own under the build tree (never the system temp folder). It has its own `main` because Qt SQL loads its drivers through a `QCoreApplication` |
 | unit | `apps/app/tests/viewmodel/test_*.cpp` | `ej_viewmodel_tests`: the view-model layer on `MemoryLogRepository`, the fakes and `ManualStorageGateway` |
 | integration | `apps/app/tests/viewmodel/integration/*.cpp` | `ej_viewmodel_integration_tests`: `ThreadedStorageGateway` on a real thread, the threading tests, and the full-day test on the real store (`test_full_day.cpp`); TSan runs them in CI |
-| perf | `apps/app/tests/viewmodel/perf/*.cpp` | `ej_viewmodel_perf_tests`, built only when the directory has files. The timing checks of the threading section (no gap over 30 ms while a 40 ms commit runs) are in `integration/test_threading.cpp` so that TSan runs them; the final budgets are set from a device in Stage 5 |
+| perf | `apps/app/tests/viewmodel/perf/*.cpp` | `ej_viewmodel_perf_tests`, built only when the directory has files, and it has none today. The timing checks of the threading section (no gap over 30 ms while a 40 ms commit runs) are in `integration/test_threading.cpp` so that TSan runs them |
 | system | `libs/storage/tests/kill` | `ej_kill_driver`: the kill harness. It starts `ej_kill_worker` as a separate process, kills it, and checks the store (see below) |
 | ui | `apps/app` | `app.smoke` starts the application off-screen and waits for a frame; `app.version` |
 | ui | `apps/app/tests/ui/*_test.cpp` | `ej_ui_tests`: Catch2 cases that load the QML offscreen and drive it from C++ (below) |
 | ui | `tools/launch_image` | `launch.image_current`: the PNGs of the launch image in the asset catalogue are what `LaunchSkeleton.qml` draws now, light and dark (`ej_launch_image --check`); `launch.image_compare`: that comparison fails on a moved tile and passes on a rounding |
 | perf | `apps/app/tests/ui/*_test.cpp`, cases tagged `[perf]` | the same program: `perf.press_path`, `perf.scene` and `perf.first_frame` (below) |
 | unit | `apps/app/tests/viewmodel/test_about_model.cpp` | `AboutModel`: the facts of the build, the list of components and the page of a licence from made-up notices, the paragraphs of a licence text, and a document that cannot be read |
-| ui | `apps/app/tests/ui/settings_screen_test.cpp`, `app_flow_test.cpp` | the cases `settings.about*`, `app.about` and `app.timing`: the About row, the page, the licence and component pages, the five taps on the Version row, the source row, VoiceOver names, light and dark, and the largest text size |
+| ui | `apps/app/tests/ui/settings_screen_test.cpp`, `app_flow_test.cpp` | the cases `settings.about*`, `app.about` and `app.timing`: the About row, the page, the licence and component pages, the changelog behind the Version row, the five taps on its first heading, the source row, VoiceOver names, light and dark, and the largest text size |
 | unit | `apps/app` (CMake) | `about.notices`: `tools/licences/notices.py --strict --check` over the real link line of `ej_app`; it fails when a linked library has no licence entry or a licence has no text. `about.build_info`: the commit is seven hex digits or `unknown`. `about.tools`: `tools/tests/test_notices.py` (made-up link lines for an iPhone, a desktop and a vcpkg port; a made-up repository). `about.qt_snapshot`: the SBOMs of a Windows or macOS Qt kit against `qt-modules.json`, when the kit has them |
 | unit | `tools/ci/check_guide_screenshots.py`, `tools/tests/test_check_guide_screenshots.py` | The pictures of the user guide: the list, the files in `docs/guide/img/`, the pages that show them and the screens of `tools/ej_screenshots/screens.json` agree; alt text is present. The tests change one fact of a copy of the guide and expect it found; they also run the scaling of `tools/docs/guide_screenshots.py` on a made-up picture |
 | unit | `tools/ci/check_help_links.py`, `tools/tests/test_check_help_links.py` | The in-app help against the guide: the site address, the number of paragraphs of each topic, the pages and headings the topics, the Help group and the import errors row open, and the topic ids the screens ask for. The tests change one fact of a copy of the app's help or the guide and expect the check to find it |
@@ -28,6 +28,8 @@ flaky tests stay visible. A phase that matches no tests fails, unless the phase 
 | ui | `apps/app/tests/ui/people_test.cpp` | The People screen (Stage 14, I-7), with a stand-in list of people: add and refuse a repeated or empty name, rename with the name checked as it is typed, choose, change and clear a person's location in the sheet, retire and bring back, Forget asks first and Cancel keeps the person (`settings.people*`, T-I7-2) |
 | ui | `apps/app/tests/ui/app_flow_test.cpp` | The case `settings.names` (Stage 14, I-7): the Names in shared logs row only while the second board is on, the three levels, the tick follows the choice. The stub `UiStubExportPreferences` stands for `ExportPreferences` |
 | ui | `apps/app/tests/ui/app_flow_test.cpp`, `log_screen_test.cpp` | The in-app help, through the shell and the Log screen: `help.entry_points` (a named button on every screen of the table, opening its topic), `help.import_errors`, `help.sheet` and `help.sheet_large` (reading order, "Read more" asks the opener for the topic's address, Done, the largest text size), `help.settings_group` (Quick help and the three online rows), `help.offline` (every topic from the text in the app, the opener not called) and `help.first_run_tip*` (shown in the Last bar's place, the board whole, Close, not on an empty board). The stub `UiStubHelpState` stands for the stored state |
+| unit | `apps/app/tests/viewmodel/test_whats_new_state.cpp` | `WhatsNewState`: an update from a version that kept no file, a version seen once, an older app, a damaged file. Cases `whats_new.state` |
+| ui | `apps/app/tests/ui/whats_new_notes_test.cpp`, `whats_new_sheet_test.cpp`, `app_flow_test.cpp` | What's New: the notes are plain text with the newest version first, the project's minor version has some, and `release_notes.txt` of the App Store says the same when the versions are equal (`whats_new.notes`); the sheet (`whats_new.sheet`); and when the shell opens it: once after an update, after the new-day alert, and never on a new install (`whats_new.shell`); and the changelog behind the Version row of the About page |
 | unit | `tools/ci/check_setup_doc.py`, `tools/tests/test_check_setup_doc.py` | The setup-file page of the user guide against the reader in `libs/core`: every key, required or optional, limit, range, clock choice, message kind and the example (`docs/ci.md`). The tests change one fact of a copy of the reader or the page and expect the check to find it |
 | unit | `tools/tests/test_tile_manifest.py` | `docs/icl-app.json`, the tile manifest the company site builds the Field Test tile from: its fields against the company's rules, the icon file exists, the palette it reads is there, and the summary does not say "robot" |
 | unit | `tools/tests/test_plan_site_files.py` | The gate's plan (`.github/ci/plan.json`) against the site's files: every file that only the site reads (the pages, `docs/theme.css`, `docs/assets/`, the guide's pictures and list, `mkdocs.yml`, `tools/docs/`, `docs.yml`, `docs-stage.yml` and `publish-site.yml`) is in the `docs` list, so a site update plans no build and its publishing runs no CI; `docs/design/tokens.json` and `config/sample-config.json` still build; the gate's own files still build everything (`docs/ci.md`) |
@@ -37,10 +39,10 @@ flaky tests stay visible. A phase that matches no tests fails, unless the phase 
 | system | `libs/storage/tests/kill/kill_driver.cpp` | The cases `kill: the rename of Interactions to Observations ...`: the worker runs the product migration over the old-format store and is killed at each crash point and at random moments; no acknowledged entry is lost |
 | unit | `libs/core/tests/test_configuration.cpp`, `test_interaction.cpp`, `fixtures/legacy-interactions/` | `config.read_old_keys`, `config.write_new_keys`, `config.both_spellings_refused`, `config.error_sections` over setup files the old build wrote, and `journal.read_v2_interaction` |
 | unit | `apps/app/tests/viewmodel/test_legacy_preferences.cpp` | `prefs.read_old_files`, `prefs.default_marker_policy`: the switch, the last board and the marker word of an old preference file |
-| unit | `apps/app/tests/viewmodel/test_interaction_board.cpp` | The Interactions board (Stage 14, I-6): the built-in interaction types when the setup has none, the 12 tiles, counts and Other, what each type asks for, and an interaction logged with no people and then given people, an answer and a note. Cases `interaction.*` |
+| unit | `apps/app/tests/viewmodel/test_interaction_board.cpp` | The Interactions board (Stage 14, I-6): an empty board when the setup has no interaction types, the 12 tiles, counts and Other, what each type asks for, and an interaction logged with no people and then given people, an answer and a note. Cases `interaction.*` |
 | integration | `apps/app/tests/viewmodel/integration/test_people_model.cpp` | `PeopleModel` on the real store: a name is added once and saved before `personAdded`, a match by case or spacing is refused, the list survives a restart, last used first (`picker.write_order`) |
 | integration | `apps/app/tests/viewmodel/integration/test_people_admin_model.cpp` | `PeopleAdminModel` (the People screen) on the real store: add, rename, move to a location and to none, retire and bring back with the picker following, Forget removes the name from both lists and the store, a retired name can be taken again (`settings.people_model*`) |
-| ui | `apps/app/tests/ui/interaction_board_test.cpp` | The Interactions board and the person picker through QML: `board.log_first` (double-tap logs before the picker opens; Skip keeps the entry), `picker.search_and_add`, `picker.group` (several people, Done (n), the limit of 20, Everyone), `board.hold_note`, `board.voiceover` |
+| ui | `apps/app/tests/ui/log_screen_test.cpp` | The Interactions board and the person picker through QML: `board.log_first` (double-tap logs before the picker opens; Skip keeps the entry), `picker.search_and_add`, `picker.group` (several people, Done (n), the limit of 20, Everyone), `board.hold_note`, `board.voiceover` |
 | ui | `apps/app/tests/ui/log_screen_test.cpp` | What Voice Control does (`docs/accessibility-labels.md`): `voicecontrol.tap_tile` (each tile of the Errors board is found by its label, as "Tap <label>" finds it, and one press logs one entry of its type; Other opens the list and logs nothing), `voicecontrol.tap_undo`, `voicecontrol.tap_observation` (the Observations board) and `voicecontrol.unique_labels` (no two buttons of the board answer to one label) |
 
 ## Tests of the QML
@@ -155,14 +157,14 @@ The iPad mock-ups of Stage 8 (`*.ipad-portrait*` and `*.ipad-landscape*`, genera
 are rendered at the size in their `$preview` (820 by 1180 or 1180 by 820). `ipad_mockups.py --check` fails when a generated
 file differs from what the script writes.
 The foldable mock-ups of Stage 13 (`*.fold-*` and `*.flip-*`, generated by `tools/visual/fold_mockups.py` from the same
-building blocks) are rendered the same way. Until package 13.1 gives the capture case the foldable sizes and folds, their
-pairs show "No app state". `fold_mockups.py --check` fails when a generated file differs from what the script writes.
+building blocks) are rendered the same way. The capture case has no foldable sizes, so their pairs show
+"No app state". `fold_mockups.py --check` fails when a generated file differs from what the script writes.
 The mock-ups of the Interactions board on an iPad and a foldable (`Interactions.*` for the iPad and fold frames, `InteractionsPicker.*`,
 generated by `tools/visual/interactions_mockups.py`, Stage 14, I-8) are rendered and checked the same way: `interactions_mockups.py --check`.
 
 The in-app help mock-ups of Stage 10 (`HelpSheet`, `HelpSheetLarge`, `SettingsHelp`, `SettingsQuickHelp`, `LogFirstRunTip`,
-`ErrorTypesHelp` and `ImportErrorsHelp`, generated by `tools/visual/help_mockups.py`) are phone pages like the others. They have
-no app state to pair with until package 10.6 builds the help. `tools/tests/test_help_mockups.py` fails when a generated file
+`ErrorTypesHelp` and `ImportErrorsHelp`, generated by `tools/visual/help_mockups.py`) are phone pages like the others. The capture
+case has no scene for them, so their pairs show "No app state"; `help.*` in `app_flow_test.cpp` tests the help itself. `tools/tests/test_help_mockups.py` fails when a generated file
 differs from what the script writes, or a help button has no accessible name.
 
 Each scene has a device: the phone (402 by 874, insets 59 and 34) or, for the iPad mock-ups of Stage 8
@@ -372,8 +374,9 @@ leg.
 
 `test_migrator.cpp` (`integration`) runs `Migrator` over copies of the populated store with the test-only steps of
 `migration_steps.hpp` (from the schema version the product writes now, two versions on: a column that every log gets a value
-in, and a table filled from the entries). The product's own step, 1 to 2 (`day_log.changed_since_share`), is tried by
-`test_schema_upgrade.cpp` on a version 1 database made from a real store: it is migrated at launch, nothing is lost, a log
+in, and a table filled from the entries). The product's own steps, 1 to 5, have tests of their own: `test_extra_versions_storage.cpp` (the
+`day_log.extra_versions` column), `test_interaction_storage.cpp` (from version 3) and `test_legacy_interactions.cpp` (4 to 5).
+`test_schema_upgrade.cpp` starts from a version 1 database made from a real store: it is migrated at launch, nothing is lost, a log
 that was shared reads as shared, the schema equals a new one, and a database rebuilt from the journals knows which logs
 changed after their share. M1 forward migration keeps every row and adds what the steps add, and the backup is the old database
 byte for byte; M2 a step that fails restores the previous database byte for byte; M4 a `foreign_key_check` or caller check that
@@ -401,14 +404,16 @@ A line that cannot be reached by a test, such as a failing system call, is exclu
 ctest --preset linux-debug -L unit
 ```
 
-## Interactions board in larger windows (Stage 14, I-8)
+## Observations board in larger windows (Stage 14, I-8)
+
+The app calls the second board Observations. The code, the tests and the mock-ups keep its first name, Interactions.
 
 Two `ui` cases in `apps/app/tests/ui/app_flow_test.cpp`: `ipad.second_board_geometry` (T-I8-1: on the three iPads in portrait and
 landscape and the fold-open portrait size, the tiles are at least 88 pt, equal to the Errors board's in a tall Regular window, the
 strip and the board area are in the column or the left pane and above the tab bar, the log pane is beside them in Wide, and the five
 tabs are in order, in the 680 pt column in Regular) and `fold.state_kept` (T-I8-2: a draft, the focus, the board and the entries
-across the open, tabletop, cover and short-cover sizes). Until Stage 13 builds the posture code the app sees a fold as a size; the 841 by
-701 window and the tab rail are not tested yet. Two more cases in `apps/app/tests/ui/log_screen_test.cpp` use the real board of I-6:
+across the open, tabletop, cover and short-cover sizes). The app has no posture code and sees a fold as a size; the 841 by
+701 window is not tested. Two more cases in `apps/app/tests/ui/log_screen_test.cpp` use the real board of I-6:
 `ipad.second_board_tiles` (the twelve tiles, each 88 pt or more, equal in height and inside the board area, in the iPad and fold
 sizes) and a second `fold.state_kept` (the person picker open, with a name typed in its search, across the fold sizes: the picker,
 the search text and the logged entry stay).

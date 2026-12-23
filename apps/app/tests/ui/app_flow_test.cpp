@@ -241,6 +241,10 @@ struct App
         {
             given.insert(QStringLiteral("help"), object(*help));
         }
+        if (whats_new != nullptr)
+        {
+            given.insert(QStringLiteral("whatsNew"), object(*whats_new));
+        }
         if (boards != nullptr)
         {
             given.insert(QStringLiteral("boards"), object(*boards));
@@ -257,6 +261,34 @@ struct App
         QQmlComponent component(&ui.engine(), MODULE, "UiStubHelpState");
         help.reset(component.create());
         REQUIRE(help != nullptr);
+    }
+
+    /// Which version's What's New was seen, given to the shell. `fresh` is an update: the notes are new to the person.
+    /// Call it before `load()`.
+    void with_whats_new(bool fresh)
+    {
+        QQmlComponent component(&ui.engine(), MODULE, "UiStubWhatsNewState");
+        whats_new.reset(component.create());
+        REQUIRE(whats_new != nullptr);
+        whats_new->setProperty("fresh", fresh);
+    }
+
+    /// Settings, About, Version. The About row is at the end of the list: it scrolls there, as the person does.
+    void open_changelog()
+    {
+        choose_tab(SETTINGS_TAB);
+        QQuickItem* flickable = need(QStringLiteral("settingsFlickable"));
+        flickable->setProperty("contentY", flickable->property("contentHeight").toDouble() - flickable->height());
+        ui.layout();
+        tap(QStringLiteral("settingsAboutRow"));
+        play();
+        tap(QStringLiteral("aboutVersion"));
+        play();
+    }
+
+    [[nodiscard]] bool whats_new_open()
+    {
+        return need(QStringLiteral("whatsNewSheet"))->property("isOpen").toBool();
     }
 
     /// The state of the boards (BoardState) and the stand-in model of the Interactions board, given to the shell: the
@@ -405,6 +437,7 @@ struct App
     std::unique_ptr<QObject> chooser;
     std::unique_ptr<QObject> url_opener;
     std::unique_ptr<QObject> help;
+    std::unique_ptr<QObject> whats_new;
     std::unique_ptr<QObject> boards;
     std::unique_ptr<QObject> export_preferences;
     std::unique_ptr<QObject> interaction_board;
@@ -1017,23 +1050,20 @@ TEST_CASE("app.hooks: the shell leaves Stage 5 the board-enabled state", "[ui][a
     CHECK(shell->property("boardEnabled").toBool());
 }
 
-TEST_CASE("app.timing: five taps on the Version row of the About page show the timing line, and five more hide it",
+TEST_CASE("app.timing: five taps on the first heading of the changelog show the timing line, and five more hide it",
           "[ui][app]")
 {
-    App app;
+    App app(true, false);
+    app.with_whats_new(false);
+    app.load();
     app.choose_tab(SETTINGS_TAB);
 
     // The Settings list has no version line at its foot: the build facts are on the About page.
     CHECK_FALSE(app.shown(QStringLiteral("settingsVersionCaption")));
     CHECK_FALSE(app.shown(QStringLiteral("settingsTiming")));
 
-    // The About row is at the end of the list: scroll there, as the person does, and open the page.
-    QQuickItem* flickable = app.need(QStringLiteral("settingsFlickable"));
-    flickable->setProperty("contentY", flickable->property("contentHeight").toDouble() - flickable->height());
-    app.ui.layout();
-    app.tap(QStringLiteral("settingsAboutRow"));
-    app.play();
-    QQuickItem* version = app.need(QStringLiteral("aboutVersion"));
+    app.open_changelog();
+    QQuickItem* version = app.ui.find_items(QStringLiteral("releaseVersion")).front();
     CHECK_FALSE(app.shown(QStringLiteral("settingsTiming")));
 
     // Four taps do nothing; the fifth shows the line the bridge gives, which is the one the gate is read from.
@@ -3173,6 +3203,96 @@ TEST_CASE("help.first_run_tip_shell: the shell gives the Log screen the state of
     app.choose_tab(SETTINGS_TAB);
     app.choose_tab(LOG_TAB);
     CHECK(app.ui.find_item(QStringLiteral("logFirstRunTip")) == nullptr);
+}
+
+// ---- What's New ----
+
+TEST_CASE("whats_new.shell: after an update the sheet opens over the board once, and Done leaves the board",
+          "[ui][app][whats_new]")
+{
+    App app(true, false);
+    app.with_whats_new(true);
+    app.load();
+    app.play();
+    CHECK(app.whats_new_open());
+    CHECK(app.current_tab() == LOG_TAB);
+    CHECK(app.whats_new->property("seenCalls").toInt() == 1);
+
+    QQuickItem* bar = app.need(QStringLiteral("whatsNewBar"));
+    app.ui.tap(app.ui.find_item(QStringLiteral("navTrailing"), bar));
+    app.play();
+    CHECK_FALSE(app.whats_new_open());
+
+    // Leaving the board and coming back does not bring it back.
+    app.choose_tab(SETTINGS_TAB);
+    app.choose_tab(LOG_TAB);
+    CHECK_FALSE(app.whats_new_open());
+}
+
+TEST_CASE("whats_new.shell: with nothing new the app opens on the board, and without the state it is not there",
+          "[ui][app][whats_new]")
+{
+    App app(true, false);
+    SECTION("seen before")
+    {
+        app.with_whats_new(false);
+    }
+    SECTION("no state") {}
+    app.load();
+    app.play();
+    CHECK_FALSE(app.whats_new_open());
+    CHECK(app.shown(QStringLiteral("logScreen")));
+}
+
+TEST_CASE("whats_new.shell: a new install does not get the sheet, on the first launch or after the setup",
+          "[ui][app][whats_new]")
+{
+    App app(false, false);
+    app.with_whats_new(true);
+    app.load();
+    app.play();
+    CHECK(app.shown(QStringLiteral("importCard")));
+    CHECK_FALSE(app.whats_new_open());
+    CHECK(app.whats_new->property("seenCalls").toInt() >= 1);
+
+    app.services.import_sample_configuration();
+    app.ui.settle();
+    app.play();
+    REQUIRE(app.shown(QStringLiteral("logScreen")));
+    CHECK_FALSE(app.whats_new_open());
+}
+
+TEST_CASE("whats_new.shell: the sheet waits for the answer to the new-day alert", "[ui][app][whats_new]")
+{
+    App app(true, false);
+    app.fill_header();
+    REQUIRE(app.services.tap(role_of(*app.services.root().board(), 0, "typeId").toString()));
+    app.ui.settle();
+    app.services.go_to(8, 8, 5);
+    app.services.day().check();
+    app.ui.settle();
+    REQUIRE(app.services.day().prompt_visible());
+    app.with_whats_new(true);
+    app.load();
+    app.play();
+    CHECK_FALSE(app.whats_new_open());
+
+    app.ui.tap(app.ui.find_item(QStringLiteral("alertConfirm"), app.need(QStringLiteral("newDay"))));
+    app.ui.settle();
+    app.play();
+    CHECK_FALSE(app.services.day().prompt_visible());
+    CHECK(app.whats_new_open());
+}
+
+TEST_CASE("whats_new.shell: the Version row of the About page opens the changelog", "[ui][app][whats_new]")
+{
+    App app(true, false);
+    app.with_whats_new(false);
+    app.load();
+    app.open_changelog();
+    CHECK(app.shown(QStringLiteral("changelogNotes")));
+    CHECK_FALSE(app.whats_new_open());
+    CHECK(app.ui.find_items(QStringLiteral("releaseVersion")).size() >= 2);
 }
 
 // ---- the second board (Stage 14, package I-5) ----
