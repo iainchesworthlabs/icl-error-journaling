@@ -9,8 +9,8 @@ code uses, and the switch that starts the profiler.
 |---|---|---|---|
 | Debug (`linux-debug`, `macos-debug`) | yes | at launch | listed on About |
 | TestFlight (`ios-release`) | yes | at launch | listed on About |
-| App Store (the same build) | yes | only by the switch | after five taps on the version in About |
-| Release for a computer | yes | only by the switch | after five taps on the version in About |
+| App Store (the same build) | yes | only by the switch | after five taps in the changelog |
+| Release for a computer | yes | only by the switch | after five taps in the changelog |
 | Android, sanitizers, coverage | no: the macros are empty | never | as above, and it says there is no profiler |
 
 The hidden `tracy` preset sets `ICL_ENABLE_TRACY` and the vcpkg feature `profiling`. `libs/profiling/CMakeLists.txt` picks
@@ -24,7 +24,8 @@ behaves like TestFlight: the profiler starts, and iOS may ask to allow the local
 
 ## The Developer page
 
-In Settings, About:
+In Settings, About. Where it is not listed: tap **Version** to open the changelog, tap the heading of the newest version five
+times quickly, and go back to About.
 
 - **Profiling** starts the profiler now and at every launch. Off takes effect at the next launch: Tracy cannot stop while
   the program runs. A choice that is the build's default is not kept, so a TestFlight copy that is replaced by the App

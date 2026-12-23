@@ -9,16 +9,13 @@ import ErrorJournalingApp
 //   this build   the name, the version, the build number, the commit, the branch or tag when there is one, the date of the commit
 //                (UTC), the platform, the Qt version and the storage. All of it comes from `about` (AboutModel), which has it from
 //                the build (tools/licences/build_info.py) and not from anything typed here.
+//   version      the row of the version opens the changelog (`changelogRequested`)
 //   licence      its name, and a row that opens the full text (`licenceRequested("app")`)
 //   source code  the address of the repository; the row opens it in the browser
 //   components   the list that the build made from the real link line, each row opening the licence text of that component
 //
 // The Developer row, for the page of the profiler (SettingsDeveloperPage), is always listed in a Debug and a TestFlight build
-// (`developer.listed`). In the others the five taps below show it.
-//
-// Five quick taps on the Version row show or hide the timing line the exit gate is read from on a phone (Stage 5, "Timing marks"):
-// `launch 812 ms; tap 41 ms (last of 12), median 38 ms, worst 77 ms`. There is no Mac to read the marks with, so this line is how
-// the numbers get off a TestFlight build. The row is read as text, not as a control, and says nothing of the gesture.
+// (`developer.listed`). In the others five quick taps on the first heading of the changelog show it (`developerShown`).
 //
 // This file is a part of SettingsScreen and is tested through it.
 SettingsPage {
@@ -27,14 +24,13 @@ SettingsPage {
     required property var about
     // The DeveloperModel. Null leaves the Developer row out.
     property var developer: null
-    // The timing line from the bridge.
-    property string timingText: ""
-    // Whether the timing line is shown, and with it the Developer row.
-    property bool timingShown: false
+    // Whether the hidden gesture of the changelog asked for the Developer row.
+    property bool developerShown: false
+    // Whether there is a changelog for the Version row to open. Without one the row is text.
+    property bool changelogAvailable: false
 
-    // The taps that show or hide the line, counted by the pointer handler.
-    readonly property int tapsToToggle: 5
-
+    // The changelog was asked for.
+    signal changelogRequested
     // The page was left.
     signal closeRequested
     // A licence text was asked for: "app", or the id of a component.
@@ -75,15 +71,10 @@ SettingsPage {
             objectName: "aboutVersion"
             text: qsTr("Version")
             value: root.about.version
-            tappable: false
+            tappable: root.changelogAvailable
+            showChevron: root.changelogAvailable
             minimumHeight: Theme.size.rowHeightCompact
-
-            TapHandler {
-                onTapped: {
-                    if (tapCount >= root.tapsToToggle)
-                        root.timingShown = !root.timingShown;
-                }
-            }
+            onActivated: root.changelogRequested()
         }
 
         ListRow {
@@ -144,21 +135,10 @@ SettingsPage {
         }
     }
 
-    Text {
-        objectName: "settingsTiming"
-        width: parent.width
-        visible: root.timingShown && root.timingText.length > 0
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
-        color: Theme.colour.textSecondary
-        font: Theme.font.caption.font
-        text: root.timingText
-    }
-
     GroupedList {
         objectName: "aboutDeveloper"
         width: parent.width
-        visible: root.developer !== null && (root.developer.listed || root.timingShown)
+        visible: root.developer !== null && (root.developer.listed || root.developerShown)
 
         ListRow {
             objectName: "aboutDeveloperRow"

@@ -28,6 +28,8 @@ Window {
     property QtObject developer: null
     // What the in-app help remembers (HelpState): the first-run tip. Without it the tip is not shown.
     property QtObject help: null
+    // Which version's What's New the person has seen (WhatsNewState). Without it What's New is not shown.
+    property QtObject whatsNew: null
     // Which boards there are and which was used last (BoardState), and what the Interactions board shows. Without them the app is
     // the one of v1: four tabs.
     property QtObject boards: null
@@ -77,6 +79,7 @@ Window {
         about: root.about
         developer: root.developer
         help: root.help
+        whatsNew: root.whatsNew
         boards: root.boards
         interactionBoard: root.interactionBoard
         exportPreferences: root.exportPreferences

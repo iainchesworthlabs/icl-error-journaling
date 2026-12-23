@@ -5,7 +5,7 @@ import ErrorJournalingApp
 
 // The Developer page (docs/profiling.md), from About: the switch that starts Tracy's profiler, what the profiler is doing and the
 // addresses to connect to, and the switch that has the next launch wait for Tracy. About lists it in a Debug and a TestFlight
-// build, and in the others only after five quick taps on the version. All of it comes from `developer` (DeveloperModel).
+// build, and in the others only after five quick taps on the first heading of the changelog. All of it comes from `developer` (DeveloperModel).
 //
 // This file is a part of SettingsScreen and is tested through it.
 SettingsPage {

@@ -26,6 +26,9 @@ import ErrorJournalingApp
 //                 (the Log screen's template prompt and Edit entry sheet, and the Edit entry sheet of Review, are put in its layer). The sheets
 //                 that a screen keeps inside itself (Settings, Today's details, the editors) cover that screen.
 //     first run   while `settings.configured` is false, the first-launch screen (FirstLaunch) covers the tabs.
+//     what's new  with `whatsNew`, the first time a new version shows the board, the What's New sheet opens once. It waits for the
+//                 new-day alert and the import flow. A new install does not get it: the first-launch screen counts as having
+//                 seen it. The changelog behind the Version row of the About page has every version.
 //     import      the import and export rows of Settings and FirstLaunch, and "choose another file" of the import flow, go
 //                 to the file chooser (platform/<kind>/FileChooser.qml: Qt's dialog on a desktop, the document picker of
 //                 Stage 5 on the phone), which answers with a path. A chosen import goes to `ImportFlow.begin`, a chosen
@@ -58,12 +61,14 @@ Item {
     // AppRoot, for its `writeFailed(operation, message)`.
     required property var appRoot
     // The AboutModel, for the About pages behind the last row of Settings (PRF-12), which also show the timing line behind five
-    // taps on the Version row. Null leaves the row out.
+    // taps in the changelog. Null leaves the row out.
     property var about: null
     // The profiler's switches, for the Developer page behind About, and its `screen` (DeveloperModel). Null leaves the page out.
     property var developer: null
     // What the in-app help remembers (HelpState), for the first-run tip of the Log screen. Null shows no tip.
     property var help: null
+    // Which version's What's New the person has seen (WhatsNewState). Null shows no What's New.
+    property var whatsNew: null
     // Which boards there are and which was used last (BoardState): `interactionsEnabled`, `lastBoard`. Null is the app of v1: four
     // tabs and one board.
     property var boards: null
@@ -152,6 +157,10 @@ Item {
     property bool detailsOpen: false
     // The first-launch screen is up: the settings have loaded and there is no setup yet.
     readonly property bool firstLaunchShown: !settings.configured && !settings.loading
+    // Nothing is in the way of the What's New sheet: the board is on screen, and no alert or import is waiting for an answer.
+    readonly property bool whatsNewMayOpen: whatsNew !== null && boardEnabled && settings.configured && !settings.loading && !day.promptVisible && !importFlow.active
+    // The sheet had its one chance since the app started.
+    property bool whatsNewOffered: false
     // The layer of the window's SheetHost, for the sheets that other screens keep: Log's template prompt, Review's edit sheet.
     readonly property Item sheetLayer: findLayer(windowHost)
     // What a failed write says, and whether it is on screen.
@@ -187,6 +196,20 @@ Item {
     // The help sheet of a topic (HelpTopics), over whatever is on screen.
     function showHelp(topic: string): void {
         helpSheet.show(topic);
+    }
+
+    // What is new to this person, once after an update.
+    function offerWhatsNew(): void {
+        if (whatsNewOffered || !whatsNewMayOpen)
+            return;
+        whatsNewOffered = true;
+        whatsNewSheet.showNew();
+    }
+
+    // Nothing is new to a person who has not used the app: a new install counts as having seen its own version.
+    function skipWhatsNewOnFirstLaunch(): void {
+        if (firstLaunchShown && whatsNew !== null)
+            whatsNew.markSeen();
     }
 
     function selectTab(index: int): void {
@@ -292,7 +315,12 @@ Item {
     Component.onCompleted: {
         if (interactionsOn && boards.lastBoard === "interactions")
             currentTab = interactionsIndex;
+        skipWhatsNewOnFirstLaunch();
+        // After the first frame's work, so that the sheet costs the launch nothing.
+        Qt.callLater(offerWhatsNew);
     }
+    onFirstLaunchShownChanged: skipWhatsNewOnFirstLaunch()
+    onWhatsNewMayOpenChanged: Qt.callLater(offerWhatsNew)
     onFailureMessageChanged: {
         if (failureMessage.length > 0)
             Accessible.announce(qsTr("Not saved. %1").arg(failureMessage));
@@ -496,6 +524,7 @@ Item {
                     about: root.about
                     developer: root.developer
                     timingText: root.bridge.timingSummary
+                    whatsNew: root.whatsNew
                     onErrorTypesRequested: pushPage(errorTypesPage, {})
                     onInteractionTypesRequested: pushPage(interactionTypesPage, {})
                     onPeopleRequested: pushPage(peoplePage, {})
@@ -640,6 +669,13 @@ Item {
 
                 objectName: "helpSheet"
                 onGuideRequested: url => root.urlOpener.open(url)
+            },
+            // What is new after an update. Under the new-day alert.
+            WhatsNewSheet {
+                id: whatsNewSheet
+
+                objectName: "whatsNewSheet"
+                seen: root.whatsNew
             },
             NewDay {
                 objectName: "newDay"

@@ -23,6 +23,7 @@
 #include "viewmodel/help_state.hpp"
 #include "viewmodel/people_model.hpp"
 #include "viewmodel/settings_model.hpp"
+#include "viewmodel/whats_new_state.hpp"
 
 #include <QCommandLineOption>
 #include <QCommandLineParser>
@@ -132,13 +133,13 @@ int main(int argc, char* argv[])
     // How text that leaves the device is written: the level of a person's name and the label of an interaction line
     // (Stage 14, 3.6). Its own small file beside the data, outside the store. The list of people joins the environment
     // when the store of people is opened (`Environment::m_People`).
-    ej::viewmodel::ExportPreferences export_preferences(QDir(data_path).filePath(QStringLiteral("export-preferences.ini")));
+    ej::viewmodel::ExportPreferences export_preferences(
+        QDir(data_path).filePath(QStringLiteral("export-preferences.ini")));
     ej::viewmodel::Environment environment = production.environment();
     environment.m_ExportPreferences = &export_preferences;
     ej::viewmodel::PersonNamesForwarder person_names;
     environment.m_People = &person_names;
-    ej::app::AppRoot root(environment,
-                          ej::app::AppPlatform{share_sheet, haptics, clipboard, share_available},
+    ej::app::AppRoot root(environment, ej::app::AppPlatform{share_sheet, haptics, clipboard, share_available},
                           ej::app::start_sqlite_storage(store));
     person_names.set(root.people());
     // What the application does when it goes inactive and comes back (NOTE-03, DAY-01): flush the note draft and finish
@@ -217,6 +218,11 @@ int main(int argc, char* argv[])
     ej::viewmodel::HelpState help(QDir(data_path).filePath(QStringLiteral("help-state.ini")),
                                   [] { return QDate::currentDate(); });
 
+    // Which version's What's New was seen, so that an update shows it once. Its own small file beside the data, outside
+    // the store.
+    ej::viewmodel::WhatsNewState whats_new(QDir(data_path).filePath(QStringLiteral("whats-new.ini")),
+                                           error_journaling::version_text());
+
     // Which boards there are (the optional second board is off until it is turned on in Settings) and which was used
     // last. Its own small file beside the data, outside the store (Stage 14, I-5).
     ej::viewmodel::BoardState boards(QDir(data_path).filePath(QStringLiteral("board-state.ini")));
@@ -225,6 +231,7 @@ int main(int argc, char* argv[])
     QQmlEngine::setObjectOwnership(&about, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&developer, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&help, QQmlEngine::CppOwnership);
+    QQmlEngine::setObjectOwnership(&whats_new, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&boards, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&export_preferences, QQmlEngine::CppOwnership);
     // The root owns the models; QML must never delete one.
@@ -254,6 +261,7 @@ int main(int argc, char* argv[])
                                  {QStringLiteral("about"), QVariant::fromValue(&about)},
                                  {QStringLiteral("developer"), QVariant::fromValue(&developer)},
                                  {QStringLiteral("help"), QVariant::fromValue(&help)},
+                                 {QStringLiteral("whatsNew"), QVariant::fromValue(&whats_new)},
                                  {QStringLiteral("boards"), QVariant::fromValue(&boards)},
                                  {QStringLiteral("exportPreferences"), QVariant::fromValue(&export_preferences)},
                                  {QStringLiteral("interactionBoard"), QVariant::fromValue(root.interaction_board())},
