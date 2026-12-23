@@ -1,5 +1,7 @@
 # Accessibility: Voice Control, and one page that records the nine Accessibility Nutrition Labels
 
+**Status:** built in #301. This page is the plan as it was approved; [Accessibility labels](../accessibility-labels.md) has the state now.
+
 The owner wants to declare Apple's Accessibility Nutrition Labels in App Store Connect. Apple's rule, as the old Stage 11
 plan put it, is to declare only what has been shown to work. A survey of the app found that most of the work is built and
 tested, but nothing records it in one place, and one label has a gap: Voice Control needs each control's accessible name to

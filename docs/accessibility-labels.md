@@ -34,7 +34,7 @@ Apple asks that the common tasks can be done with the feature on. For Field Test
 | Larger Text | Owner decides, after the device pass and Apple's criteria (the 1.3 cap below) |
 | Dark Interface | Declare after a device pass |
 | Differentiate Without Colour Alone | Declare after a device pass |
-| Sufficient Contrast | Do not declare yet: four light pairs fall short |
+| Sufficient Contrast | Do not declare yet: the search field's placeholder falls short in light |
 | Reduced Motion | Declare after a device pass |
 | Captions | Not applicable: the app has no video and no audio. Do not claim it |
 | Audio Descriptions | Not applicable: the app has no video and no audio. Do not claim it |
@@ -128,11 +128,14 @@ says so in words.
 **Today.** `a11y.contrast` walks every pair of colours that a component puts one on another, in both schemes, at 4.5 to 1 for text
 and 3 to 1 for a non-text indicator.
 
-**Known limits.** Four light pairs are under the rule: the border of the Other tile and the placeholder text, each on two
-backgrounds. They are recorded in `Theme.contrastPairs` with the ratio they have, so that they cannot get worse. A separate piece
-of work is fixing them and adds Increase Contrast and Bold Text; this page does not touch it.
+With the system's Increase Contrast on, the rule is 7 to 1 for text and 4.5 to 1 for an indicator. No pair is excused.
 
-**Proposed declaration.** Do not declare until those four pairs are fixed and the device pass has run with Increase Contrast.
+**Known limits.** The placeholder of the search field in light is about 4.0 to 1 against 4.5. `a11y.contrast` does not see it: the
+pair is in `Theme.contrastPairs` only with Increase Contrast on, where it passes (`design/contrast.md`, "Light tokens darkened by
+the accessibility work"). The fix is the owner's choice of a lighter search background or a darker placeholder.
+
+**Proposed declaration.** Do not declare until that placeholder is fixed and the device pass has run, with Increase Contrast on and
+off.
 
 ## Reduced Motion
 
@@ -170,4 +173,4 @@ Voice Control (Settings, Accessibility, Voice Control, on):
 7. Add a note by dictation in a field.
 
 For each other label, switch it on and run the common tasks above: VoiceOver; Larger Text at the largest accessibility size;
-Dark Interface; Reduce Motion; Differentiate Without Colour; and, after the contrast work, Increase Contrast.
+Dark Interface; Reduce Motion; Differentiate Without Colour; and Increase Contrast.
