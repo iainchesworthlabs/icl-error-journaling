@@ -10,7 +10,7 @@
 #include <tracy/Tracy.hpp>
 
 #include <cstdint>
-#include <optional>
+#include <memory>
 #include <string_view>
 
 /// A zone from here to the end of the scope, named by a string literal: "area: what", such as "store: open".
@@ -81,8 +81,8 @@ public:
         end();
         if (TracyIsStarted)
         {
-            m_Zone.emplace(std::uint32_t{0}, "", std::size_t{0}, "", std::size_t{0}, name.data(), name.size(), -1,
-                           true);
+            m_Zone = std::make_unique<tracy::ScopedZone>(std::uint32_t{0}, "", std::size_t{0}, "", std::size_t{0},
+                                                         name.data(), name.size(), -1, true);
         }
     }
 
@@ -92,7 +92,9 @@ public:
     }
 
 private:
-    std::optional<tracy::ScopedZone> m_Zone;
+    // Not a std::optional: GCC at -O3 warns that its value may be used uninitialized. It is allocated only while the
+    // profiler runs.
+    std::unique_ptr<tracy::ScopedZone> m_Zone;
 };
 
 } // namespace ej::profiling
