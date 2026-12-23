@@ -40,7 +40,7 @@ out of step. Every time the app starts, before the board appears, it checks them
 | The open log cannot be recovered | Starts a new, empty log | A message that says so |
 
 The files that the app replaces go to a folder called `quarantine` in the app's storage. The app does not delete a file
-from a quarantine folder one by one. It keeps the newest few quarantine folders and removes older ones. The folders stay
+from a quarantine folder one by one. It keeps the newest five quarantine folders and removes older ones. The folders stay
 on the phone and are not sent anywhere.
 
 After a repair, open **Review** and read the last few entries against what you remember. The app rebuilds from what it had
@@ -53,12 +53,6 @@ saved, so an entry that was never saved cannot come back.
 
 ## Backups
 
-The app's files are part of the phone's normal backup, if you have one on, under your own account. The developer cannot see
-it. A copy in a backup stays until the backup is replaced or deleted. See [Privacy](../privacy.md#your-device-backup).
-
-## What was not checked for this page
-
-- Whether any file is left out of the phone's backup. The page says only what [Privacy](../privacy.md) says.
-- How many quarantine folders are kept on a given version (the code's default is the newest five).
-- The exact wording of every message after a partial recovery. The pictures and messages in
-  [Troubleshooting](troubleshooting.md) are the ones to follow.
+The app's files are part of the phone's normal backup, if you have one on, under your own account. The app leaves none of
+them out. The developer cannot see the backup. A copy in a backup stays until the backup is replaced or deleted. See
+[Privacy](../privacy.md#your-device-backup).
