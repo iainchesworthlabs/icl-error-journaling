@@ -4,6 +4,7 @@
 #include "data_folder.hpp"
 #include "error_journaling/config_exporter.hpp"
 #include "error_journaling/config_importer.hpp"
+#include "error_journaling/day_prompt.hpp"
 #include "error_journaling/launch_tracker.hpp"
 #include "error_journaling/lifecycle.hpp"
 #include "error_journaling/lifecycle_adapter.hpp"
@@ -12,8 +13,10 @@
 #include "error_journaling/qml_bridge.hpp"
 #include "error_journaling/setup_files.hpp"
 #include "error_journaling/storage.hpp"
+#include "error_journaling/timestamp.hpp"
 #include "error_journaling/version.hpp"
 #include "qt_clipboard.hpp"
+#include "shell_behaviour.hpp"
 #include "viewmodel/about_model.hpp"
 #include "viewmodel/board_state.hpp"
 #include "viewmodel/export_preferences.hpp"
@@ -34,6 +37,7 @@
 #include <QQuickWindow>
 #include <QStandardPaths>
 #include <filesystem>
+#include <memory>
 #include <string_view>
 #include <utility>
 
@@ -57,6 +61,10 @@ int main(int argc, char* argv[])
     const QCommandLineOption data_dir{QStringLiteral("data-dir"),
                                       QStringLiteral("Keep the data in this folder instead of the app's own."),
                                       QStringLiteral("folder")};
+    // What a computer leaves to the application and a phone does not. It has the data folder from here to the end, so
+    // it is made first and goes last.
+    const std::unique_ptr<ej::app::ShellBehaviour> shell = ej::app::make_shell_behaviour();
+    QString data_path;
     {
         const QCoreApplication core(argc, argv);
         name_the_program();
@@ -67,6 +75,12 @@ int main(int argc, char* argv[])
         parser.addOption(smoke_test);
         parser.addOption(data_dir);
         parser.process(core);
+        data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
+        // Before anything touches the data or the temporary files, which a copy that is running may be using.
+        if (const auto exit_code = shell->claim(data_path))
+        {
+            return *exit_code;
+        }
     }
 
     const QGuiApplication app(argc, argv);
@@ -109,7 +123,6 @@ int main(int argc, char* argv[])
     ej::app::ProductionEnvironment production;
     ej::app::StoreOptions store;
     store.m_Clock = &production.clock();
-    const QString data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
     store.m_Root = std::filesystem::path(data_path.toStdU16String());
     // How text that leaves the device is written: the level of a person's name and the label of an interaction line
     // (Stage 14, 3.6). Its own small file beside the data, outside the store. The list of people joins the environment
@@ -224,28 +237,30 @@ int main(int argc, char* argv[])
         Qt::QueuedConnection);
     // The window reads the models as required properties (Stage 4, decision 3), and the root itself for its one
     // write-failed signal, which the shell shows as a banner.
-    engine.setInitialProperties({{QStringLiteral("bridge"), QVariant::fromValue(&platform_bridge)},
-                                 {QStringLiteral("session"), QVariant::fromValue(root.session())},
-                                 {QStringLiteral("undo"), QVariant::fromValue(root.undo())},
-                                 {QStringLiteral("board"), QVariant::fromValue(root.board())},
-                                 {QStringLiteral("picker"), QVariant::fromValue(root.picker())},
-                                 {QStringLiteral("timeline"), QVariant::fromValue(root.timeline())},
-                                 {QStringLiteral("history"), QVariant::fromValue(root.history())},
-                                 {QStringLiteral("day"), QVariant::fromValue(root.day())},
-                                 {QStringLiteral("settings"), QVariant::fromValue(root.settings())},
-                                 {QStringLiteral("share"), QVariant::fromValue(root.share())},
-                                 {QStringLiteral("appRoot"), QVariant::fromValue(&root)},
-                                 {QStringLiteral("about"), QVariant::fromValue(&about)},
-                                 {QStringLiteral("help"), QVariant::fromValue(&help)},
-                                 {QStringLiteral("whatsNew"), QVariant::fromValue(&whats_new)},
-                                 {QStringLiteral("boards"), QVariant::fromValue(&boards)},
-                                 {QStringLiteral("exportPreferences"), QVariant::fromValue(&export_preferences)},
-                                 {QStringLiteral("interactionBoard"), QVariant::fromValue(root.interaction_board())},
-                                 {QStringLiteral("people"), QVariant::fromValue(root.people())},
-                                 {QStringLiteral("peopleAdmin"), QVariant::fromValue(root.people_admin())}});
+    QVariantMap properties = shell->window_properties();
+    properties.insert({{QStringLiteral("bridge"), QVariant::fromValue(&platform_bridge)},
+                       {QStringLiteral("session"), QVariant::fromValue(root.session())},
+                       {QStringLiteral("undo"), QVariant::fromValue(root.undo())},
+                       {QStringLiteral("board"), QVariant::fromValue(root.board())},
+                       {QStringLiteral("picker"), QVariant::fromValue(root.picker())},
+                       {QStringLiteral("timeline"), QVariant::fromValue(root.timeline())},
+                       {QStringLiteral("history"), QVariant::fromValue(root.history())},
+                       {QStringLiteral("day"), QVariant::fromValue(root.day())},
+                       {QStringLiteral("settings"), QVariant::fromValue(root.settings())},
+                       {QStringLiteral("share"), QVariant::fromValue(root.share())},
+                       {QStringLiteral("appRoot"), QVariant::fromValue(&root)},
+                       {QStringLiteral("about"), QVariant::fromValue(&about)},
+                       {QStringLiteral("help"), QVariant::fromValue(&help)},
+                       {QStringLiteral("whatsNew"), QVariant::fromValue(&whats_new)},
+                       {QStringLiteral("boards"), QVariant::fromValue(&boards)},
+                       {QStringLiteral("exportPreferences"), QVariant::fromValue(&export_preferences)},
+                       {QStringLiteral("interactionBoard"), QVariant::fromValue(root.interaction_board())},
+                       {QStringLiteral("people"), QVariant::fromValue(root.people())},
+                       {QStringLiteral("peopleAdmin"), QVariant::fromValue(root.people_admin())}});
     // The shell says when the 12 tiles accept taps (the Log tab is shown and the session has loaded).
     QObject::connect(&platform_bridge, &ej::bridge::QmlBridge::boardEnabled, &platform_bridge,
                      [&launch] { launch.board_enabled(); });
+    engine.setInitialProperties(properties);
     engine.loadFromModule("ErrorJournalingApp", "Main");
     launch.qml_loaded();
     // The importer can take a file now; one that launched the application cold is delivered here.
@@ -272,6 +287,23 @@ int main(int argc, char* argv[])
             const auto forward_minimum = [&window_limits, window]
             { window_limits.set_minimum_size(window->minimumWidth(), window->minimumHeight()); };
             forward_minimum();
+            ej::app::ShellActions shell_actions;
+            shell_actions.flush = [&root]
+            {
+                root.session()->flushDraft();
+                root.drain();
+            };
+            shell_actions.check_day = [&root] { root.day()->check(); };
+            shell_actions.today = [&production]
+            {
+                const ej::viewmodel::Environment now = production.environment();
+                const auto date = ej::local_date(ej::Timestamp{now.m_Clock.now(), now.m_Zone.current()}, now.m_Zones);
+                return date ? QDate(static_cast<int>(date->year()),
+                                    static_cast<int>(static_cast<unsigned>(date->month())),
+                                    static_cast<int>(static_cast<unsigned>(date->day())))
+                            : QDate();
+            };
+            shell->attach(*window, std::move(shell_actions));
             QObject::connect(&app, &QGuiApplication::applicationStateChanged, window,
                              [forward_minimum](Qt::ApplicationState state)
                              {

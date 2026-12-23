@@ -35,6 +35,30 @@ target_link_libraries(ej_app_root
     PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
 icl_relax_generated_warnings(ej_app_root)
 
+# What a computer leaves to the application and a phone does not: one running copy, the end of the session, the day that
+# turns under an open window, and the place of the window. A library, so that its tests can link it.
+set(ej_shell_platform mobile)
+if(NOT IOS AND NOT ANDROID)
+    set(ej_shell_platform desktop)
+    set(ej_desktop_platform posix)
+    if(ICL_PLATFORM STREQUAL "windows")
+        set(ej_desktop_platform windows)
+    endif()
+    find_package(Qt6 6.9 REQUIRED COMPONENTS Gui)
+    file(GLOB ej_desktop_sources CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/*.hpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/platform/${ej_desktop_platform}/*.cpp")
+    add_library(ej_desktop STATIC ${ej_desktop_sources})
+    add_library(error_journaling::desktop ALIAS ej_desktop)
+    target_include_directories(ej_desktop PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>")
+    target_compile_features(ej_desktop PUBLIC cxx_std_23)
+    target_link_libraries(ej_desktop
+        PUBLIC ej_storage Qt6::Gui
+        PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
+    icl_relax_generated_warnings(ej_desktop)
+endif()
+
 # Where the data is kept differs on Windows only.
 set(ej_app_platform default)
 if(ICL_PLATFORM STREQUAL "windows")
@@ -42,7 +66,11 @@ if(ICL_PLATFORM STREQUAL "windows")
 endif()
 # qt_clipboard needs QtGui (Qt6::Quick brings it), which ej_viewmodel and ej_app_root do not link.
 qt_add_executable(ej_app src/main.cpp src/qt_clipboard.cpp src/qt_clipboard.hpp
-    src/data_folder.hpp "src/platform/${ej_app_platform}/data_folder.cpp")
+    src/data_folder.hpp "src/platform/${ej_app_platform}/data_folder.cpp"
+    src/shell_behaviour.hpp "src/platform/${ej_shell_platform}/shell_behaviour.cpp")
+if(TARGET ej_desktop)
+    target_link_libraries(ej_app PRIVATE ej_desktop)
+endif()
 # The executable is named error-journaling while the target is ej_app. The Windows and Linux packages name it field-test
 # (packaging/windows.cmake, packaging/linux.cmake).
 set_target_properties(ej_app PROPERTIES OUTPUT_NAME error-journaling)
@@ -89,6 +117,11 @@ if(ERROR_JOURNALING_BUILD_TESTS)
         # The prebuilt Qt libraries are not instrumented; the file says why.
         list(APPEND ej_app_test_environment
             "TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan.supp")
+    endif()
+
+    # The tests of what a computer leaves to the application, in tests/desktop.
+    if(TARGET ej_desktop)
+        add_subdirectory(tests/desktop)
     endif()
 
     # The tests of the QML, in tests/ui.

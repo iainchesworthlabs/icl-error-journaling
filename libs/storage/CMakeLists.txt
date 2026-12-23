@@ -23,7 +23,8 @@ add_library(ej_storage
     src/recovery.cpp
     src/sqlite_log_repository.cpp
     src/storage.cpp
-    src/storage_location.cpp)
+    src/storage_location.cpp
+    src/store_lock.cpp)
 # GCC 16 reports a string of the Entry copy in journal_seed.cpp as possibly uninitialised (the cleanup path of the variant's
 # copy constructor, which cannot run with an uninitialised member). It came and went with the size of the header in the
 # record variant, so no rewrite of the code holds it away. The file is the only one affected and the only one that gets

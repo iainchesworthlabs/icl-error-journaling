@@ -138,7 +138,11 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
                       found by a glob (qml/qml_files.cmake). theme/ holds the token singleton `Theme`, `SafeFrame` and the `Keyboard` singleton;
                       components/, screens/ and shell/ hold the interface. Main.qml is the window and
                       shell/AppShell.qml is everything in it; platform/<ios|desktop>/ holds what differs by platform
-  src/platform/       data_folder.cpp, the folder the data is kept in: windows/ and default/ (every other system)
+  src/platform/       data_folder.cpp, the folder the data is kept in: windows/ and default/ (every other system).
+                      shell_behaviour.cpp, what the application does itself on a computer: desktop/, and mobile/ (nothing)
+  src/desktop/        ej_desktop, not built for a phone: running_copy.* (one copy for each data folder), day_turn.* (the day
+                      check in a window that stays open), session_end.* (the draft is kept at sign-out), window_memory.*
+                      (the size and place). platform/<posix|windows>/ holds the signals and the right to come to the front
   src/                main.cpp (builds the root and hands the models to QML), app_root.* (`ej_app_root`: the composition root,
                       the product's environment and the opening of the store), qt_clipboard.* (the QtGui clipboard)
   src/viewmodel/      ej_viewmodel: the thin QObject layer between the core and storage and QML (Stage 3), namespace
@@ -197,6 +201,13 @@ starts it, with a data folder of its own, without a display and waits for the fi
 application on iOS (portrait only on the phone, any orientation and window size on an iPad, laid out inside `SafeArea.margins`) and a desktop program on macOS and Linux, built
 to iterate on the user interface and to be tested in CI; no desktop package is released. The Android application is built and
 smoke-tested in CI and is not released.
+
+### One running copy
+
+The first copy takes the lock on `running.lock` in the data folder (`StoreLock`, `libs/storage`) before recovery, and holds it until
+the process ends. A later copy finds the lock held, puts a request in `requests/` and ends when the running copy has taken it. The
+running copy watches that folder and brings its window to the front. Files are used because the application has no network code, and
+Qt's local sockets are part of Qt Network. On a phone the system runs one copy, so nothing is locked there.
 
 ## Composition
 

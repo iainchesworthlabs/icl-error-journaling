@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "shell_behaviour.hpp"
+
+namespace ej::app
+{
+
+namespace
+{
+
+/// The system runs one copy, decides the size of the window, and tells the application when it goes to the background
+/// and comes back.
+class MobileShellBehaviour final : public ShellBehaviour
+{
+public:
+    std::optional<int> claim(const QString& /*folder*/) override
+    {
+        return std::nullopt;
+    }
+    QVariantMap window_properties() override
+    {
+        return {};
+    }
+    void attach(QWindow& /*window*/, ShellActions /*actions*/) override {}
+};
+
+} // namespace
+
+std::unique_ptr<ShellBehaviour> make_shell_behaviour()
+{
+    return std::make_unique<MobileShellBehaviour>();
+}
+
+} // namespace ej::app

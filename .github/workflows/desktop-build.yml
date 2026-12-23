@@ -14,6 +14,8 @@ on:
       - "libs/*/src/platform/windows/**"
       - "libs/*/src/platform/desktop/**"
       - "apps/app/src/platform/**"
+      - "apps/app/src/desktop/**"
+      - "apps/app/tests/desktop/**"
       - "apps/app/packaging/desktop.cmake"
       - "apps/app/packaging/windows.cmake"
       - "apps/app/packaging/windows/**"
