@@ -427,9 +427,7 @@ struct InteractionStore
                     .edit_entry(log_id(1), sample_interaction_entry(2, 20, {person(2), person(1)}), sample_time(21))
                     .has_value());
         REQUIRE((*people)->touch_person(person(2)).has_value());
-        REQUIRE(store.repo()
-                    .add_entry(log_id(1), sample_interaction_entry(3, 30, {person(1)}, "1"))
-                    .has_value());
+        REQUIRE(store.repo().add_entry(log_id(1), sample_interaction_entry(3, 30, {person(1)}, "1")).has_value());
         REQUIRE(store.repo().add_entry(log_id(1), sample_interaction_entry(4, 40)).has_value());
         REQUIRE(store.repo().add_entry(log_id(1), sample_note(5, 50, "Began a task")).has_value());
         m_Digest = digest_of(store.repo().load_log(log_id(1)).value());

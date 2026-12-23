@@ -56,7 +56,7 @@ struct ErrorEntry
 struct NoteEntry
 {
     std::optional<NoteTemplateId> m_Template;
-    std::string m_Value;  // the value text when a template is used, the whole text when free
+    std::string m_Value; // the value text when a template is used, the whole text when free
 };
 
 struct HeaderChangeEntry
@@ -90,4 +90,4 @@ struct Entry
     EntryBody m_Body;
 };
 
-}  // namespace ej
+} // namespace ej

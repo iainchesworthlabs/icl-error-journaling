@@ -15,7 +15,7 @@ namespace ej
 namespace
 {
 
-constexpr std::int64_t MAX_MILLIS = 9'007'199'254'740'991;  // the largest integer a JSON number carries exactly
+constexpr std::int64_t MAX_MILLIS = 9'007'199'254'740'991; // the largest integer a JSON number carries exactly
 
 using Failure = std::unexpected<StorageError>;
 
@@ -90,7 +90,8 @@ Result<std::string, StorageError> canonical_header_text(HeaderField field, std::
 std::string header_text_of(const Log& log)
 {
     std::string text;
-    for (const HeaderField field : {HeaderField::UNIT_NUMBER, HeaderField::LOCATION, HeaderField::SOFTWARE_VERSION, HeaderField::EXTRA_VERSIONS})
+    for (const HeaderField field :
+         {HeaderField::UNIT_NUMBER, HeaderField::LOCATION, HeaderField::SOFTWARE_VERSION, HeaderField::EXTRA_VERSIONS})
     {
         text += header_field_text(log.initial_header(), field).value_or(std::string());
         text.push_back('\x1F');
@@ -128,7 +129,7 @@ void note_change(StoredLog& log)
     }
 }
 
-}  // namespace
+} // namespace
 
 Result<void, StorageError> validate_header(const HeaderValues& header)
 {
@@ -333,7 +334,7 @@ Result<void, StorageError> apply_edit(StoredLog& stored, const EditEntryBody& bo
         .transform_error([](Log::Error) { return make_error(StorageErrorKind::NOT_FOUND, "no such entry"); });
 }
 
-}  // namespace
+} // namespace
 
 Result<void, StorageError> apply_record(StoredLog& log, const JournalRecord& record, ApplyMode mode)
 {
@@ -346,7 +347,10 @@ Result<void, StorageError> apply_record(StoredLog& log, const JournalRecord& rec
         StoredLog& m_Log;
         ApplyMode m_Mode;
 
-        Result<void, StorageError> operator()(const CreateLogBody&) const { return invalid("a log is created once"); }
+        Result<void, StorageError> operator()(const CreateLogBody&) const
+        {
+            return invalid("a log is created once");
+        }
         Result<void, StorageError> operator()(const AddEntryBody& b) const
         {
             auto done = apply_add(m_Log, b, m_Mode);
@@ -421,7 +425,10 @@ Result<void, StorageError> apply_record(StoredLog& log, const JournalRecord& rec
             m_Log.m_Meta.m_Archived = true;
             return {};
         }
-        Result<void, StorageError> operator()(const VoidBody&) const { return {}; }
+        Result<void, StorageError> operator()(const VoidBody&) const
+        {
+            return {};
+        }
     };
     return std::visit(Visitor{log, mode}, record.m_Body);
 }
@@ -461,4 +468,4 @@ StateDigest digest_of(const StoredLog& log)
     return StateDigest{log.m_Log.entries().size(), hash};
 }
 
-}  // namespace ej
+} // namespace ej

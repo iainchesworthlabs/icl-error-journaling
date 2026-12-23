@@ -35,7 +35,10 @@ public:
         QSqlDatabase::removeDatabase(m_Name);
     }
 
-    [[nodiscard]] bool is_open() const { return m_Open; }
+    [[nodiscard]] bool is_open() const
+    {
+        return m_Open;
+    }
 
     /// True when the statement ran.
     bool exec(const QString& sql, const QVariantList& args = {})
@@ -92,4 +95,4 @@ private:
     bool m_Open = false;
 };
 
-}  // namespace ej::test
+} // namespace ej::test

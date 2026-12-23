@@ -47,7 +47,7 @@ enum class JournalOp
     CORRECT_HEADER,
     MARK_SHARED,
     ARCHIVE,
-    VOID_RECORD  // the operation `void`
+    VOID_RECORD // the operation `void`
 };
 
 /// The first record of a journal: the whole header, so a rebuild needs nothing from the database.
@@ -82,7 +82,7 @@ struct SetDeletedBody
 struct CorrectHeaderBody
 {
     HeaderField m_Field = HeaderField::UNIT_NUMBER;
-    std::string m_Value;  // empty clears the field
+    std::string m_Value; // empty clears the field
 };
 
 struct MarkSharedBody
@@ -106,7 +106,7 @@ using JournalBody = std::variant<CreateLogBody, AddEntryBody, EditEntryBody, Set
 struct JournalRecord
 {
     std::uint32_t m_Version = JOURNAL_VERSION;
-    std::uint64_t m_Seq = 0;  // gapless, starting at 1 for each log
+    std::uint64_t m_Seq = 0; // gapless, starting at 1 for each log
     LogId m_Log;
     JournalBody m_Body;
 };
@@ -131,11 +131,11 @@ struct JournalRecord
 /// Why a line is not a record.
 enum class DecodeError
 {
-    TOO_LONG,             // longer than MAX_RECORD_BYTES
-    MALFORMED,            // not JSON, not UTF-8, or not the shape of a record
-    BAD_CRC,              // the checksum does not match
-    UNSUPPORTED_VERSION,  // the checksum matches but the version is newer than this build knows
-    BAD_FIELD             // well formed, but a value is not valid (a bad UUID, a unit number with letters)
+    TOO_LONG,            // longer than MAX_RECORD_BYTES
+    MALFORMED,           // not JSON, not UTF-8, or not the shape of a record
+    BAD_CRC,             // the checksum does not match
+    UNSUPPORTED_VERSION, // the checksum matches but the version is newer than this build knows
+    BAD_FIELD            // well formed, but a value is not valid (a bad UUID, a unit number with letters)
 };
 
 [[nodiscard]] std::string_view decode_error_name(DecodeError error);
@@ -144,4 +144,4 @@ enum class DecodeError
 /// holds, so a flipped bit anywhere is an error, never a different record.
 [[nodiscard]] Result<JournalRecord, DecodeError> decode_record(std::string_view line);
 
-}  // namespace ej
+} // namespace ej

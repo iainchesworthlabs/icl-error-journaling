@@ -43,7 +43,10 @@ struct Store
     RecordingJournal m_Journal;
     std::unique_ptr<SqliteLogRepository> m_Repository;
 
-    [[nodiscard]] std::filesystem::path database() const { return m_Dir.path() / "ej.db"; }
+    [[nodiscard]] std::filesystem::path database() const
+    {
+        return m_Dir.path() / "ej.db";
+    }
 
     Result<void, StorageError> open(SqliteLogRepository::Options options = {})
     {
@@ -56,11 +59,20 @@ struct Store
         return {};
     }
 
-    Store() { REQUIRE(open().has_value()); }
+    Store()
+    {
+        REQUIRE(open().has_value());
+    }
 
-    SqliteLogRepository& repo() { return *m_Repository; }
+    SqliteLogRepository& repo()
+    {
+        return *m_Repository;
+    }
 
-    void start() { REQUIRE(repo().create_log(log_id(LOG), sample_header()).has_value()); }
+    void start()
+    {
+        REQUIRE(repo().create_log(log_id(LOG), sample_header()).has_value());
+    }
 };
 
 QVariant scalar(const Store& store, const char* sql)
@@ -75,7 +87,7 @@ StorageError error_of(const Result<void, StorageError>& result)
     return result.error();
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("A new database has the schema, the identity and the settings of the current version", "[sqlite]")
 {
@@ -143,7 +155,7 @@ TEST_CASE("Everything survives closing and opening the database again", "[sqlite
     CHECK(open->m_Log.entries().size() == 2);
     CHECK(std::get<ErrorEntry>(open->m_Log.find(entry_id(1))->m_Body).m_AttachedNote == "kept");
     CHECK(store.repo().get_draft().value()->m_Text == "not yet a note");
-    CHECK(store.repo().applied_seq(log_id(LOG)).value() == 4);  // create, two entries, the share
+    CHECK(store.repo().applied_seq(log_id(LOG)).value() == 4); // create, two entries, the share
 }
 
 TEST_CASE("W3: the open fails when the database does not report write-ahead logging", "[sqlite]")
@@ -171,10 +183,10 @@ TEST_CASE("W1 and W2: the journal record is durable before the database commits"
 
     REQUIRE(store.repo().add_entry(log_id(LOG), sample_error(1, 10)).has_value());
 
-    CHECK(visible_while_appending == 0);  // the journal had the record, the database did not yet
-    CHECK(other.scalar(QStringLiteral("SELECT count(*) FROM entry")).toInt() == 1);  // and then it did
+    CHECK(visible_while_appending == 0); // the journal had the record, the database did not yet
+    CHECK(other.scalar(QStringLiteral("SELECT count(*) FROM entry")).toInt() == 1); // and then it did
     CHECK(store.m_Journal.calls() == std::vector<Call>{Call::APPEND});
-    REQUIRE(store.m_Journal.m_Records.size() == 2);  // the create_log of the fixture, then this one
+    REQUIRE(store.m_Journal.m_Records.size() == 2); // the create_log of the fixture, then this one
     CHECK(journal_op(store.m_Journal.m_Records[0].m_Body) == JournalOp::CREATE_LOG);
     CHECK(journal_op(store.m_Journal.m_Records[1].m_Body) == JournalOp::ADD_ENTRY);
     CHECK(store.m_Journal.m_Records[1].m_Seq == 2);
@@ -245,8 +257,8 @@ TEST_CASE("W4: each log has its own applied sequence number, and the store follo
     store.start();
     REQUIRE(store.repo().add_entry(log_id(LOG), sample_error(1, 10)).has_value());
     REQUIRE(store.repo().archive_log(log_id(LOG)).has_value());
-    CHECK(store.repo().applied_seq(log_id(LOG)).value() == 3);  // create, add, archive
-    CHECK(store.repo().store_applied_seq().value() == 0);       // no log is open
+    CHECK(store.repo().applied_seq(log_id(LOG)).value() == 3); // create, add, archive
+    CHECK(store.repo().store_applied_seq().value() == 0);      // no log is open
 
     REQUIRE(store.repo().create_log(log_id(2), sample_header()).has_value());
     CHECK(store.repo().store_applied_seq().value() == 1);
@@ -280,7 +292,7 @@ TEST_CASE("W5: the note and the cleared draft commit together or not at all", "[
 
     fail_commit = true;
     CHECK_FALSE(store.repo().add_entry(log_id(LOG), sample_note(1, 10, "typed note")).has_value());
-    CHECK(store.repo().get_draft().value().has_value());  // neither the entry nor the cleared draft
+    CHECK(store.repo().get_draft().value().has_value()); // neither the entry nor the cleared draft
     CHECK(store.repo().load_log(log_id(LOG)).value().m_Log.entries().empty());
 
     fail_commit = false;
@@ -306,12 +318,11 @@ TEST_CASE("W6: a commit that fails after the journal append cancels the record a
     };
     REQUIRE(store.open(options).has_value());
     store.start();
-    REQUIRE(store.repo().add_entry(log_id(LOG), sample_error(1, 10)).has_value());  // seq 2
+    REQUIRE(store.repo().add_entry(log_id(LOG), sample_error(1, 10)).has_value()); // seq 2
     store.m_Journal.m_Events.clear();
 
     fail_commit = true;
-    const auto failed =
-        store.repo().add_entry(log_id(LOG), sample_error(2, 11));  // seq 3 is journalled, then cancelled
+    const auto failed = store.repo().add_entry(log_id(LOG), sample_error(2, 11)); // seq 3 is journalled, then cancelled
     REQUIRE_FALSE(failed.has_value());
     CHECK(failed.error().m_Kind == StorageErrorKind::DATABASE);
     CHECK(store.m_Journal.calls() == std::vector<Call>{Call::APPEND, Call::CANCEL});
@@ -322,7 +333,7 @@ TEST_CASE("W6: a commit that fails after the journal append cancels the record a
     CHECK(store.repo().applied_seq(log_id(LOG)).value() == 2);
     fail_commit = false;
     REQUIRE(store.repo().add_entry(log_id(LOG), sample_error(2, 11)).has_value());
-    CHECK(store.repo().applied_seq(log_id(LOG)).value() == 5);  // 3 was cancelled by 4, the retry is 5
+    CHECK(store.repo().applied_seq(log_id(LOG)).value() == 5); // 3 was cancelled by 4, the retry is 5
     CHECK(store.repo().load_log(log_id(LOG)).value().m_Log.entries().size() == 2);
 }
 
@@ -356,7 +367,7 @@ TEST_CASE("W7: a full disk on the journal append or on the commit acknowledges n
     store.m_Journal.m_FailAppend = make_error(StorageErrorKind::DISK_FULL, "no space for the journal");
     store.m_Journal.m_Events.clear();
     CHECK(error_of(store.repo().add_entry(log_id(LOG), sample_error(1, 10))).m_Kind == StorageErrorKind::DISK_FULL);
-    CHECK(store.m_Journal.calls() == std::vector<Call>{Call::APPEND});  // nothing to cancel: nothing was appended
+    CHECK(store.m_Journal.calls() == std::vector<Call>{Call::APPEND}); // nothing to cancel: nothing was appended
     CHECK(store.repo().load_log(log_id(LOG)).value().m_Log.entries().empty());
     CHECK(store.repo().applied_seq(log_id(LOG)).value() == 1);
 
@@ -412,7 +423,7 @@ TEST_CASE(
         else
         {
             CHECK(calls == std::vector<Call>{Call::APPEND, Call::APPEND, Call::CANCEL, Call::CANCEL});
-            CHECK(store.m_Journal.m_Events.back().m_Log == log_id(2));  // the new log's record, cancelled last
+            CHECK(store.m_Journal.m_Events.back().m_Log == log_id(2)); // the new log's record, cancelled last
         }
     }
 
@@ -464,7 +475,7 @@ TEST_CASE("A log is written to its journal even after it is archived", "[sqlite]
     REQUIRE(store.repo().set_entry_deleted(log_id(LOG), entry_id(1), true).has_value());
     REQUIRE(store.repo().mark_shared(log_id(LOG), sample_time(80)).has_value());
     CHECK(store.m_Journal.calls() == std::vector<Call>{Call::APPEND, Call::APPEND, Call::APPEND});
-    CHECK(store.m_Journal.m_Records.back().m_Seq == 6);  // create, add, archive, then these three
+    CHECK(store.m_Journal.m_Records.back().m_Seq == 6); // create, add, archive, then these three
 
     // A new entry is refused, and nothing is journalled for it.
     CHECK(error_of(store.repo().add_entry(log_id(LOG), sample_error(2, 20))).m_Kind == StorageErrorKind::NOT_OPEN_LOG);
@@ -496,7 +507,7 @@ TEST_CASE("A hard delete removes every row of the log and its journal, and keeps
 
     RawDb raw(store.database());
     CHECK(raw.scalar(QStringLiteral("SELECT count(*) FROM day_log")).toInt() == 1);
-    CHECK(raw.scalar(QStringLiteral("SELECT count(*) FROM entry")).toInt() == 1);  // the other log's
+    CHECK(raw.scalar(QStringLiteral("SELECT count(*) FROM entry")).toInt() == 1); // the other log's
     CHECK(raw.scalar(QStringLiteral("SELECT count(*) FROM error_entry")).toInt() == 1);
     CHECK(raw.scalar(QStringLiteral("SELECT count(*) FROM note_entry")).toInt() == 0);
     CHECK(raw.scalar(QStringLiteral("SELECT count(*) FROM header_change_entry")).toInt() == 0);
@@ -513,9 +524,8 @@ TEST_CASE("A correction keeps the stored old side of later header changes in ste
     CHECK(raw.scalar(QStringLiteral("SELECT old_value FROM header_change_entry WHERE new_value = '29'")).toString() ==
           "28");
 
-    REQUIRE(store.repo()
-                .correct_header(log_id(LOG), HeaderField::UNIT_NUMBER, "31")
-                .has_value());  // fixes the later change
+    REQUIRE(
+        store.repo().correct_header(log_id(LOG), HeaderField::UNIT_NUMBER, "31").has_value()); // fixes the later change
     CHECK(raw.scalar(QStringLiteral("SELECT new_value FROM header_change_entry WHERE old_value = '28'")).toString() ==
           "31");
     CHECK(raw.scalar(QStringLiteral("SELECT old_value FROM header_change_entry WHERE entry_id = ?"),
@@ -651,7 +661,7 @@ TEST_CASE("A write that cannot get the lock reports it, and changes nothing", "[
     REQUIRE(holder.exec(QStringLiteral("BEGIN IMMEDIATE")));
     const auto failed = store.repo().add_entry(log_id(LOG), sample_error(1, 10));
     CHECK(error_of(failed).m_Kind == StorageErrorKind::LOCKED);
-    CHECK(store.m_Journal.m_Records.size() == 1);  // only the create_log: nothing was journalled for the refused write
+    CHECK(store.m_Journal.m_Records.size() == 1); // only the create_log: nothing was journalled for the refused write
     REQUIRE(holder.exec(QStringLiteral("ROLLBACK")));
     CHECK(store.repo().add_entry(log_id(LOG), sample_error(1, 10)).has_value());
 }

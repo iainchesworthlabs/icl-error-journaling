@@ -341,8 +341,8 @@ Operation Workload::make_edit(Operation base)
     }
     else if (target.m_IsNote)
     {
-        base.m_Entry =
-            sample_note(0, 0, "Edited, the device took the song for Sam Example, edit " + std::to_string(base.m_Number));
+        base.m_Entry = sample_note(
+            0, 0, "Edited, the device took the song for Sam Example, edit " + std::to_string(base.m_Number));
     }
     else
     {
