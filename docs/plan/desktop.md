@@ -13,6 +13,7 @@ Made by Iain on 23 Dec 2026:
 - The Windows and Linux apps are not released through an app store.
 - The Windows and Linux apps are free to download, and the site has links to donate through GitHub Sponsors and Buy Me a
   Coffee.
+- The site gets a free trial of the app that runs in the browser (WebAssembly). It opens with sample data and keeps no entries.
 
 Proposed here. Merging this page agrees to them:
 
@@ -44,6 +45,7 @@ platform bridge uses the stubs of `libs/ios_bridge/src/platform/desktop/`: there
 | 5 | Mouse and keyboard: right-click menus, shortcuts, focus, Escape closes a sheet, the scroll wheel. The Mac menu bar | All |
 | 6 | The desktop jobs of `release.yml`: Windows and Linux files on the GitHub release, the Mac build to TestFlight | All |
 | 7 | The Field Test site: downloads, user guide and privacy page. See [The site](#the-site) | All |
+| 8 | The trial in the browser. See [The trial in the browser](#the-trial-in-the-browser) | Web |
 
 Pull request 5 changes screens, so it starts after the screens of 1.1 have merged, with mock-ups first where a control is new.
 
@@ -104,6 +106,22 @@ The Windows and Linux apps are free. The Downloads page has two links to donate,
 two entries only. They are plain links, with no script or widget from either service. They stay out of the apps and away from the
 App Store entry, because the app is a purchase there. `.github/FUNDING.yml` names the same two pages, for the Sponsor button of the
 repository. Iain opens both accounts.
+
+## The trial in the browser
+
+The trial is the same app built for WebAssembly, on a page of the site that Home and Downloads link to. It comes after the first
+Windows and Linux release and holds up nothing.
+
+- **Data.** Each visit starts with the made-up names and error types of the sample setup file. The log is kept in memory, and the page
+  says that entries are gone when it closes. A browser can delete the data of a site (Safari does after seven days of use without a
+  visit, [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)), so a browser is
+  not a place for the only copy of a log.
+- **Build.** As Cubeulator: the Emscripten and Qt versions are pinned together, and the browser is one more folder under
+  `src/platform/`. Storage runs on a thread of its own, and a browser allows threads only on a page with two isolation headers.
+  Cubeulator adds them with a service worker.
+- **First step.** A build that starts in Chrome, Edge, Firefox and Safari, with the size of the download and the time to the first
+  screen measured. If the numbers are bad, the trial is looked at again before more is built.
+- **Privacy page.** It says that the trial runs on the reader's computer and sends nothing.
 
 ## Exit gate
 
