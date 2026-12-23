@@ -80,22 +80,22 @@ Item {
 
             model: root.labels
 
-            Item {
+            Choice {
                 id: choice
 
                 required property int index
                 required property string modelData
 
                 readonly property bool current: index === root.currentIndex
-                // The choices are as high as the highest, so that the raised fill always fills the track.
-                readonly property real wantedHeight: Math.max(Theme.size.minTouchTarget, label.implicitHeight + Theme.space.tileGap)
+
+                wantedHeight: Math.max(Theme.size.minTouchTarget, label.implicitHeight + Theme.space.tileGap)
 
                 objectName: "segment"
                 width: root.stacked ? root.width - 2 * root.edge : root.share
                 height: {
                     let highest = wantedHeight;
                     for (let i = 0; i < choices.count; ++i) {
-                        const other = choices.itemAt(i);
+                        const other = choices.itemAt(i) as Choice;
                         if (other !== null)
                             highest = Math.max(highest, other.wantedHeight);
                     }
@@ -161,5 +161,10 @@ Item {
                 Keys.onSpacePressed: root.selected(choice.index)
             }
         }
+    }
+
+    component Choice: Item {
+        // The choices are as high as the highest, so that the raised fill always fills the track.
+        required property real wantedHeight
     }
 }

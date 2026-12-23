@@ -67,7 +67,7 @@ Item {
     readonly property alias stack: pages
     readonly property bool reviewShown: pages.depth > 1 && !toolShown
     // One of the pages over several days is open.
-    readonly property bool toolShown: pages.depth > 1 && pages.currentItem !== null && pages.currentItem.historyTool === true
+    readonly property bool toolShown: pages.depth > 1 && (pages.currentItem as ToolFrame) !== null
     readonly property bool canExport: csvExport !== null && csvExport.available
     readonly property bool empty: loadedOnce && list.count === 0
 
@@ -717,11 +717,8 @@ Item {
         }
     }
 
-    // The pages over several days. Each ends at the tab bar.
+    // The pages over several days. Each ends at the tab bar. `toolShown` knows them from a past log by this type.
     component ToolFrame: Rectangle {
-        // Tells `reviewShown` that the page is not a past log.
-        readonly property bool historyTool: true
-
         color: Theme.colour.background
     }
 
