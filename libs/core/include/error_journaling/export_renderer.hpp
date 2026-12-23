@@ -2,6 +2,7 @@
 #pragma once
 
 #include "error_journaling/export_format.hpp"
+#include "error_journaling/header_history.hpp"
 #include "error_journaling/ids.hpp"
 #include "error_journaling/interaction.hpp"
 #include "error_journaling/log.hpp"
@@ -64,6 +65,22 @@ enum class RenderError
     /// An interaction entry with no name snapshot whose type the context does not know.
     UNKNOWN_INTERACTION_TYPE
 };
+
+/// What one entry says, without its time and prefix. Each text is on one line.
+struct EntryWords
+{
+    /// The name of the error or observation type, the name of the note template or the label of the changed field.
+    /// Empty for a free note.
+    std::string m_Type;
+    /// The words of its line, without the attached note.
+    std::string m_Text;
+    /// The attached note, or empty.
+    std::string m_Note;
+};
+
+/// `history` is the history of the log that holds the entry.
+[[nodiscard]] Result<EntryWords, RenderError> render_entry_words(const Entry& entry, const HeaderHistory& history,
+                                                                 const ExportContext& context);
 
 /// The header block from the log's initial values: five lines, no trailing newline.
 [[nodiscard]] Result<std::string, RenderError> render_header(const Log& log, const ExportContext& context);

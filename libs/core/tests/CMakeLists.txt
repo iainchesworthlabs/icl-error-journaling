@@ -22,7 +22,9 @@ target_link_libraries(ej_core_test_support
 add_executable(ej_core_tests
     test_configuration.cpp
     test_clock.cpp
+    test_csv_export.cpp
     test_day_prompt.cpp
+    test_error_counts.cpp
     test_error_phrase.cpp
     test_export_header.cpp
     test_export_golden.cpp

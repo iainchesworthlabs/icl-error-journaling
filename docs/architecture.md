@@ -7,6 +7,8 @@ libs/core/            ej_core: QtCore only; the domain model (Stage 1), namespac
                              timestamp.hpp, time_zone_provider.hpp (Qt implementation in src/qt_time_zone_provider.cpp,
                              the only file that includes QTimeZone), time_format.hpp, day_prompt.hpp,
                              configuration.hpp (the configuration file: schema, import, export)
+                             error_phrase.hpp (the phrase of an error type, with {unit}), csv_export.hpp (one CSV row for
+                             each entry, from the same words as the log), error_counts.hpp (errors by type over days)
                              The optional interactions board: interaction.hpp
                              (`InteractionType`, the line patterns with {person} and {value}, the 20-person pick rule),
                              person.hpp (`Person`, the name rules, the name levels full, initials and hidden, and the
