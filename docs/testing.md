@@ -55,6 +55,8 @@ file and nothing else. A test file is named after what it tests in snake case (`
 `qml/theme/Theme.qml` is `theme_test.cpp`), and `qml.tests` fails a QML file without one. A case tagged `[perf]` has the
 label `perf`; the others are `ui`. The module `ErrorJournalingApp` is compiled into the test program from the same files
 as the application, plus the stubs in `tests/ui/stubs/` that only the rig's own tests use.
+On Windows the offscreen platform finds no fonts, so CTest gives the tests Arial from the system (`QT_QPA_FONTDIR`). Started by
+hand there, the program needs the same variable: `build/<preset>/apps/app/tests/ui/fonts`.
 
 ```cpp
 #include "rig/ui_checks.hpp"   // project and Stage 3 headers first, Qt headers after (see the note below)
