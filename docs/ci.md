@@ -26,6 +26,11 @@ commit SHA. Dependabot proposes the SHA bump; the pull request also needs
 | Tag `v*` | Release: the source archive, and the signed iOS build for TestFlight |
 | Manual run of Store metadata | `store-metadata.yml` uploads the listing in `store/` to App Store Connect or the Play Console with fastlane (`fastlane/Fastfile`, pinned in `Gemfile.lock`). It never uploads a build, submits for review, releases or starts a rollout; `tools/tests/test_store_upload_guard.py` fails if it would. Given `build`, the number of a build that is already processed in TestFlight, it attaches that build to the version and reads it back (deliver would do that only when it submits); `inspect` prints each version's build and the latest builds with their processing state. With `screenshots_run` (a push-to-`develop` `ci.yml` run) it downloads that run's `screenshots` artifact and stages the iPhone and iPad sets for deliver (`tools/store/stage_appstore_screenshots.py`); the job has `actions: read` for that. Only from `develop` or a tag (Stage 11, 11.7) |
 
+**Policy** checks the branch name, the commit text, the pull request text, the committed files, action pinning, the changelog
+fragment and the licence data. `tools/ci/precheck.py` runs the same checks before a push. The job reads the pull request text
+from the event that started the run. An edit to the title or the description starts no run, and a re-run of the job reads the
+old text, so a corrected description is checked at the next push.
+
 The Plan job reads `.github/ci/plan.json`. A change to documentation only builds nothing. A path
 the plan does not recognise builds everything.
 
