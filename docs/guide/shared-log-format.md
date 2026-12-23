@@ -117,9 +117,8 @@ With the second board on, an observation is a line with no error prefix, so the 
 11:20 Paired with (person not set)
 ```
 
-- There is no label after the time by default. The app keeps one as a preference (`observation_marker`), which is empty
-  unless it is set; a label is written after the time with a space each side. Whether Settings offers it was not checked
-  for this page.
+- There is no label after the time, and Settings has no row for one. A phone where an early version of the app saved a label
+  of its own still writes it, after the time with a space each side.
 - A person's name follows **Names in shared logs**: initials (the default), the full name, or `someone`. A person who is
   forgotten reads `someone`. A type that asks for a person that was never chosen reads `(person not set)`.
 - A note attached to the observation follows after ` – `, as on an error line.
