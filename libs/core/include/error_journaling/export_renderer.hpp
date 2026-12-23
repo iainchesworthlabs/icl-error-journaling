@@ -32,6 +32,9 @@ struct ExportContext
     bool m_IncludeTotals = false;
     const TimeZoneProvider* m_Zones = nullptr;
     std::function<std::string_view(ErrorTypeId)> m_ErrorTypeName;
+    /// The current phrase of an error type, if it has one. An error line then has the phrase in place of the name;
+    /// the totals line always has the name.
+    std::function<std::optional<std::string>(ErrorTypeId)> m_ErrorPhrase;
     std::function<std::string_view(LocationId)> m_LocationName;
     std::function<const NoteTemplate*(NoteTemplateId)> m_Template;
     /// The order of the totals line: board order, then master-list order (PRF-10). An error type used in the log but

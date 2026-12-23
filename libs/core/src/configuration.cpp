@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/configuration.hpp"
 
+#include "error_journaling/error_phrase.hpp"
 #include "error_journaling/unit_number.hpp"
 
 #include <QByteArray>
@@ -649,6 +650,30 @@ void read_preferences(Reader& r, const QJsonObject& root, Configuration& out)
                       "error_prefix", "observations_board_enabled", "interactions_board_enabled"});
 }
 
+void report_error_phrase(Reader& r, const std::string& path, const QString& phrase, ErrorPhraseError error)
+{
+    switch (error)
+    {
+    case ErrorPhraseError::EMPTY:
+        r.add(Code::OUT_OF_RANGE, path, "this is empty. Enter some text.", empty_detail());
+        break;
+    case ErrorPhraseError::UNBALANCED_BRACE:
+        r.add(Code::BAD_PATTERN, path,
+              shown(phrase) + " has a stray brace. Write {{ or }} for a literal brace, and close {unit}.",
+              problem_detail(ConfigError::Problem::STRAY_BRACE));
+        break;
+    case ErrorPhraseError::UNKNOWN_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(phrase) + " uses a placeholder the app does not know. Only {unit} is allowed.",
+              problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
+        break;
+    case ErrorPhraseError::REPEATED_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path, shown(phrase) + " has {unit} more than once. Use it at most once.",
+              problem_detail(ConfigError::Problem::REPEATED_PLACEHOLDER));
+        break;
+    }
+}
+
 void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
 {
     const auto array = r.list(root, "error_types");
@@ -696,6 +721,19 @@ void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
         {
             entry.m_BoardPosition = *position;
         }
+        if (const auto phrase = r.text(*object, "export_phrase", path, false, MAX_PATTERN))
+        {
+            const auto checked = validate_error_phrase(phrase->toStdString());
+            if (checked)
+            {
+                entry.m_ExportPhrase = phrase->toStdString();
+            }
+            else
+            {
+                usable = false;
+                report_error_phrase(r, child(path, "export_phrase"), *phrase, checked.error());
+            }
+        }
         if (name)
         {
             r.check_name_unique(names, *name, entry.m_Retired, path, index, "error type");
@@ -714,7 +752,7 @@ void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
                       std::move(detail));
             }
         }
-        r.reject_unknown(*object, path, {"id", "name", "retired", "board_position"});
+        r.reject_unknown(*object, path, {"id", "name", "retired", "board_position", "export_phrase"});
         if (usable)
         {
             out.m_ErrorTypes.push_back(std::move(entry));
@@ -1205,6 +1243,11 @@ std::string export_configuration(const Configuration& configuration)
         if (e.m_BoardPosition)
         {
             out += ",\n      \"board_position\": " + std::to_string(*e.m_BoardPosition);
+        }
+        if (e.m_ExportPhrase)
+        {
+            out += ",\n      \"export_phrase\": ";
+            write_string(out, *e.m_ExportPhrase);
         }
         out += "\n    }";
     }

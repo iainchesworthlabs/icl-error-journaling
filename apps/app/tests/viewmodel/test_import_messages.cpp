@@ -216,6 +216,24 @@ TEST_CASE("A pattern is refused in a sentence for each of its three faults", "[v
     }
 }
 
+TEST_CASE("A phrase of an error type is refused in a sentence about the phrase", "[viewmodel][import][unit]")
+{
+    const auto message_of = [](const char* phrase)
+    {
+        QJsonObject root = sample_json();
+        set_item(root, "error_types", 1, "export_phrase", phrase);
+        return messages_of(root);
+    };
+    CHECK(message_of("{unit stopped") == QStringList{"Error type 2: the phrase in the log has a stray curly bracket. "
+                                                     "Write {{ or }} to show one."});
+    CHECK(message_of("{person} stopped") ==
+          QStringList{"Error type 2: the phrase in the log has a word in curly brackets the app does not know. Only "
+                      "{unit} is allowed."});
+    CHECK(message_of("{unit} {unit}") ==
+          QStringList{"Error type 2: the phrase in the log has {unit} more than once. It is allowed once."});
+    CHECK(message_of(" ") == QStringList{"Error type 2 has no phrase in the log."});
+}
+
 TEST_CASE("Other faults of an item have a sentence each", "[viewmodel][import][unit]")
 {
     QJsonObject root = sample_json();

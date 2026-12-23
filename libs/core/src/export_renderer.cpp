@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/export_renderer.hpp"
 
+#include "error_journaling/error_phrase.hpp"
 #include "error_journaling/export_format.hpp"
 #include "error_journaling/extra_versions.hpp"
 #include "error_journaling/header_history.hpp"
@@ -112,6 +113,27 @@ Result<std::string, RenderError> entry_type_name(const ExportContext& context, c
     return error_type_name(context, entry.m_ErrorType);
 }
 
+/// What an error line says after its prefix: the current phrase of the type, or its name when it has no phrase. {unit}
+/// is the unit in force at the entry, or the unit prefix alone while no unit is set.
+Result<std::string, RenderError> error_text(const ExportContext& context, const HeaderHistory& history,
+                                            const Entry& entry, const ErrorEntry& error)
+{
+    auto name = entry_type_name(context, error);
+    if (!name || !context.m_ErrorPhrase)
+    {
+        return name;
+    }
+    const std::optional<std::string> phrase = context.m_ErrorPhrase(error.m_ErrorType);
+    if (!phrase)
+    {
+        return name;
+    }
+    const auto unit = history.at(entry.m_Captured.m_Utc).m_UnitNumber;
+    auto text = collapse(
+        render_error_phrase(*phrase, unit ? unit->format(context.m_UnitPrefix) : std::string(context.m_UnitPrefix)));
+    return text.empty() ? name : Result<std::string, RenderError>(std::move(text));
+}
+
 /// The words of an interaction at the name level of the context. The type's name is the snapshot taken at the tap
 /// when it has one, else a lookup by id; the pattern is the type's current one (a missing one reads as the name).
 Result<std::string, RenderError> interaction_text(const ExportContext& context, const InteractionEntry& entry)
@@ -220,17 +242,17 @@ Result<std::string, RenderError> render_line(const Entry& entry, const HeaderHis
 
     if (const auto* error = std::get_if<ErrorEntry>(&entry.m_Body))
     {
-        const auto name = entry_type_name(context, *error);
-        if (!name)
+        const auto text = error_text(context, history, entry, *error);
+        if (!text)
         {
-            return fail(name.error());
+            return fail(text.error());
         }
         if (!context.m_ErrorPrefix.empty())
         {
             line += context.m_ErrorPrefix;
             line += ' ';
         }
-        line += *name;
+        line += *text;
         if (error->m_AttachedNote)
         {
             if (const auto note = collapse(*error->m_AttachedNote); !note.empty())

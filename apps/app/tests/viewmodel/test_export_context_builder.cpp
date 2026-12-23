@@ -112,6 +112,21 @@ TEST_CASE("The context resolves live, retired and renamed types, locations and t
     CHECK(context.m_Zones == &sample.m_Zones);
 }
 
+TEST_CASE("The context gives the phrase of an error type that has one", "[viewmodel][export]")
+{
+    Sample sample;
+    Configuration configuration = sample.configuration();
+    const ErrorTypeId with_phrase = type_named(configuration, "Wrong Response");
+    std::ranges::find(configuration.m_ErrorTypes, with_phrase, &ErrorType::m_Id)->m_ExportPhrase =
+        "{unit} gave a wrong response";
+    sample.m_Source.set(configuration);
+
+    const ExportContext context = ExportContextBuilder(sample.m_Source, sample.m_Zones).build();
+    CHECK(context.m_ErrorPhrase(with_phrase) == "{unit} gave a wrong response");
+    CHECK_FALSE(context.m_ErrorPhrase(type_named(configuration, "Stopped Responding")).has_value());
+    CHECK_FALSE(context.m_ErrorPhrase(sample_id<ErrorTypeId>(999)).has_value());
+}
+
 TEST_CASE("An unknown id gives the empty answer the renderer reports as an error", "[viewmodel][export]")
 {
     Sample sample;
