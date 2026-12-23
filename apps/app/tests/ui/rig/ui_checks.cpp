@@ -194,12 +194,13 @@ Violations check_label_in_name(UiRig& rig)
 {
     Violations out;
     const std::vector<Node> nodes = rig.tree();
-    // The controls a screen reader reaches: a text that lies in one of them is the label of the nearest.
+    // The controls a screen reader reaches: a text that lies in one of them is the label of the nearest. The texts in a
+    // spin box (a column of a tumbler) are the values it can take, such as "Jul", and its label stands above it.
     std::vector<const Node*> controls;
     for (const Node& node : nodes)
     {
         if (node.m_Interactive && node.m_Visible && node.m_InAccessibleTree && !node.m_Name.trimmed().isEmpty() &&
-            !is_container_role(node.m_Role))
+            !is_container_role(node.m_Role) && node.m_Role != QAccessible::SpinBox)
         {
             controls.push_back(&node);
         }

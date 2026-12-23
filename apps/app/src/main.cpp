@@ -118,7 +118,9 @@ int main(int argc, char* argv[])
     environment.m_ExportPreferences = &export_preferences;
     ej::viewmodel::PersonNamesForwarder person_names;
     environment.m_People = &person_names;
-    ej::app::AppRoot root(environment, ej::app::AppPlatform{share_sheet, haptics, clipboard, share_available},
+    ej::app::AppRoot root(environment,
+                          ej::app::AppPlatform{share_sheet, haptics, clipboard, share_available,
+                                               ej::bridge::export_directory(temporary_path)},
                           ej::app::start_sqlite_storage(store));
     person_names.set(root.people());
     // What the application does when it goes inactive and comes back (NOTE-03, DAY-01): flush the note draft and finish
@@ -210,9 +212,10 @@ int main(int argc, char* argv[])
     QQmlEngine::setObjectOwnership(&boards, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&export_preferences, QQmlEngine::CppOwnership);
     // The root owns the models; QML must never delete one.
-    QObject* const models[] = {root.session(), root.undo(), root.board(),    root.picker(), root.timeline(),
-                               root.history(), root.day(),  root.settings(), root.share(),  root.interaction_board(),
-                               root.people()};
+    QObject* const models[] = {
+        root.session(), root.undo(),         root.board(),     root.picker(), root.timeline(),
+        root.history(), root.day(),          root.settings(),  root.share(),  root.interaction_board(),
+        root.people(),  root.error_counts(), root.csv_export()};
     for (QObject* model : models)
     {
         QQmlEngine::setObjectOwnership(model, QQmlEngine::CppOwnership);
@@ -239,6 +242,8 @@ int main(int argc, char* argv[])
                                  {QStringLiteral("boards"), QVariant::fromValue(&boards)},
                                  {QStringLiteral("exportPreferences"), QVariant::fromValue(&export_preferences)},
                                  {QStringLiteral("interactionBoard"), QVariant::fromValue(root.interaction_board())},
+                                 {QStringLiteral("errorCounts"), QVariant::fromValue(root.error_counts())},
+                                 {QStringLiteral("csvExport"), QVariant::fromValue(root.csv_export())},
                                  {QStringLiteral("people"), QVariant::fromValue(root.people())},
                                  {QStringLiteral("peopleAdmin"), QVariant::fromValue(root.people_admin())}});
     // The shell says when the 12 tiles accept taps (the Log tab is shown and the session has loaded).

@@ -59,6 +59,15 @@ public final class EjShare
         });
     }
 
+    private static String typeOf(String path)
+    {
+        if (path.endsWith(".txt"))
+        {
+            return "text/plain";
+        }
+        return path.endsWith(".csv") ? "text/csv" : "application/json";
+    }
+
     private static void start(Activity activity, long id, String text, String path)
     {
         if (s_Pending)
@@ -72,7 +81,7 @@ public final class EjShare
             if (path != null)
             {
                 Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".files", new File(path));
-                send.setType(path.endsWith(".txt") ? "text/plain" : "application/json");
+                send.setType(typeOf(path));
                 send.putExtra(Intent.EXTRA_STREAM, uri);
                 send.setClipData(ClipData.newRawUri("", uri));
                 send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

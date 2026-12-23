@@ -8,9 +8,11 @@
 #include "error_journaling/time_zone_provider.hpp"
 #include "viewmodel/board_model.hpp"
 #include "viewmodel/clipboard.hpp"
+#include "viewmodel/csv_export_model.hpp"
 #include "viewmodel/day_watcher.hpp"
 #include "viewmodel/document_registry.hpp"
 #include "viewmodel/environment.hpp"
+#include "viewmodel/error_counts_model.hpp"
 #include "viewmodel/error_picker_model.hpp"
 #include "viewmodel/feedback_sink.hpp"
 #include "viewmodel/history_model.hpp"
@@ -137,6 +139,8 @@ struct AppPlatform
     viewmodel::Clipboard& m_Clipboard;
     /// Whether the platform has a share sheet at all (false on the desktop stub, so QML hides the control).
     bool m_ShareAvailable = false;
+    /// Where a file to share is made (`ej::bridge::export_directory`); the launch empties it.
+    QString m_ExportDirectory = {};
 };
 
 /// The composition root (Stage 3, 3.11): builds the services in the order they depend on each other, connects them,
@@ -145,7 +149,8 @@ struct AppPlatform
 ///
 /// Order of construction (destruction is the reverse):
 ///   gateway, SettingsModel (load), DocumentRegistry, PlatformFeedbackSink, LogSession (load), UndoController,
-///   BoardModel, ErrorPickerModel, TimelineModel (follows the open log), ShareService, DayWatcher, HistoryModel.
+///   BoardModel, ErrorPickerModel, TimelineModel (follows the open log), ShareService, DayWatcher, HistoryModel,
+///   ErrorCountsModel, CsvExportModel.
 ///
 /// Lifetime contract. A model dies before the documents it observes: the open document is held by `LogSession`, which
 /// is built before every model, and a past log is held by `HistoryModel`, which is built after `UndoController` and so
@@ -169,6 +174,8 @@ class AppRoot final : public QObject
     Q_PROPERTY(ej::viewmodel::DayWatcher* day READ day CONSTANT)
     Q_PROPERTY(ej::viewmodel::SettingsModel* settings READ settings CONSTANT)
     Q_PROPERTY(ej::viewmodel::ShareService* share READ share CONSTANT)
+    Q_PROPERTY(ej::viewmodel::ErrorCountsModel* errorCounts READ error_counts CONSTANT)
+    Q_PROPERTY(ej::viewmodel::CsvExportModel* csvExport READ csv_export CONSTANT)
 
 public:
     AppRoot(const viewmodel::Environment& environment, const AppPlatform& platform, StartedStorage storage,
@@ -226,6 +233,14 @@ public:
     {
         return &m_Share;
     }
+    [[nodiscard]] viewmodel::ErrorCountsModel* error_counts()
+    {
+        return &m_ErrorCounts;
+    }
+    [[nodiscard]] viewmodel::CsvExportModel* csv_export()
+    {
+        return &m_CsvExport;
+    }
 
     [[nodiscard]] viewmodel::StorageGateway& gateway()
     {
@@ -271,6 +286,8 @@ private:
     viewmodel::ShareService m_Share;
     viewmodel::DayWatcher m_Day;
     viewmodel::HistoryModel m_History;
+    viewmodel::ErrorCountsModel m_ErrorCounts;
+    viewmodel::CsvExportModel m_CsvExport;
     bool m_ReviewConnected = false;
 };
 
