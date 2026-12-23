@@ -509,7 +509,7 @@ TEST_CASE("A phrase that cannot be used is refused and changes nothing", "[viewm
     const QString first = id_of(rig.m_Settings.configuration().m_ErrorTypes[0]);
     CHECK(rig.m_Settings.validateErrorPhrase("").isEmpty());
     CHECK(rig.m_Settings.validateErrorPhrase("[unit] {{gave}}").isEmpty());
-    CHECK(rig.m_Settings.validateErrorPhrase("[unit] and [unit]") == "Use [unit] once at most.");
+    CHECK(rig.m_Settings.validateErrorPhrase("[unit] and [unit]") == "Use [unit] a maximum of one time.");
     CHECK(rig.m_Settings.validateErrorPhrase("{person} left").contains("[unit]"));
     CHECK(rig.m_Settings.validateErrorPhrase("a } b").contains("on its own"));
     CHECK(rig.m_Settings.validateErrorPhrase(QString(501, 'a')).contains("500"));

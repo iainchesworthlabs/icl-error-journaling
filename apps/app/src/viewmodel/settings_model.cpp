@@ -350,7 +350,7 @@ QString error_phrase_message(ErrorPhraseError error)
     case ErrorPhraseError::UNKNOWN_PLACEHOLDER:
         return SettingsModel::tr("Words between curly brackets are not known. Use [unit] for the unit.");
     case ErrorPhraseError::REPEATED_PLACEHOLDER:
-        return SettingsModel::tr("Use [unit] once at most.");
+        return SettingsModel::tr("Use [unit] a maximum of one time.");
     case ErrorPhraseError::EMPTY:
         break;
     }
