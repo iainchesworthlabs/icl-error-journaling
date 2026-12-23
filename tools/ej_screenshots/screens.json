@@ -322,6 +322,12 @@
         },
         {
           "name": "AboutLicence"
+        },
+        {
+          "name": "Changelog"
+        },
+        {
+          "name": "WhatsNew"
         }
       ]
     },

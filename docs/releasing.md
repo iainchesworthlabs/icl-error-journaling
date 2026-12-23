@@ -7,6 +7,9 @@
    first job without it. A pre-release (`v1.2.0-rc.1`) can skip this step: its notes are the fragments
    still in `changelog.d/`, which stay there for the final release. `changelog_tool.py notes --version 1.2.0
    --allow-pending` prints the notes a release would get.
+   The What's New sheet and the changelog page of the app have their own short list, `apps/app/qml/components/WhatsNewNotes.qml`. Give the new
+   version its lines there, and the same lines, each after `- `, in `store/appstore/en-AU/release_notes.txt`. A test
+   compares the two when the project has that version.
 3. Tag the merge commit: `git tag -s v1.2.0 && git push origin v1.2.0`. The tag must point at a
    commit on `develop` and must be semantic version form; a suffix such as `-rc.1` makes a pre-release.
    The version before the suffix must equal `VERSION` in `project()` in `CMakeLists.txt` and `version`
@@ -17,23 +20,23 @@
    is built: macOS and Linux are development and CI platforms only, and Windows is not supported.
 5. The publish job waits for approval in the `release` environment, then writes `SHA512SUMS`,
    detached GPG signatures, an SPDX SBOM and build provenance, creates the GitHub Release, and for a
-   final release fast-forwards `main` to the tag.
+   final release fast-forwards `main` to the tag. The GitHub Release of a final version is a draft.
+6. When the version is on the App Store, publish the draft on the Releases page, so that the latest release on GitHub is the
+   version that people can install. A pre-release is published at once.
 
-`main` only ever moves by that fast-forward. The docs site does not wait for a release, and a merge to `develop` does not publish it either: the owner approves it ([below](#publishing-the-documentation)).
+`main` only ever moves by that fast-forward. The docs site does not wait for a release, and a merge to `develop` that changes it publishes it ([below](#publishing-the-documentation)).
 
 ## Publishing the documentation
 
 The documentation site, at {{ site_url }}, is published from the branch `site`, not from a release, so a change to the
-pages can go up on its own and a release does not carry it. **A merge that changes the site previews itself, and your
-approval publishes it:**
+pages can go up on its own and a release does not carry it. **A merge that changes the site publishes it:**
 
-1. Merge the change into `develop`. The `Docs stage` run on that push builds the site and deploys it to a preview address
-   (`/_preview/field-test/stage-<commit>/` on the company site), which the run summary and the run's deployment name.
-2. Look at the preview. Open the run, choose **Review deployments**, tick `release` and **Approve**. (Reject, or do nothing,
-   and the live site stays as it is. A newer merge replaces a run that is waiting.)
-3. The approved job moves `site` to that commit, the push starts `docs.yml`, and the live site follows in a few minutes.
+1. Look at the preview of the pull request. Its address is in a comment on the pull request.
+2. Merge the change into `develop`. The `Docs stage` run on that push builds the site, deploys it to a preview address
+   (`/_preview/field-test/stage-<commit>/` on the company site) and moves `site` to that commit.
+3. The push to `site` starts `docs.yml`, and the live site follows in a few minutes.
 
-To publish what `develop` holds at once, with no preview and no approval, run:
+To publish what `develop` holds at once, with no preview, run:
 
 ```sh
 gh workflow run publish-site.yml --ref develop
