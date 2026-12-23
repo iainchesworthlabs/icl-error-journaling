@@ -16,14 +16,20 @@ commit SHA. Dependabot proposes the SHA bump; the pull request also needs
 | Change to what the Android build reads, or a manual run | Android build (`android-build.yml`, not required): the unsigned APK and bundle of `android-release`, checked by `tools/ci/check_android_package.py`. A pull request runs it for the Android paths; the push to `develop` runs it for any change to `libs/`, `apps/` or the build files |
 | Push to `develop`, a manual run, or a pull request with the label `android-emulator` | Android emulator smoke test (`android-emulator.yml`, not required, below): the x86_64 build starts on an API 36 emulator and survives Home and a return |
 | Pull request that changes the documentation site (`docs/`, `mkdocs.yml`, `tools/docs/`, `config/sample-config.json`) | The site build and a preview (`docs.yml`, [Publishing the site](#publishing-the-site)). A change to the site's own files plans no build ([below](#a-site-update-runs-no-build-and-publishing-it-runs-no-ci)). The hook `tools/docs/demo_setup_hook.py` adds `demo/demo-setup.ejconfig`, a copy of the sample setup, for App Review (Stage 11, 11.3) |
-| Push to `develop` that changes the documentation site | `docs-stage.yml` builds the site and deploys it to a preview address, then waits for the owner's approval in the `release` environment. On approval it moves the branch `site` to that commit, and the push to `site` runs `docs.yml`, which deploys the live site. Nothing is published without the approval ([Publishing the site](#publishing-the-site)) |
-| Manual run of Publish site, on `develop` | `publish-site.yml` moves the branch `site` to the tip of `develop` at once, without a preview or an approval. The push to `site` runs `docs.yml`, which deploys the site, and no other workflow ([Publishing the site](#publishing-the-site)) |
+| Push to `develop` that changes the documentation site | `docs-stage.yml` builds the site and deploys it to a preview address, then moves the branch `site` to that commit, and the push to `site` runs `docs.yml`, which deploys the live site. No approval is needed ([Publishing the site](#publishing-the-site)) |
+| Manual run of Publish site, on `develop` | `publish-site.yml` moves the branch `site` to the tip of `develop` at once, without a preview. The push to `site` runs `docs.yml`, which deploys the site, and no other workflow ([Publishing the site](#publishing-the-site)) |
 | Nightly | CodeQL; the kill harness at 1,000 random kills (`kill-nightly.yml`); the weekly CI metrics (`ci-metrics.yml`, Mondays 06:00 UTC) |
+| Weekly | Workflow analysis with zizmor (`zizmor.yml`, Mondays); Dependabot's updates of the actions, vcpkg, Ruby and Python packages (`.github/dependabot.yml`), with `dependabot-auto-merge.yml` turning on auto-merge |
 | Hourly | The Actions cache prune (`cache-prune.yml`, below) |
 | Every 15 minutes | Cancel the runs of merge-queue entries that are gone (`cancel-orphan-queue-runs.yml`, below) |
 | Manual run of the Stage 2 exit gate | The kill harness at 10,000 random kills on Linux and macOS (`kill-gate.yml`) |
 | Tag `v*` | Release: the source archive, and the signed iOS build for TestFlight |
 | Manual run of Store metadata | `store-metadata.yml` uploads the listing in `store/` to App Store Connect or the Play Console with fastlane (`fastlane/Fastfile`, pinned in `Gemfile.lock`). It never uploads a build, submits for review, releases or starts a rollout; `tools/tests/test_store_upload_guard.py` fails if it would. Given `build`, the number of a build that is already processed in TestFlight, it attaches that build to the version and reads it back (deliver would do that only when it submits); `inspect` prints each version's build and the latest builds with their processing state. With `screenshots_run` (a push-to-`develop` `ci.yml` run) it downloads that run's `screenshots` artifact and stages the iPhone and iPad sets for deliver (`tools/store/stage_appstore_screenshots.py`); the job has `actions: read` for that. Only from `develop` or a tag (Stage 11, 11.7) |
+
+**Policy** checks the branch name, the commit text, the pull request text, the committed files, action pinning, the changelog
+fragment and the licence data. `tools/ci/precheck.py` runs the same checks before a push. The job reads the pull request text
+from the event that started the run. An edit to the title or the description starts no run, and a re-run of the job reads the
+old text, so a corrected description is checked at the next push.
 
 The Plan job reads `.github/ci/plan.json`. A change to documentation only builds nothing. A path
 the plan does not recognise builds everything.
@@ -173,7 +179,7 @@ filter keeps from running never reports. It installs Qt's iOS kit and the macOS 
 looks inside the device bundle (`apps/app/packaging/ios/verify_app.sh`); it needs no secret. The signed build and the TestFlight upload are the `ios` job of `release.yml`
 (`docs/releasing.md`).
 
-There is no Windows leg and no desktop package: Windows, Android and desktop packaging are outside v1. Run every leg on a
+There is no Windows leg and no desktop package: both are out of scope. Android is built and smoke-tested, and not released. Run every leg on a
 branch with `gh workflow run ci.yml --ref <branch>`, and the iOS build with `gh workflow run ios-build.yml --ref <branch>`.
 Nothing in CI runs on a device or in the simulator: the bundle is built and inspected, not started.
 
@@ -258,7 +264,7 @@ changes `cmake/`, `tools/licences/` or `apps/app/CMakeLists.txt`, because they c
 ## Platform layout check
 
 The **Plan** job of `ci.yml` runs `tools/ci/check_platform_layout.py`. For a `src/platform` directory that holds both
-`ios/` and `desktop/` (the bridge), every `ios/<name>.mm` needs a `<name>.cpp` in `desktop/` and in every other sibling directory (`android/` once Stage 9 adds it), and the reverse; a `.mm` file may
+`ios/` and `desktop/` (the bridge), every `ios/<name>.mm` needs a `<name>.cpp` in `desktop/` and in every other sibling directory (`android/`), and the reverse; a `.mm` file may
 exist only under `src/platform/ios`; and the library's CMake must compile that directory with `-fobjc-arc`. A helper
 private to the iOS directory (`top_view_controller`) is listed in the script and needs no stub. Its unit tests are in
 `tools/tests/test_platform_layout.py`.
@@ -348,25 +354,30 @@ tracked file. The unit tests are in `tools/tests/test_store_text.py`.
 ## Publishing the site
 
 The guide, support and privacy pages are one MkDocs site, served at `https://iainchesworthlabs.com/field-test/` from a
-private S3 bucket behind CloudFront. A merge to `develop` that changes it **previews itself, and the owner's approval
-publishes it**; a release of the application does not carry it, so a change to the pages goes up on its own.
+private S3 bucket behind CloudFront. A merge to `develop` that changes it **publishes it**,
+after a preview deploy; a release of the application does not carry it, so a change to the pages goes up on its own.
 
-- **Preview, then approve.** `docs-stage.yml` runs on a push to `develop` that changes the site's inputs (`docs/**`,
-  `mkdocs.yml`, `requirements/docs.txt`, `tools/docs/**`, `config/sample-config.json`, `docs.yml` or `docs-stage.yml`). It
-  builds the site once (`site-artifact: docs-site`) and deploys that build to
+- **Preview, then publish.** `docs-stage.yml` runs on a push to `develop` that changes the site's inputs (`docs/**`,
+  `mkdocs.yml`, `requirements/docs.txt`, `tools/docs/**` or `config/sample-config.json`). A change to a workflow alone starts
+  no run. It builds the site once (`site-artifact: docs-site`) and deploys that build to
   `https://iainchesworthlabs.com/_preview/field-test/stage-<commit>/` (public to anyone with the link, `noindex`, gone after
   14 days; role `DOCS_PREVIEW_ROLE_ARN`, limited to `_preview/field-test/*`), and writes the address in the run summary and on
-  the deployment. Its last job then waits at the `release` environment, which has the owner as its required reviewer. Open the
-  run, look at the preview, and choose **Review deployments**, **Approve**: that job moves `site` (below), and the live site
-  follows in a few minutes. Reject, or leave it, and the live site stays as it is. A newer merge replaces a run that is
-  waiting, so the run that waits is the latest commit. A run that lacks a secret deploys no preview and offers no release.
+  the deployment. Its last job then moves `site` (below), and the live site follows in a few minutes. No approval is needed,
+  so read the preview of the pull request before the merge, and hold text about a version until that version is on the App
+  Store. A newer merge replaces a run that has not finished. A run that lacks a secret deploys no preview and publishes
+  nothing.
+- **The `site` environment.** It is separate from `release`, which is for application releases only, so that the repository page
+  shows the state of each. It has no reviewer. GitHub creates it on the first run;
+  `.github/repo-settings.json` limits it to `develop` when `admin/apply.sh --only environments` of `icl-common-infra` is run.
+- **No GitHub Pages.** The site is not on GitHub Pages. Run `admin/apply.sh` with `--only`: a run for everything also turns
+  Pages on.
 - **The `site` branch.** `site` holds the commit of `develop` that the live site was last built from: source, not built pages
-  (it is not a `gh-pages` branch). Nothing moves it but the approved `release` job of `docs-stage.yml` and
+  (it is not a `gh-pages` branch). Nothing moves it but the `release` job of `docs-stage.yml` and
   `publish-site.yml`, both with the release bot's App token, and nobody opens a pull request into it. It is always an ancestor
   of `develop`. Nothing is forced, so `site` only moves forward along `develop`.
 - **To publish without a preview**, run `gh workflow run publish-site.yml --ref develop`, or *Run workflow* on the Actions
   page with `develop` chosen. The workflow moves `site` to the tip of `develop` at once (it creates the branch the first
-  time), with no preview and no approval, and a run on any other branch does nothing. What `develop` holds went through the
+  time), with no preview, and a run on any other branch does nothing. What `develop` holds went through the
   merge queue. Build the site first (`mkdocs serve`) and read the pages that changed.
 - **The deploy.** The push to `site` starts `docs.yml`, which builds that commit once (`site-artifact: docs-site`) and calls
   `docs-deploy-aws.yml` of `icl-common-infra` (prefix `field-test`, `production-ref: refs/heads/site`). That assumes an IAM
@@ -386,20 +397,12 @@ publishes it**; a release of the application does not carry it, so a change to t
 - **Rulesets.** `branch-names` lets the name `site` exist, and `site-publish-only` lets only the release bot create, move or
   delete it. The deploy role trusts a push to that branch, so whoever could push `site` could publish. Both are files in
   `.github/rulesets/`.
-- **What the owner does before it can run** (none of it is done by the agents that work on this repository), in this order:
-    1. From the merge of `publish-site.yml`, a push to `develop` no longer deploys the site.
-    2. Apply the rulesets: `admin/apply.sh --repo iainchesworthlabs/icl-error-journaling --only rulesets` of
-       `icl-common-infra`, run in the root of this repository with `RELEASE_BOT_APP_ID` set, as a dry run and then with
-       `--apply`. It updates `branch-names` and creates `site-publish-only`.
-    3. In the company site's repository, set **`publishRef: 'site'`** (the live role trusts one branch only, and its default is
-       `develop`) **and `previewPushRef: 'develop'`** (the preview role also trusts a push to `develop`, and still writes
-       `_preview/field-test/*` only) on the `field-test` entry of `infra/lib/apps.ts`, update its comment, the README row and
-       the tests, merge, and deploy the stack.
-    4. Merge a change to the site into `develop`. Its `Docs stage` run deploys the preview; approve it on the run page, and
-       check `https://iainchesworthlabs.com/field-test/`. (Or run `gh workflow run publish-site.yml --ref develop` for the
-       first publication.) Before step 3 the preview job cannot assume its role: the run goes red and `Explain a failed
-       preview` says why, offers no release, and the live site stays as it is.
-  Until step 3 the live site is untouched and stays as it is.
+- **Setup outside this repository.** In the company site's repository, the `field-test` entry of
+  `infra/lib/apps.ts` needs `publishRef: 'site'` (the live role trusts one branch only) and `previewPushRef: 'develop'` (the
+  preview role also trusts a push to `develop`, and still writes `_preview/field-test/*` only). The rulesets here are applied
+  with `admin/apply.sh --repo iainchesworthlabs/icl-error-journaling --only rulesets` of `icl-common-infra`, run in the root of
+  this repository with `RELEASE_BOT_APP_ID` set, as a dry run and then with `--apply`. Both are the owner's to change. If a
+  deploy or preview job cannot assume its role, its `Explain a failed ...` step says why and the live site stays as it is.
 
 ## The site address
 
@@ -409,16 +412,17 @@ The address of the site ([Publishing the site](#publishing-the-site)) is written
   `tools/docs/site_address_hook.py` fills it in at build time. A page never writes the host out.
 - The files that cannot read `mkdocs.yml` hold the same address: `store/appstore/en-AU/support_url.txt`,
   `privacy_url.txt`, `marketing_url.txt` and the demo setup address in `store/appstore/review_information/notes.txt`.
-  `tools/ci/check_site_address.py` compares them (and `check_store_text.py` reads the host from `mkdocs.yml` too). The
-  app's own constant joins the list with the in-app help (Stage 10, 10.6).
+  `tools/ci/check_site_address.py` compares them (and `check_store_text.py` reads the host from `mkdocs.yml` too).
+- The app's own copy is `siteUrl` in `apps/app/qml/components/HelpTopics.qml`. `tools/ci/check_help_links.py` holds it to
+  `site_url`.
 - `.github/repo-settings.json` has a `homepage` with the address. It is the owner's file and is not read by a check.
 
 **Moving the site.** Nothing in the repository is tied to the host except the lines above, so a move is: (1) the owner
 prepares the new address (DNS, the bucket and the deploy role, which are not files in this repository); (2) one pull
 request changes `site_url`, the files the check names and the `prefix` of the deploy jobs, and it fails until they all
-agree; (3) the owner updates the `homepage` in the repository settings and uploads the store URLs again. The site moved
-from `github.io` to `iainchesworthlabs.com/field-test/` before any store submission, so no old address has to stay alive.
-Do a move before a store submission: a store URL that changes later needs a new submission.
+agree; (3) the owner updates the `homepage` in the repository settings and uploads the store URLs again. The
+installed app opens the guide, support and privacy pages at the address it was built with, so after a move the old address has
+to redirect for as long as an old version is in use. A store URL that changes needs a new submission.
 
 ## The Field Test pages
 
@@ -456,7 +460,8 @@ in `libs/ios_bridge/include/error_journaling/document_types.hpp`, when the expor
 `public.data` or does conform to `public.json` (the system would preview an AirDropped file), when the document types do not name the exported
 type (role Viewer, rank Owner) and `public.json` (rank Alternate), when `LSSupportsOpeningDocumentsInPlace` is not
 false, when `UIFileSharingEnabled` is on, when `CADisableMinimumFrameDurationOnPhone` is not true (a ProMotion phone
-would run the app at 60 Hz, U7), or when a usage-description key appears. It also reads the privacy manifest,
+would run the app at 60 Hz, U7), or when a usage-description key appears other than the two that dictation needs (microphone and
+speech recognition). It also reads the privacy manifest,
 `apps/app/packaging/ios/PrivacyInfo.xcprivacy`, and fails unless tracking is false, the tracking domains and collected
 data types are empty, and each accessed API category is one of Apple's with an application's reason code for it. Its unit
 tests are in `tools/tests/test_ios_plist.py`. On the built bundle `verify_app.sh` checks that the manifest is there and
@@ -472,7 +477,7 @@ two PNGs are 1206 x 2622 px (402 x 874 pt at 3x) and opaque; and the colour is t
 `verify_app.sh` then looks for the image and the colour, light and dark, in the built bundle's `Assets.car` (`assetutil --info`).
 The test `launch.image_current` (label `ui`, every `ctest` run) renders the launch skeleton again with `ej_launch_image
 --check` and fails, with the command that rewrites them, when the PNGs differ from what the QML draws now (exact inside the
-tiles, 2 levels of a channel elsewhere). Later packages add the entitlements.
+tiles, 2 levels of a channel elsewhere). `verify_app.sh --signed` checks the entitlements (`docs/releasing.md`, "Entitlements").
 
 ## Confidentiality check
 

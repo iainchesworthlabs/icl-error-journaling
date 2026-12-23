@@ -17,23 +17,23 @@
    is built: macOS and Linux are development and CI platforms only, and Windows is not supported.
 5. The publish job waits for approval in the `release` environment, then writes `SHA512SUMS`,
    detached GPG signatures, an SPDX SBOM and build provenance, creates the GitHub Release, and for a
-   final release fast-forwards `main` to the tag.
+   final release fast-forwards `main` to the tag. The GitHub Release of a final version is a draft.
+6. When the version is on the App Store, publish the draft on the Releases page, so that the latest release on GitHub is the
+   version that people can install. A pre-release is published at once.
 
-`main` only ever moves by that fast-forward. The docs site does not wait for a release, and a merge to `develop` does not publish it either: the owner approves it ([below](#publishing-the-documentation)).
+`main` only ever moves by that fast-forward. The docs site does not wait for a release, and a merge to `develop` that changes it publishes it ([below](#publishing-the-documentation)).
 
 ## Publishing the documentation
 
 The documentation site, at {{ site_url }}, is published from the branch `site`, not from a release, so a change to the
-pages can go up on its own and a release does not carry it. **A merge that changes the site previews itself, and your
-approval publishes it:**
+pages can go up on its own and a release does not carry it. **A merge that changes the site publishes it:**
 
-1. Merge the change into `develop`. The `Docs stage` run on that push builds the site and deploys it to a preview address
-   (`/_preview/field-test/stage-<commit>/` on the company site), which the run summary and the run's deployment name.
-2. Look at the preview. Open the run, choose **Review deployments**, tick `release` and **Approve**. (Reject, or do nothing,
-   and the live site stays as it is. A newer merge replaces a run that is waiting.)
-3. The approved job moves `site` to that commit, the push starts `docs.yml`, and the live site follows in a few minutes.
+1. Look at the preview of the pull request. Its address is in a comment on the pull request.
+2. Merge the change into `develop`. The `Docs stage` run on that push builds the site, deploys it to a preview address
+   (`/_preview/field-test/stage-<commit>/` on the company site) and moves `site` to that commit.
+3. The push to `site` starts `docs.yml`, and the live site follows in a few minutes.
 
-To publish what `develop` holds at once, with no preview and no approval, run:
+To publish what `develop` holds at once, with no preview, run:
 
 ```sh
 gh workflow run publish-site.yml --ref develop
@@ -42,7 +42,7 @@ gh workflow run publish-site.yml --ref develop
 No CI runs for either, and a pull request that changed only the site's files ran no build to get to `develop`
 ([CI](ci.md#a-site-update-runs-no-build-and-publishing-it-runs-no-ci)). Publish after a release too, if the pages are to
 describe the version that is out: a merge that changes no site input starts no `Docs stage` run, so use `publish-site.yml`
-for that. ([Publishing the site](ci.md#publishing-the-site) has the details and the one-off setup.)
+for that. ([Publishing the site](ci.md#publishing-the-site) has the details.)
 
 ## The guide's pictures
 
@@ -56,15 +56,17 @@ is out of date: look at them against the app, and read the guide page that goes 
 ## Store listings
 
 The App Store and Google Play listings are text in `store/`. After the
-release workflow has put the build in TestFlight (and, with Stage 9, the bundle in Play internal testing):
+release workflow has put the build in TestFlight:
 
-1. Run **Store metadata** (`gh workflow run store-metadata.yml --ref v1.0.0 -f store=appstore -f version=1.0.0 -f
-   build=<run number> -f first_release=true`). It puts the listing text and the review notes on that version in App
+1. Run **Store metadata** (`gh workflow run store-metadata.yml --ref v1.2.0 -f store=appstore -f version=1.2.0 -f
+   build=<run number> -f phased=true`). It puts the listing text and the review notes on that version in App
    Store Connect (and the screenshots, with `-f screenshots_run=<ci run>`), then attaches the build and reads it back.
    The build must be in TestFlight and processed: the run says so and fails when it is not, and can be run again. Run
-   it with `-f inspect=true` to see which build each version holds. Leave `first_release` false after 1.0.0, and set
-   `phased` true for later versions (decision D10).
-2. Run it with `-f store=play` for the Play listing text and graphics. It needs the secret `PLAY_SERVICE_ACCOUNT_JSON`.
+   it with `-f inspect=true` to see which build each version holds. `phased` asks for a phased release (decision D10).
+   `first_release` was for 1.0.0 only, because App Store Connect refuses What's New on a first version: leave it false, and
+   update `store/appstore/en-AU/release_notes.txt` for each version.
+2. Run it with `-f store=play` for the Play listing text and graphics. It needs the secret `PLAY_SERVICE_ACCOUNT_JSON`. The Android
+   application is not released, and no workflow signs or uploads a bundle.
 3. The owner checks both consoles, answers what the upload cannot (App Privacy, age rating, Data safety, content rating,
    the Accessibility Nutrition Labels, price and countries; the labels are declared from `docs/accessibility-labels.md`, which
    says what each one rests on, what needs a device pass and what is not applicable), then submits for review and, after approval, releases. The workflow never does these.
@@ -84,11 +86,11 @@ The public key is `docs/signing-key.asc`. Its fingerprint is published in `SECUR
 A project that builds for Android or iOS follows section 7.7 of the standard in `icl-common-infra`, and signs and
 distributes an iOS build with the shared actions described in `docs/ios-signing.md` there. An ad-hoc IPA lists the devices'
 identifiers and so belongs only in a private repository; neither a release asset nor a workflow artifact is private in a
-public one. So the template ships the TestFlight way only.
+public one, so this project ships through TestFlight only.
 
 ### iOS and TestFlight
 
-`apps/app` is the Qt Quick application `ej_app` (an empty window with a placeholder for the board). The path from compile
+`apps/app` is the Qt Quick application `ej_app`. The path from compile
 to TestFlight (compile, sign, check, validate with Apple, upload) is `apps/app/packaging/ios.cmake` and
 `apps/app/packaging/ios/`, the `ios` job of `release.yml` and `ios-build.yml`. Both workflows install Qt's iOS kit and
 the macOS host kit at the version in `.github/toolchain-versions.json`, and the presets chain vcpkg's toolchain to the
@@ -103,8 +105,8 @@ kit's. The iPhone is portrait only and the iPad turns to all four orientations a
   other run (`gh workflow run release.yml --ref <branch>`) has Apple validate the IPA and stops. The IPA is a workflow
   artifact for 7 days under the name `ios-appstore`, and is never put on the release.
 - **One identifier.** `ERROR_JOURNALING_APPLICATION_ID` in `CMakeLists.txt` is the bundle identifier
-  (`com.iainchesworthlabs.<app>`, the same string as the Android application id will be). The two workflows repeat it as
-  `BUNDLE_ID`, and `verify_app.sh` fails when the bundle says otherwise. `tools/instantiate.py` sets all three.
+  (`com.iainchesworthlabs.fieldtest`) and the Android application id. The workflows repeat it as
+  `BUNDLE_ID`, and `verify_app.sh` fails when the bundle says otherwise.
 - **Build number.** `CFBundleVersion` is `ERROR_JOURNALING_IOS_BUILD_NUMBER` (the run number in the release job), or the
   project version when empty. TestFlight refuses a number that is not higher than every earlier one for the same version.
 - **Property list.** `ITSAppUsesNonExemptEncryption` is `false`, which is the owner's declaration to Apple that the

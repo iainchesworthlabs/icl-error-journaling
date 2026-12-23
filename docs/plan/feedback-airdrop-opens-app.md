@@ -1,5 +1,7 @@
 # Feedback: an AirDropped setup file should open in the app
 
+**Status:** built in #257, in 1.0.0. This page is the plan as it was approved. The result of the device pass (task 6) is not recorded here.
+
 Tester feedback from the first AirDrop of a setup file between two iPhones: Settings > Import or export > Export this
 setup, then AirDrop. The receiving phone accepted the transfer and then showed the file as a page of JSON text. The
 tester had to tap the share button on that page and choose Field Test before the import started. With the app installed
