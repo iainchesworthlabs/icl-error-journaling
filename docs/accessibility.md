@@ -2,28 +2,28 @@
 template: marketing.html
 title: Accessibility
 title_tag: "Accessibility: Field Test"
-description: "What is in place in Field Test and on this site to make them usable by as many people as possible."
+description: "The accessibility functions of Field Test and of this site."
 ---
 <section class="ft-head"><div class="icl-wrap">
 <h1>Accessibility</h1>
-<p class="icl-lead">This is what is in place. It lists only what has been checked.</p>
+<p class="icl-lead">This page gives the accessibility functions. We did a check of each function in the list.</p>
 </div></section>
 
 <section class="ft-text">
 <h2>The app</h2>
 <ul>
-<li><strong>Text size.</strong> The app follows your device's text size setting.</li>
-<li><strong>Light and dark.</strong> The app follows your device's appearance.</li>
-<li><strong>Touch targets.</strong> Buttons and rows are at least 44 points high.</li>
-<li><strong>Not colour alone.</strong> Each tile carries a label as well as a colour.</li>
-<li><strong>VoiceOver.</strong> Every button, row and tile has a name that VoiceOver reads.</li>
-<li><strong>Voice Control.</strong> The name of a control contains the words that it shows, so you can say &ldquo;Tap&rdquo; and those words. The app's tests check this on every screen.</li>
+<li><strong>Text size.</strong> The app uses the text size that you set on your device.</li>
+<li><strong>Light and dark.</strong> The app uses the appearance that you set on your device.</li>
+<li><strong>Touch targets.</strong> Buttons and rows have a minimum height of 44 points.</li>
+<li><strong>Not colour alone.</strong> Each tile has a label and a colour.</li>
+<li><strong>VoiceOver.</strong> Each button, row and tile has a name that VoiceOver reads.</li>
+<li><strong>Voice Control.</strong> The name of a control contains the words that it shows, so you can say &ldquo;Tap&rdquo; and those words. The tests of the app examine this on each screen.</li>
 </ul>
 <h2>This site</h2>
 <ul>
-<li>These pages work without JavaScript. The Guide's search needs it.</li>
-<li>They follow your device's light or dark setting.</li>
-<li>The site's colours are checked against the WCAG 2.2 AA contrast levels when the site is built.</li>
+<li>These pages operate without JavaScript. JavaScript is necessary only for the search in the Guide.</li>
+<li>The pages use the light or dark setting of your device.</li>
+<li>A test compares the colours with the WCAG 2.2 AA contrast levels each time that we build the site.</li>
 </ul>
-<p>If something does not work for you, tell us on the <a href="../support/">Support</a> page.</p>
+<p>If you have an accessibility problem, tell us. The <a href="../support/">Support</a> page tells you how.</p>
 </section>

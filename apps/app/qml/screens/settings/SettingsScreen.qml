@@ -44,10 +44,14 @@ Item {
     property var boards: null
     // How shared text is written (ExportPreferences): `nameExport`. Null leaves the Names row out.
     property var exportPreferences: null
-    // The About pages (PRF-12): the AboutModel, and the bridge's timing line that five taps on the Version row show. Without a
+    // The About pages (PRF-12): the AboutModel, and the bridge's timing line that five taps on the changelog's first heading show. Without a
     // model there is no About row.
     property var about: null
     property string timingText
+    // Whether the timing line is shown on the changelog page.
+    property bool timingShown: false
+    // Which versions this app has (WhatsNewState), for the changelog behind the Version row of the About page. Null: no changelog.
+    property var whatsNew: null
 
     signal errorTypesRequested
     // The interaction types editor and the People screen (Stage 14, 4.5): the second board's setup.
@@ -237,13 +241,27 @@ Item {
 
         SettingsAboutPage {
             about: root.about
-            timingText: root.timingText
+            changelogAvailable: root.whatsNew !== null
+            onChangelogRequested: stack.push(changelogPage)
             topInset: frame.topInset
             onCloseRequested: stack.pop()
             onOpenUrlRequested: url => root.openUrlRequested(url)
             onLicenceRequested: licenceId => stack.push(licencePage, {
                     "licenceId": licenceId
                 })
+        }
+    }
+
+    Component {
+        id: changelogPage
+
+        SettingsChangelogPage {
+            whatsNew: root.whatsNew
+            timingText: root.timingText
+            timingShown: root.timingShown
+            topInset: frame.topInset
+            onCloseRequested: stack.pop()
+            onTimingToggled: root.timingShown = !root.timingShown
         }
     }
 

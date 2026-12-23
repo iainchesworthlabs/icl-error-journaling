@@ -2,81 +2,88 @@
 template: marketing.html
 title: Privacy
 title_tag: "Privacy: Field Test"
-description: "Field Test collects no data about you. What the app stores, where it is kept and what leaves your device."
+description: "Field Test does not collect data about you. This page tells you what the app stores, where, and what goes out of your device."
 layout: prose
 ---
 # Privacy
 
 Last changed: 23 December 2026.
 
-**Field Test collects no data about you.** It has no accounts, no analytics, no advertising and no crash reporting,
-and it does not send anything over the internet. This page says what that means in practice.
+**Field Test does not collect data about you.** It has no accounts, no analytics, no advertising and no crash
+reporting. It does not send data over the internet. This page explains this in more detail.
 
-<div class="icl-callout"><p><strong>In one minute</strong>
-Field Test collects no data about you. It has no account, no analytics, no advertising and no crash reporting, and it does not send anything over the internet. Your logs and setup stay on your device. They leave only when you share them, to the place you pick. The App Store lists the app as Data Not Collected.</p>
-<p><strong>Check it yourself</strong>
-The source code is public under the GNU General Public License, version 3 or later.</p></div>
+<div class="icl-callout"><p><strong>Summary</strong>
+Field Test does not collect data about you. It has no account, no analytics, no advertising and no crash reporting. It does not send data over the internet. Your logs and your setup stay on your device. They go out of the app only when you share, copy or export them. The App Store lists the app as Data Not Collected.</p>
+<p><strong>You can examine the source code</strong>
+The source code is public. Its licence is the GNU General Public License, version 3 or later.</p></div>
 
 ## What the app stores
 
-- **Your logs.** Each day's entries, the notes you type and the day's details (unit, place, software versions (the main one and any others you add), date and
-  your name as the tester).
-- **People you add.** Only if you turn on the second board and choose to type a name (see below).
-- **Your setup.** The error types, places and note templates you set up, and your preferences, such as the time format.
-- **A few settings of the app itself**, such as whether you have closed the tip on the Log screen, whether the optional second board is on, which board you used last, how names are written in a shared log and the label
-  of an observation line. They are a switch and a word in a small file of their own; they are not in your logs and not in a setup file.
+- **Your logs.** The entries of each day, the notes that you type, and the details of the day. The details are the unit, the
+  location, the software versions, the date and your name as the tester.
+- **People that you add.** Only if you set the second board to on and type a name (see below).
+- **Your setup.** The error types, locations and note templates that you make, and your preferences, for example the time
+  format.
+- **Some settings of the app.** For example: if you closed the tip on the Log screen, if the second board is on, and which
+  board you used last. They also include how a shared log shows names, and the label of an observation line. These settings
+  are in a small file. They are not in your logs, and they are not in a setup file.
 
 ## People you add
 
-If you turn on the second board (Observations), you can keep a short list of people, so that you type a name once and pick it
-later. The list is yours: the app never fills it in, and a log that names nobody has no names in it.
+If you set the second board (Observations) to on, you can keep a short list of people. You type a name one time, then you
+can select it from the list. The app does not add names to the list. If you do not add a person to a log, the app does not
+add a name to that log.
 
-- **Where the names are.** In a file of their own in the app's storage, and in the app's database. A log's own record holds
-  only a number for each person, never the name, so a name you remove is gone from the app (Settings, People, Forget).
-  Entries that named that person stay and then read "someone". You can also retire a person: the name leaves the picker and stays
-  on past entries.
-- **What leaves the device.** Only what you share or copy, at the level of detail you choose in Settings (the default is
-  initials: "Alex Sample" is written "A.S."; the other choices are the full name and "someone"). Share, Copy and Copy
-  log all follow that choice, also for a log you share again later. Review and the board show the full name, because they
-  stay on the device. The setup file you can export holds no people, and there is no way to export the list itself.
-- **Deleting a log** deletes its entries, and the people on them are no longer linked to it. It does not remove anyone from your
-  list. Use Forget for that.
-- **Anything else you type.** A name that you type into a note or into the text of an observation is part of that entry's text, like
-  any other note. Forget does not change it.
-- **Your device backup** holds the list with the rest of the app's files, as described below. Forgetting a person does not
-  change a backup that was made before.
-- The developer receives none of it: the app sends nothing over the internet.
+- **Where the names are.** The names are in a file in the storage of the app, and in the database of the app. The record of a
+  log has only a number for each person, not the name. To remove a name from the app, open Settings, then People, and select
+  Forget. The entries for that person stay, and they show "someone". You can also retire a person. Then the name is not in
+  the picker, but it stays on past entries.
+- **What goes out of the device.** Only the data that you share or copy. In Settings, you select how the text shows names. The
+  default is initials: for "Alex Sample", the text shows "A.S.". You can also select the full name or "someone". Share, Copy
+  and Copy log all use this setting. The app also uses it when you share a past log again. Review and the board show the full
+  name, because they stay on the device. A setup file does not contain people, and you cannot export the list.
+- **When you delete a log,** the app deletes its entries and their links to people. It does not remove people from your list.
+  To remove a person from the list, use Forget.
+- **Names in other text.** If you type a name into a note or an observation, the name is part of that text.
+  Forget does not change it.
+- **Your device backup** contains the list and the other files of the app. When you forget a person, a backup from before that
+  time does not change.
+- The developer does not get this data. The app does not send data over the internet.
 
 ## The microphone
 
-Field Test uses the microphone for one thing: dictating a note. Nothing listens until you tap the microphone in the note
-field, and it stops when you tap it again, after a minute of silence, or when you leave the app. The first time, the
-phone asks you to allow the microphone and speech recognition. The words are recognised by your phone, on the phone:
-no sound and no text are sent to the developer, to Apple or to anyone else, and the sound is not recorded or
-kept. If your phone cannot recognise speech on the phone for your language, the microphone is not shown. You can turn
-the permission off at any time in the phone's Settings; typing keeps working.
+Field Test uses the microphone only when you dictate a note. The app does not listen until you tap the microphone in the
+note field. It stops when you tap the microphone again, after one minute of silence, or when you go out of the app. The first
+time, the phone asks you to allow the microphone and speech recognition.
+
+Your phone recognises the words on the phone. The app does not send sound or text to the developer, to Apple or to other
+companies. It does not record or keep the sound. If your phone cannot recognise speech in your language on the phone, the
+app does not show the microphone. You can remove the permission at any time in the Settings of the phone. Then you can
+continue to type notes.
 
 ## Where it is stored
 
-Only on your phone or tablet, in the space the system gives the app. Other apps cannot read it. On iPhone and iPad the
-files use the system's data protection, so they stay locked after a restart until the device is first unlocked.
+Your data is only on your phone or tablet, in the storage that the system gives to the app. Other apps cannot read it. On
+iPhone and iPad, the files use the data protection of the system. After the device starts again, the files stay locked until
+you unlock the device for the first time.
 
 ## What leaves your device
 
-Only what you choose to send, to where you choose to send it:
+Only the data that you send, and only to the location that you select. The profiler is the one exception:
 
-- **Share.** When you share a log, the system's share sheet opens and you pick where it goes (a chat app, email, Files).
-  The developer does not receive it.
+- **Share.** When you share a log, the share sheet of the system opens. You select where the log goes, for example a chat app,
+  email or Files. The developer does not get it.
 - **Copy.** When you copy a log, it goes to your clipboard.
-- **Export a setup file.** The file goes where you save or send it.
-- **[Profiling](#profiling), from version 1.1.** Only while the profiler is on, a computer on the same network can read times and data about your device.
-- **Open a link.** The app has links to the project's pages (this site and the source code). A link opens in your
-  browser, which then makes its own connection. The app itself makes no connection to the internet.
+- **Export a setup file.** The file goes to the location where you save it or send it.
+- **[Profiling](#profiling), from version 1.1.** Only while the profiler is on, a computer on the same network can read times
+  and data about your device.
+- **Open a link.** The app has links to the pages of the project (this site and the source code). A link opens in your
+  browser, and the browser makes the connection. The app does not make a connection to the internet.
 
 ## Profiling
 
-From version 1.1, Field Test has a profiler for the persons who develop the app. The Tracy program, on a computer on the same network, can read
-how much time each part of the app uses. When a computer connects, the profiler sends this data to it:
+From version 1.1, Field Test has a profiler for the persons who develop the app. The Tracy program, on a computer on the
+same network, can read how much time each part of the app uses. When a computer connects, the profiler sends this data to it:
 
 - Times, and the names of the parts of the app.
 - The processor, the memory and the system version of your device.
@@ -85,24 +92,25 @@ how much time each part of the app uses. When a computer connects, the profiler 
 The profiler does not send your logs, your notes, your setup or the names of people in them. While it is on, the app also announces
 itself on that network, and any computer on that network can connect. The profiler does not use the internet.
 
-- **App Store version:** the profiler is off. To turn it on, open Settings, then About Field Test. Tap
-  the version to open the changelog, and tap the heading of the newest version five times. Go back, open Developer, and turn on Profiling. The app keeps this switch in a small file of its own.
+- **App Store version:** the profiler is off. To turn it on, open Settings, then About Field Test. Tap the version
+  to open the changelog, and tap the heading of the newest version five times. Go back, open Developer, and turn on
+  Profiling. The app keeps this switch in a small file of its own.
 - **TestFlight test versions:** the profiler is on. You can turn it off on the same page.
 
 While the profiler is on, iOS asks if the app can use your local network. The app operates correctly if you do not allow it.
 
 ## Your device backup
 
-The app's files are part of your device's normal backup, if you have one switched on: iCloud or a computer backup on
-iPhone and iPad. <!-- When Android ships, add: Google's backup on Android. -->That is your own backup under your own account, and the developer cannot see
-it. If you do not want your log in a backup, switch the backup off for the device or delete the log in the app.
+If the backup of your device is on, it includes the files of the app. On iPhone and iPad, this is an iCloud backup or a
+computer backup. <!-- When Android ships, add: Google's backup on Android. -->The backup is in your account, and the developer
+cannot see it. If you do not want your log in a backup, set the backup of the device to off, or delete the log in the app.
 
 ## Deleting your data
 
-- **A day's log:** delete it in the app (History, then the log).
-- **Everything:** delete the app. Its logs, setup and settings are deleted with it. A copy of the data that is in a device
-  backup stays there until that backup is replaced or deleted.
+- **The log of one day:** delete it in the app (History, then the log).
+- **All the data:** delete the app. This also deletes its logs, its setup and its settings. If there is a copy of the data in
+  a device backup, it stays there until you replace or delete that backup.
 
 ## Questions
 
-See [Support](support.md). Support is through GitHub issues.
+See [Support](support.md). Support is only through GitHub issues.

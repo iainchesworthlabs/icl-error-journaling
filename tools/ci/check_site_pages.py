@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXED = ["index.html", "privacy/index.html", "support/index.html", "guide/index.html", "demo/demo-setup.ejconfig",
          "how-to-use/index.html", "features/index.html", "faq/index.html", "whats-new/index.html",
          "accessibility/index.html", "press/index.html", "theme.css"]
-ALLOWED_HOSTS = {"github.com", "www.gnu.org"}
+ALLOWED_HOSTS = {"apps.apple.com", "github.com", "www.gnu.org"}
 # Pictures that still show an old name of the app ("CS Bingo Board"): not for the Field Test pages until they are re-rendered
 # (the owner does that on a Mac with Qt; docs/guide/screenshots.json lists them). Remove a name here when it is done.
 STALE_PICTURES = {"first-launch.png"}
