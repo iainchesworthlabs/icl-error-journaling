@@ -23,8 +23,8 @@ import ErrorJournalingApp
 //                 screen is the only one that is made for the first frame.
 //     sheets      one SheetHost for the window, so a sheet covers the tab bar: the Other picker, the new-day alert (NewDay,
 //                 which follows `day.promptVisible`), and the screens' own sheets
-//                 (the Log screen's template prompt and Edit entry sheet, and the Edit entry sheet of Review, are put in its layer). The sheets
-//                 that a screen keeps inside itself (Settings, Today's details, the editors) cover that screen.
+//                 (the Log screen's template prompt and Edit entry sheet, the Edit entry sheet of Review, and the sheets of Settings and
+//                 its editors, are put in its layer). The sheets of Today's details stay inside it: that page has no tab bar.
 //     first run   while `settings.configured` is false, the first-launch screen (FirstLaunch) covers the tabs.
 //     what's new  with `whatsNew`, the first time a new version shows the board, the What's New sheet opens once. It waits for the
 //                 new-day alert and the import flow. A new install does not get it: the first-launch screen counts as having
@@ -524,6 +524,8 @@ Item {
                     about: root.about
                     developer: root.developer
                     timingText: root.bridge.timingSummary
+                    // The type picker and the name sheet cover the tab bar, as every sheet does.
+                    sheetLayer: root.sheetLayer
                     whatsNew: root.whatsNew
                     onErrorTypesRequested: pushPage(errorTypesPage, {})
                     onInteractionTypesRequested: pushPage(interactionTypesPage, {})

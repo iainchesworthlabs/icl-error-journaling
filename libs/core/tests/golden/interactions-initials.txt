@@ -17,3 +17,4 @@ Software Version: v1.4.2
 11:40 T| Wrong Response
 
 Totals: Wrong Response 2, Stopped Responding 1
+Observations: Paired with 4, Began task 1, Entered room 1 1, Assigned 1

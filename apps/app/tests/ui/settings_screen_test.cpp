@@ -378,7 +378,7 @@ TEST_CASE("settings.tester: Save asks the model once, a refusal shows inline and
     QQuickItem* input = fixture.require(QStringLiteral("formInput"));
     CHECK(input->property("text").toString() == "Sam Example");
     CHECK_FALSE(fixture.require(QStringLiteral("navTrailing"))->isEnabled());
-    CHECK(fixture.shows(QStringLiteral("applies from the next log")));
+    CHECK(fixture.shows(QStringLiteral("applies to the next log")));
 
     // An empty name is refused by the model: its words are under the field, the page stays and nothing was saved.
     const std::size_t before = fixture.saves();
@@ -720,7 +720,7 @@ TEST_CASE("settings.new_type: New error type names a type and puts it on the til
     CHECK(sheet->property("boardPosition").toInt() == 5);
     CHECK(fixture.shown(QStringLiteral("settingsPickerNewType")) == nullptr);
     CHECK(fixture.require(QStringLiteral("colourGroup"))->property("footer").toString() ==
-          QStringLiteral("It goes on the board at position 5."));
+          QStringLiteral("The app puts it on the board at position 5."));
     // The twelfth type in the master list (the retired one counts) takes slot 1, Sky.
     CHECK(fixture.require(QStringLiteral("colourName"))->property("text").toString() == QStringLiteral("Sky"));
     CHECK(fixture.shown(QStringLiteral("retireRow")) == nullptr);
@@ -753,7 +753,7 @@ TEST_CASE("settings.new_type: a taken name is refused in the sheet and nothing i
 
     CHECK(fixture.saves() == before);
     CHECK(fixture.shown(QStringLiteral("settingsNewType")) != nullptr);
-    CHECK(fixture.shows(QStringLiteral("There is already an error type called")));
+    CHECK(fixture.shows(QStringLiteral("There is an error type with the name")));
     CHECK(fixture.model_label(4).isEmpty());
 }
 
@@ -805,7 +805,7 @@ TEST_CASE("settings.board_limit: a change the model refuses shows its words inli
     fixture.tap(QStringLiteral("miniMoveLater"));
     QQuickItem* message = fixture.shown(QStringLiteral("settingsMessage"));
     REQUIRE(message != nullptr);
-    CHECK(fixture.shows(QStringLiteral("still being saved")));
+    CHECK(fixture.shows(QStringLiteral("must save the last change")));
     CHECK(fixture.saves() == before);
 
     // The first save finishes; the refusal stays until it is dismissed or another call succeeds.
@@ -825,7 +825,7 @@ TEST_CASE("settings.board_limit: a change the model refuses shows its words inli
     fixture.m_Ui.advance(500ms);
     CHECK(fixture.shown(QStringLiteral("sheetPanel")) != nullptr);
     CHECK(fixture.shown(QStringLiteral("settingsPickerMessage")) != nullptr);
-    CHECK(fixture.shows(QStringLiteral("still being saved")));
+    CHECK(fixture.shows(QStringLiteral("must save the last change")));
     fixture.m_Ui.settle();
 }
 
@@ -847,9 +847,9 @@ TEST_CASE("settings.export: the rows emit the requests and the result of an expo
     QSignalSpy exports(fixture.m_Screen, SIGNAL(exportRequested()));
     fixture.open_page(QStringLiteral("settingsImportExport"));
     CHECK(fixture.shown(QStringLiteral("settingsExportResult")) == nullptr);
-    CHECK(fixture.shows(QStringLiteral("does not contain any logs")));
+    CHECK(fixture.shows(QStringLiteral("does not contain logs")));
     // The note is not about one platform: no AirDrop, which Android has not got.
-    CHECK(fixture.shows(QStringLiteral("through your device’s file picker")));
+    CHECK(fixture.shows(QStringLiteral("use the file picker of your device")));
     CHECK_FALSE(fixture.shows(QStringLiteral("AirDrop")));
 
     fixture.tap(QStringLiteral("settingsExport"));
@@ -858,11 +858,11 @@ TEST_CASE("settings.export: the rows emit the requests and the result of an expo
     // The screen asks and the shell answers: the model tells how it went.
     fixture.settings().exportResult(true, QStringLiteral("Exported to Files"),
                                     QStringLiteral("field-test-setup.ejconfig"),
-                                    QStringLiteral("field-test-setup.ejconfig is ready to send."));
+                                    QStringLiteral("You can send field-test-setup.ejconfig now."));
     fixture.m_Ui.layout();
     REQUIRE(fixture.shown(QStringLiteral("settingsExportResult")) != nullptr);
     CHECK(fixture.shows(QStringLiteral("Exported to Files")));
-    CHECK(fixture.shows(QStringLiteral("field-test-setup.ejconfig is ready to send.")));
+    CHECK(fixture.shows(QStringLiteral("You can send field-test-setup.ejconfig now.")));
     fixture.tap(QStringLiteral("bannerClose"));
     CHECK(fixture.shown(QStringLiteral("settingsExportResult")) == nullptr);
 
@@ -1180,7 +1180,7 @@ TEST_CASE("settings.about: notices that cannot be read are said so, and the fact
     fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
     REQUIRE(fixture.depth() == 2);
     CHECK(fixture.shown(QStringLiteral("aboutProblem")) != nullptr);
-    CHECK(fixture.shows(QStringLiteral("could not be read")));
+    CHECK(fixture.shows(QStringLiteral("could not read")));
     CHECK(fixture.value_of(QStringLiteral("aboutVersion")) == "0.1.0");
     CHECK(fixture.m_Ui.find_items(QStringLiteral("aboutComponent")).empty());
 }

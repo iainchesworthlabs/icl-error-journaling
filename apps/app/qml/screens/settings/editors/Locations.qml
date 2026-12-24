@@ -168,7 +168,7 @@ SheetHost {
                     width: parent.width
                     visible: root.problem.length > 0
                     tone: Banner.Warning
-                    title: qsTr("That did not work")
+                    title: qsTr("The app could not do this")
                     message: root.problem
                     onCloseRequested: root.problem = ""
                 }
@@ -216,7 +216,7 @@ SheetHost {
                     width: parent.width
                     visible: repeater.count > 0
                     title: qsTr("Locations · %1").arg(repeater.count)
-                    footer: qsTr("Today’s details lists these in this order, then “Other…”. Removing one doesn’t change past logs.")
+                    footer: qsTr("Today’s details shows these in this sequence, then “Other…”. If you remove one, past logs do not change.")
 
                     Repeater {
                         id: repeater

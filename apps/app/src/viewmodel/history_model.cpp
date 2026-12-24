@@ -348,7 +348,7 @@ void HistoryModel::list_arrived(const Result<std::vector<LogSummary>, StorageErr
     if (!result)
     {
         set_loading(false);
-        emit refreshFailed(tr("The list of logs could not be read."));
+        emit refreshFailed(tr("The app could not read the list of logs."));
         m_RefreshAgain = false;
         return;
     }
@@ -526,7 +526,7 @@ void HistoryModel::openLog(const QString& logId)
     const auto id = parse_log_id(logId);
     if (!id)
     {
-        emit logOpenFailed(tr("That log could not be found."));
+        emit logOpenFailed(tr("The app could not find the log."));
         return;
     }
     m_Registry.acquire(
@@ -549,14 +549,15 @@ void HistoryModel::opened(std::uint64_t serial, Result<std::shared_ptr<LogDocume
     }
     if (!result)
     {
-        emit logOpenFailed(result.error().m_Kind == StorageErrorKind::NOT_FOUND ? tr("That log could not be found.")
-                                                                                : tr("That log could not be opened."));
+        emit logOpenFailed(result.error().m_Kind == StorageErrorKind::NOT_FOUND
+                               ? tr("The app could not find the log.")
+                               : tr("The app could not open the log."));
         return;
     }
     std::shared_ptr<LogDocument> document = std::move(*result);
     if (!document->archived())
     {
-        emit logOpenFailed(tr("Only a past log can be reviewed here."));
+        emit logOpenFailed(tr("You can review only a past log here."));
         return;
     }
     m_Opened = std::move(document);

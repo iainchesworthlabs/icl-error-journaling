@@ -67,7 +67,7 @@ EditorPage {
                 bottomPadding: Theme.space.tileGap / 2
                 color: Theme.colour.textSecondary
                 font: Theme.font.bodySmall.font
-                text: qsTr("These head every log you share.")
+                text: qsTr("These are in the header of each log that you share.")
                 wrapMode: Text.WordWrap
             }
 
@@ -127,7 +127,7 @@ EditorPage {
             horizontalAlignment: Text.AlignHCenter
             color: Theme.colour.textSecondary
             font: Theme.font.caption.font
-            text: qsTr("Error types, locations and note templates are added in Settings.")
+            text: qsTr("Add error types, locations and note templates in Settings.")
             wrapMode: Text.WordWrap
         }
     }

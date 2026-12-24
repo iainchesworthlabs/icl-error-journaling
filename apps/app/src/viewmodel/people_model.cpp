@@ -163,7 +163,8 @@ QStringList PeopleModel::recentIds(int limit) const
             used.push_back(&person);
         }
     }
-    std::ranges::stable_sort(used, [](const Person* a, const Person* b) { return *a->m_LastUsedUtc > *b->m_LastUsedUtc; });
+    std::ranges::stable_sort(used,
+                             [](const Person* a, const Person* b) { return *a->m_LastUsedUtc > *b->m_LastUsedUtc; });
     QStringList ids;
     for (const Person* person : used)
     {
@@ -220,7 +221,7 @@ QString PeopleModel::validateName(const QString& typed) const
     {
         return {};
     }
-    return name.error() == NameError::TOO_LONG ? tr("That name is too long.") : tr("Type a name.");
+    return name.error() == NameError::TOO_LONG ? tr("The name is too long.") : tr("Type a name.");
 }
 
 QString PeopleModel::matchFor(const QString& typed) const
@@ -278,7 +279,7 @@ bool PeopleModel::addPerson(const QString& typed, const QString& locationId)
     EJ_PROFILE_ZONE("people: add");
     if (!m_Available)
     {
-        emit addFailed(tr("People are not available right now."));
+        emit addFailed(tr("The list of people is not available at this time."));
         return false;
     }
     const auto name = normalise_person_name(typed.toStdString());
@@ -289,7 +290,7 @@ bool PeopleModel::addPerson(const QString& typed, const QString& locationId)
     }
     if (!matchFor(typed).isEmpty())
     {
-        emit addFailed(tr("That name is in the list already."));
+        emit addFailed(tr("The name is in the list."));
         return false;
     }
     const PersonId id = m_Environment.m_Ids.next_as<PersonId>();
@@ -311,14 +312,15 @@ bool PeopleModel::addPerson(const QString& typed, const QString& locationId)
             }
             if (!result)
             {
-                emit addFailed(tr("That name could not be saved. Please try again."));
+                emit addFailed(tr("The app could not save the name. Try again."));
                 return;
             }
             Person person = std::move(*result);
             m_Names[person.m_Id] = person.m_DisplayName;
             const QString id_text = text_of(person.m_Id.format());
             const QString name_text = text_of(person.m_DisplayName);
-            const auto at = std::ranges::lower_bound(m_People, person, [this](const Person& a, const Person& b) { return precedes(a, b); });
+            const auto at = std::ranges::lower_bound(m_People, person, [this](const Person& a, const Person& b)
+                                                     { return precedes(a, b); });
             const int row = static_cast<int>(at - m_People.begin());
             beginInsertRows({}, row, row);
             m_People.insert(at, std::move(person));

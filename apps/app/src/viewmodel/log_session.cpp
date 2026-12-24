@@ -217,7 +217,7 @@ void LogSession::finish_load(Result<Loaded, StorageError> result)
     if (!result)
     {
         set_state(State::FAILED);
-        fail_write("load", tr("The log could not be opened."));
+        fail_write("load", tr("The app could not open the log."));
         return;
     }
     if (!result->m_Stored)
@@ -310,9 +310,8 @@ void LogSession::update_unshared()
 
 void LogSession::announce_record_failed(const QString& type_id, const QString& type_name)
 {
-    // The apostrophe is typographic (U+2019), as in the designs.
-    emit recordFailed(type_id, type_name, tr("%1 wasn\xE2\x80\x99t saved").arg(type_name),
-                      tr("Nothing was added to the log. Tap %1 again to log it.").arg(type_name));
+    emit recordFailed(type_id, type_name, tr("The app did not save %1").arg(type_name),
+                      tr("The app did not add an entry to the log. Double-tap %1 to log it again.").arg(type_name));
 }
 
 QString LogSession::location_text() const
@@ -361,8 +360,10 @@ QVariantList LogSession::extra_versions() const
     {
         QVariantMap row;
         row.insert(QStringLiteral("label"), to_qstring(std::string(extra.label())));
-        row.insert(QStringLiteral("version"), to_qstring(extra.has_version() ? extra.m_Version.format() : std::string{}));
-        row.insert(QStringLiteral("commit"), to_qstring(extra.has_version() ? std::string(extra.m_Version.commit()) : std::string{}));
+        row.insert(QStringLiteral("version"),
+                   to_qstring(extra.has_version() ? extra.m_Version.format() : std::string{}));
+        row.insert(QStringLiteral("commit"),
+                   to_qstring(extra.has_version() ? std::string(extra.m_Version.commit()) : std::string{}));
         row.insert(QStringLiteral("unset"), !extra.has_version());
         rows.append(row);
     }
@@ -522,7 +523,7 @@ bool LogSession::can_write(const char* operation)
     }
     if (m_StartingNewLog)
     {
-        fail_write(operation, tr("A new log is being started. Try again in a moment."));
+        fail_write(operation, tr("The app must complete the new log first. Wait, then try again."));
         return false;
     }
     return true;
@@ -550,7 +551,7 @@ void LogSession::command_finished(const char* operation, const Result<void, Stor
     --m_OwnPending;
     if (!result)
     {
-        fail_write(operation, tr("That could not be saved. Please try again."));
+        fail_write(operation, tr("The app could not save this. Try again."));
     }
     if (finished)
     {
@@ -566,7 +567,7 @@ bool LogSession::settle(const char* operation, const Result<void, DocumentError>
         --m_OwnPending;
         if (submitted.error().m_Code == DocumentError::Code::QUEUE_FULL)
         {
-            fail_write(operation, tr("Too many changes are waiting to be saved. Try again in a moment."));
+            fail_write(operation, tr("The app must save many changes. Wait, then try again."));
         }
         return false;
     }
@@ -665,7 +666,7 @@ bool LogSession::attachDraft(const QString& entryId)
         {
             if (error->m_AttachedNote.has_value())
             {
-                return "That entry has a note already.";
+                return "This entry has a note.";
             }
             error->m_AttachedNote = text;
             return std::nullopt;
@@ -674,12 +675,12 @@ bool LogSession::attachDraft(const QString& entryId)
         {
             if (interaction->m_AttachedNote.has_value())
             {
-                return "That entry has a note already.";
+                return "This entry has a note.";
             }
             interaction->m_AttachedNote = text;
             return std::nullopt;
         }
-        return "Only an error or an observation takes a note.";
+        return "You can add a note only to an error or an observation.";
     };
     {
         Entry probe = *found;
@@ -955,7 +956,7 @@ QString LogSession::header_message(const HeaderError& error) const
         case UnitNumber::Error::LEADING_ZERO:
             return tr("A unit number does not start with 0.");
         case UnitNumber::Error::TOO_LONG:
-            return tr("A unit number has at most 9 digits.");
+            return tr("A unit number has a maximum of 9 digits.");
         case UnitNumber::Error::BAD_ENVIRONMENT:
             return tr("An environment uses lower-case letters, digits and dashes.");
         }
@@ -964,17 +965,17 @@ QString LogSession::header_message(const HeaderError& error) const
         switch (error.m_SoftwareVersion.value_or(SoftwareVersion::Error::NOT_DIGITS))
         {
         case SoftwareVersion::Error::EMPTY:
-            return tr("Enter a software version, like 1.4.2.");
+            return tr("Enter a software version, for example 1.4.2.");
         case SoftwareVersion::Error::WRONG_COMPONENT_COUNT:
-            return tr("Use three numbers separated by dots, like 1.4.2.");
+            return tr("Use three numbers with dots between them, for example 1.4.2.");
         case SoftwareVersion::Error::NOT_DIGITS:
-            return tr("Use digits and dots only, like 1.4.2.");
+            return tr("Use only digits and dots, for example 1.4.2.");
         case SoftwareVersion::Error::LEADING_ZERO:
             return tr("A number in a version does not start with 0.");
         case SoftwareVersion::Error::TOO_LONG:
-            return tr("A number in a version has at most 9 digits.");
+            return tr("A number in a version has a maximum of 9 digits.");
         case SoftwareVersion::Error::COMMIT_NOT_HEX:
-            return tr("A commit uses the numbers 0 to 9 and the letters a to f only.");
+            return tr("A commit uses only the numbers 0 to 9 and the letters a to f.");
         case SoftwareVersion::Error::COMMIT_LENGTH:
             return tr("A commit has 7 to 12 characters.");
         }
@@ -983,30 +984,30 @@ QString LogSession::header_message(const HeaderError& error) const
         switch (error.m_ExtraVersions.value_or(ExtraVersionsError::MALFORMED))
         {
         case ExtraVersionsError::EMPTY_LABEL:
-            return tr("Give this version a name, like Influencer.");
+            return tr("Give this version a name, for example Influencer.");
         case ExtraVersionsError::LABEL_TOO_LONG:
-            return tr("A name has at most 20 characters.");
+            return tr("A name has a maximum of 20 characters.");
         case ExtraVersionsError::LABEL_CHARACTERS:
-            return tr("A name uses letters, numbers, spaces and dashes only.");
+            return tr("A name uses only letters, numbers, spaces and dashes.");
         case ExtraVersionsError::LABEL_IS_SOFTWARE:
-            return tr("Software is the name of the main version above. Use another name.");
+            return tr("Software is the name of the primary version. Use a different name.");
         case ExtraVersionsError::DUPLICATE_LABEL:
-            return tr("Another version already has that name.");
+            return tr("A different version has this name.");
         case ExtraVersionsError::INVALID_VERSION:
         case ExtraVersionsError::MALFORMED:
-            return tr("Use three numbers separated by dots, like 1.4.2.");
+            return tr("Use three numbers with dots between them, for example 1.4.2.");
         }
         break;
     case Kind::EMPTY_LOCATION:
         return tr("Enter a location.");
     case Kind::UNCHANGED:
-        return tr("That is already the current value.");
+        return tr("This value is the same as the current value.");
     case Kind::UNKNOWN_ENTRY:
     case Kind::NOT_A_HEADER_CHANGE:
     case Kind::DUPLICATE_ID:
         break;
     }
-    return tr("That value is not accepted.");
+    return tr("The app cannot use this value.");
 }
 
 QString LogSession::validateHeaderValue(const QString& fieldKey, const QString& text) const
@@ -1014,7 +1015,7 @@ QString LogSession::validateHeaderValue(const QString& fieldKey, const QString& 
     const auto field = header_field_from_key(to_utf8(fieldKey));
     if (!field)
     {
-        return tr("That field cannot be changed.");
+        return tr("You cannot change this field.");
     }
     const std::string value = to_utf8(text.trimmed());
     HeaderValues scratch;
@@ -1027,7 +1028,7 @@ QString LogSession::validateHeaderValue(const QString& fieldKey, const QString& 
         const auto length = utf8_code_points(value);
         if (!length || *length > MAX_HEADER_TEXT_CODE_POINTS)
         {
-            return tr("That location is too long.");
+            return tr("The location name is too long.");
         }
     }
     return {};
@@ -1050,7 +1051,7 @@ QString LogSession::validateUnit(const QString& digits, const QString& environme
         const bool offered = std::ranges::find(choices, env) != choices.end();
         if (!offered && to_utf8(unit_environment()) != env)
         {
-            return tr("Choose an environment from the list.");
+            return tr("Select an environment from the list.");
         }
     }
     return {};
@@ -1104,7 +1105,7 @@ QString LogSession::validateVersion(const QString& version, const QString& commi
     const QString trimmed = version.trimmed();
     if (trimmed.contains(QLatin1Char('+')))
     {
-        return tr("Use digits and dots only, like 1.4.2.");
+        return tr("Use only digits and dots, for example 1.4.2.");
     }
     if (const QString refusal = validateHeaderValue(QStringLiteral("software_version"), trimmed); !refusal.isEmpty())
     {
@@ -1195,16 +1196,22 @@ ExtraRows read_extra_rows(const QVariantList& rows)
             fail_row(kept.error());
             continue;
         }
-        // A name with no number and no commit has no value yet: a version that carried over to this log and is still to be typed.
+        // A name with no number and no commit has no value yet: a version that carried over to this log and is still to
+        // be typed.
         const bool no_value = version.isEmpty() && commit.isEmpty();
-        const auto parsed = no_value ? Result<SoftwareVersion, SoftwareVersion::Error>(*SoftwareVersion::parse("0.0.0")) : SoftwareVersion::parse(to_utf8(version), to_utf8(commit));
+        const auto parsed = no_value ? Result<SoftwareVersion, SoftwareVersion::Error>(*SoftwareVersion::parse("0.0.0"))
+                                     : SoftwareVersion::parse(to_utf8(version), to_utf8(commit));
         if (version.contains(QLatin1Char('+')) || !parsed)
         {
             fail_row(ExtraVersionsError::INVALID_VERSION);
             continue;
         }
-        const bool twice = std::ranges::any_of(out.m_Versions, [&](const LabelledVersion& other)
-                                               { return QString::fromStdString(std::string(other.label())).compare(to_qstring(*kept), Qt::CaseInsensitive) == 0; });
+        const bool twice = std::ranges::any_of(out.m_Versions,
+                                               [&](const LabelledVersion& other)
+                                               {
+                                                   return QString::fromStdString(std::string(other.label()))
+                                                              .compare(to_qstring(*kept), Qt::CaseInsensitive) == 0;
+                                               });
         if (twice)
         {
             fail_row(ExtraVersionsError::DUPLICATE_LABEL);
@@ -1325,7 +1332,7 @@ QString LogSession::previewHeaderChange(const QString& fieldKey, const QString& 
 {
     if (m_State != State::OPEN || !m_Document)
     {
-        return tr("There is no log to change yet.");
+        return tr("There is no log to change.");
     }
     if (const QString refusal = validateHeaderValue(fieldKey, text); !refusal.isEmpty())
     {
@@ -1335,7 +1342,7 @@ QString LogSession::previewHeaderChange(const QString& fieldKey, const QString& 
     const auto when = timestamp_for_local(localSeconds);
     if (!field || !when)
     {
-        return tr("That time is not valid.");
+        return tr("The time is incorrect.");
     }
 
     // The change is applied to a copy of the mirror, and the copy is rendered by the code that renders the timeline.
@@ -1349,7 +1356,7 @@ QString LogSession::previewHeaderChange(const QString& fieldKey, const QString& 
     const auto line = render_entry_line(scratch, id, context);
     if (!line)
     {
-        return tr("This change cannot be shown yet.");
+        return tr("The app cannot show this change at this time.");
     }
     return to_qstring(*line);
 }
@@ -1404,7 +1411,7 @@ void LogSession::write_draft_now()
     {
         if (!alive.expired() && !result)
         {
-            fail_write("saveDraft", tr("Your note could not be kept. Please try again."));
+            fail_write("saveDraft", tr("The app could not keep your note. Try again."));
         }
     };
     m_Gateway.run(std::move(work), std::move(done));
@@ -1421,8 +1428,8 @@ bool LogSession::startNewLog()
     m_StartingNewLog = true;
     emit pendingWritesChanged();
 
-    // The new log's header: the tester and today's date, and the names of the other versions of the log being archived with no
-    // value yet (HDR-05, HDR-10). Nothing else carries over.
+    // The new log's header: the tester and today's date, and the names of the other versions of the log being archived
+    // with no value yet (HDR-05, HDR-10). Nothing else carries over.
     HeaderValues header;
     header.m_Tester = tester_for_new_log();
     header.m_LocalDate = today();
@@ -1474,7 +1481,7 @@ void LogSession::attempt_new_log(LogId new_id, HeaderValues header)
         if (!result)
         {
             // The store keeps the old log open when it fails.
-            fail_write("startNewLog", tr("A new log could not be started. Your current log is unchanged."));
+            fail_write("startNewLog", tr("The app could not start a new log. Your current log did not change."));
             emit pendingWritesChanged();
             return;
         }

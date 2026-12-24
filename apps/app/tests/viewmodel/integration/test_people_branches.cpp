@@ -70,7 +70,7 @@ TEST_CASE("picker.unavailable: with no list of people the picker says so and cha
     QSignalSpy failed(&people, &PeopleModel::addFailed);
     CHECK_FALSE(people.addPerson("Alex Sample", {}));
     REQUIRE(failed.count() == 1);
-    CHECK(failed.at(0).at(0).toString() == "People are not available right now.");
+    CHECK(failed.at(0).at(0).toString() == "The list of people is not available at this time.");
 
     // Touching someone with no list is quiet, and a name is still told as "someone".
     people.touch({unknown_person(), "not an id"});
@@ -93,12 +93,12 @@ TEST_CASE("settings.people_model: with no list of people every change is refused
     REQUIRE_FALSE(admin.available());
 
     const QString who = unknown_person();
-    CHECK(admin.addPerson("Alex Sample", {}) == "People are not available right now.");
-    CHECK(admin.renamePerson(who, "Alex Sample") == "People are not available right now.");
-    CHECK(admin.setLocation(who, NORTH) == "People are not available right now.");
-    CHECK(admin.setRetired(who, true) == "People are not available right now.");
-    CHECK(admin.setRetired(who, false) == "People are not available right now.");
-    CHECK(admin.forgetPerson(who) == "People are not available right now.");
+    CHECK(admin.addPerson("Alex Sample", {}) == "The list of people is not available at this time.");
+    CHECK(admin.renamePerson(who, "Alex Sample") == "The list of people is not available at this time.");
+    CHECK(admin.setLocation(who, NORTH) == "The list of people is not available at this time.");
+    CHECK(admin.setRetired(who, true) == "The list of people is not available at this time.");
+    CHECK(admin.setRetired(who, false) == "The list of people is not available at this time.");
+    CHECK(admin.forgetPerson(who) == "The list of people is not available at this time.");
     CHECK(admin.count() == 0);
 }
 
@@ -148,7 +148,7 @@ TEST_CASE("picker.add: a name that is empty, too long, repeated or lands on a ba
     CHECK_FALSE(people.addPerson(QString(61, 'x'), {}));
     REQUIRE(failed.count() == 2);
     CHECK(failed.at(0).at(0).toString() == "Type a name.");
-    CHECK(failed.at(1).at(0).toString() == "That name is too long.");
+    CHECK(failed.at(1).at(0).toString() == "The name is too long.");
     CHECK(people.validateName("Alex Sample").isEmpty());
     CHECK(people.matchFor("").isEmpty());
     CHECK(people.matchFor(QString(61, 'x')).isEmpty());
@@ -182,7 +182,7 @@ TEST_CASE("picker.write_order: a name the store refuses after the mirror allowed
     QSignalSpy added(&people, &PeopleModel::personAdded);
     REQUIRE(people.addPerson("Alex Sample", {}));
     rig.wait_until([&failed] { return failed.count() == 1; });
-    CHECK(failed.at(0).at(0).toString() == "That name could not be saved. Please try again.");
+    CHECK(failed.at(0).at(0).toString() == "The app could not save the name. Try again.");
     CHECK(added.count() == 0);
     CHECK(people.count() == 0);
 }
@@ -332,11 +332,11 @@ TEST_CASE("settings.people_model: a name is checked against the others, not agai
 
     CHECK(admin.validateName("", {}) == "Type a name.");
     CHECK(admin.validateName("   ", {}) == "Type a name.");
-    CHECK(admin.validateName(QString(61, 'x'), {}) == "That name is too long.");
-    CHECK(admin.validateName("alex  SAMPLE", {}) == "That name is in the list already.");
-    CHECK(admin.validateName("alex  SAMPLE", jordan) == "That name is in the list already.");
+    CHECK(admin.validateName(QString(61, 'x'), {}) == "The name is too long.");
+    CHECK(admin.validateName("alex  SAMPLE", {}) == "The name is in the list.");
+    CHECK(admin.validateName("alex  SAMPLE", jordan) == "The name is in the list.");
     CHECK(admin.validateName("alex  SAMPLE", alex).isEmpty());
-    CHECK(admin.validateName("alex  SAMPLE", "not an id") == "That name is in the list already.");
+    CHECK(admin.validateName("alex  SAMPLE", "not an id") == "The name is in the list.");
     CHECK(admin.validateName("Pat Stand-in", {}).isEmpty());
 
     QSignalSpy changed(&admin, &PeopleAdminModel::changed);
@@ -434,7 +434,7 @@ TEST_CASE("settings.people_model: a change the store refuses is told, and the li
     REQUIRE(admin.setLocation(jordan, NORTH).isEmpty());
     REQUIRE(admin.setRetired(pat, true).isEmpty());
     rig.wait_until([&failed] { return failed.count() == 3; });
-    CHECK(failed.at(0).at(0).toString() == "That change could not be saved. Please try again.");
+    CHECK(failed.at(0).at(0).toString() == "The app could not save the change. Try again.");
     rig.settle();
     CHECK(changed.count() == 0);
 }

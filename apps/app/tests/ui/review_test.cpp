@@ -169,10 +169,10 @@ TEST_CASE("review.copy: Copy-all and Copy put the export and the line on the cli
 
         // "Copied" is shown and announced once, and goes away by itself.
         REQUIRE(announced.count() == 1);
-        CHECK(announced.at(0).at(0).toString() == QStringLiteral("Copied the whole log"));
+        CHECK(announced.at(0).at(0).toString() == QStringLiteral("The app copied the full log"));
         CHECK(s.visible("reviewCopied"));
         CHECK(input::require_interface(s.item("reviewCopied"))->text(QAccessible::Name) ==
-              QStringLiteral("Copied the whole log"));
+              QStringLiteral("The app copied the full log"));
         QObject* timer = s.m_Review->findChild<QObject*>(QStringLiteral("copiedTimer"));
         REQUIRE(timer != nullptr);
         CHECK(timer->property("running").toBool());
@@ -276,7 +276,7 @@ TEST_CASE("review.share: Share log calls shareOpenLog once, is disabled while sh
         s.m_Rig.layout();
         REQUIRE(s.visible("reviewNotice"));
         CHECK(text_in(s.m_Rig, QStringLiteral("bannerTitle"), s.named("reviewNotice")) ==
-              QStringLiteral("The log was not shared"));
+              QStringLiteral("The app did not share the log"));
         s.m_Rig.tap(s.named("bannerClose", s.named("reviewNotice")));
         s.m_Rig.layout();
         CHECK_FALSE(s.visible("reviewNotice"));
@@ -400,11 +400,9 @@ TEST_CASE("review.rows: markup in a row's words is shown as the words it is", "[
     QQuickItem* review = s.m_Review;
     REQUIRE(review != nullptr);
     QString styled;
-    QMetaObject::invokeMethod(review, "styledLine", Q_RETURN_ARG(QString, styled),
-                              Q_ARG(QString, QStringLiteral("T|")),
+    QMetaObject::invokeMethod(review, "styledLine", Q_RETURN_ARG(QString, styled), Q_ARG(QString, QStringLiteral("T|")),
                               Q_ARG(QString, QStringLiteral("Began <b>task</b> & more")));
-    CHECK(QTextDocumentFragment::fromHtml(styled).toPlainText() ==
-          QStringLiteral("T| Began <b>task</b> & more"));
+    CHECK(QTextDocumentFragment::fromHtml(styled).toPlainText() == QStringLiteral("T| Began <b>task</b> & more"));
 }
 
 TEST_CASE("review.voiceover: a row is one button reading the whole line and opening Edit", "[ui][review]")
@@ -551,7 +549,8 @@ TEST_CASE("review.discoverable: the copy button says Copy log, and a log with en
         QQuickItem* hint = s.item("reviewHint");
         REQUIRE(hint != nullptr);
         CHECK(hint->isVisible());
-        CHECK(hint->property("text").toString() == QStringLiteral("Tap a line to edit it. Swipe left for Copy and Delete."));
+        CHECK(hint->property("text").toString() ==
+              QStringLiteral("Tap a line to edit it. Swipe left to show Copy and Delete."));
     }
 
     SECTION("an empty log has no hint")

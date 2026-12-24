@@ -275,7 +275,7 @@ TEST_CASE("time_tumbler.error: the refusal of the model is shown under the colum
     Fixture f;
     const double height = f.rig.geometry(f.tumbler).height();
     const QString message =
-        QStringLiteral("That time does not exist on that day, because the clocks go forward. Choose another time.");
+        QStringLiteral("This time does not occur on this day, because the clocks go forward. Select a different time.");
     QAccessibleInterface* group = QAccessible::queryAccessibleInterface(f.tumbler);
     REQUIRE(group != nullptr);
     CHECK(group->text(QAccessible::Description).isEmpty());

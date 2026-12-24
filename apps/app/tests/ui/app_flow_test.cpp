@@ -677,6 +677,40 @@ TEST_CASE("app.sheets: Today's details covers the tab bar and closes on \"Start 
     CHECK(app.need(QStringLiteral("shellTabs"))->isEnabled());
 }
 
+TEST_CASE(
+    "app.settings_sheets: the type picker and the name sheet of Settings cover the tab bar, which is off under them",
+    "[ui][app]")
+{
+    App app;
+    app.choose_tab(SETTINGS_TAB);
+    QQuickItem* settings = app.need(QStringLiteral("settingsScreen"));
+    QQuickItem* tab_bar = app.need(QStringLiteral("shellTabBar"));
+    const double window_bottom = app.shell->mapToScene(QPointF(0, app.shell->height())).y();
+    const auto bottom_of = [](const QQuickItem* item) { return item->mapToScene(QPointF(0, item->height())).y(); };
+
+    // The picker of a tile is in the window's layer, reaches the foot of the window and turns the tab bar off.
+    REQUIRE(QMetaObject::invokeMethod(settings, "addTypeAt", Q_ARG(int, 1)));
+    app.play();
+    QQuickItem* picker = app.need(QStringLiteral("settingsTypePicker"));
+    CHECK(picker->property("isOpen").toBool());
+    CHECK(parent_name(picker) == QStringLiteral("sheetHostLayer"));
+    CHECK(bottom_of(picker) == window_bottom);
+    CHECK_FALSE(tab_bar->isEnabled());
+
+    // So is the name sheet that "New error type…" opens over it.
+    app.tap(QStringLiteral("settingsPickerNewType"));
+    app.play();
+    QQuickItem* name_sheet = app.need(QStringLiteral("settingsNewType"));
+    CHECK(name_sheet->property("isOpen").toBool());
+    CHECK(parent_name(name_sheet) == QStringLiteral("sheetHostLayer"));
+    CHECK(bottom_of(name_sheet) == window_bottom);
+    CHECK_FALSE(tab_bar->isEnabled());
+
+    REQUIRE(QMetaObject::invokeMethod(name_sheet, "close"));
+    app.play();
+    CHECK(tab_bar->isEnabled());
+}
+
 TEST_CASE("app.flow: log taps with the haptic first, a note, undo, Review, Edit, Share, Settings and back", "[ui][app]")
 {
     App app;
@@ -2958,9 +2992,10 @@ TEST_CASE("help.entry_points: every screen of the entry point table has its help
     close_help(app);
 }
 
-TEST_CASE("help.import_errors: a refused file has a help button and the \"How to fix a setup file\" row, which opens "
-          "the guide",
-          "[ui][help]")
+TEST_CASE(
+    "help.import_errors: a refused file has a help button and the \"How to correct a setup file\" row, which opens "
+    "the guide",
+    "[ui][help]")
 {
     App app;
     app.add_file("broken.json", "{ this is not a setup file");
@@ -2983,7 +3018,7 @@ TEST_CASE("help.import_errors: a refused file has a help button and the \"How to
 
     QQuickItem* row = app.ui.find_item(QStringLiteral("fixGuideRow"), errors);
     REQUIRE(row != nullptr);
-    CHECK(row->property("text").toString() == QStringLiteral("How to fix a setup file"));
+    CHECK(row->property("text").toString() == QStringLiteral("How to correct a setup file"));
     CHECK(app.url_opener->property("opened").toList().isEmpty());
     REQUIRE(QMetaObject::invokeMethod(row, "activated"));
     const QVariantList opened = app.url_opener->property("opened").toList();
@@ -3011,7 +3046,7 @@ TEST_CASE("help.sheet: a topic reads in order, \"Read more\" asks for its guide 
     CHECK(read_more_tree.front().m_Name == QStringLiteral("Read more in the guide"));
     CHECK(read_more_tree.front().m_InAccessibleTree);
     CHECK(app.need(QStringLiteral("helpOfflineNote"))->property("text").toString() ==
-          QStringLiteral("The guide opens in your browser. This help works without a connection."));
+          QStringLiteral("The guide opens in your browser. You can read this help without a connection."));
 
     // Nothing is opened until "Read more" is asked for, and then the opener gets the topic's address, once.
     CHECK(app.url_opener->property("opened").toList().isEmpty());

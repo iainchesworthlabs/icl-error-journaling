@@ -1,8 +1,8 @@
-One tap logs the error and the time
-Light or dark, the board stays clear
-Note templates for what you write every day
-The whole day, in time order
-Share the day's log as plain text
-Every earlier day, kept on your device
-Set up the board your way
-On iPad, the board and the log side by side
+Double-tap to log the error and the time
+The board is clear in light or dark appearance
+Note templates for the text that you write each day
+All the entries of the day, in time sequence
+Share the log as plain text
+The logs of previous days stay on your device
+Set up your own board
+On iPad, see the board and the log at the same time

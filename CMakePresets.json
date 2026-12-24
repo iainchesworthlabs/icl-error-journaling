@@ -56,7 +56,7 @@
     },
     {
       "name": "windows-msvc-release",
-      "displayName": "Windows, MSVC, Release (the developer machine only; CI has no Windows leg)",
+      "displayName": "Windows, MSVC, Release, Tracy on",
       "inherits": ["base", "tracy"],
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "cacheVariables": {

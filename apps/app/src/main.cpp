@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app_root.hpp"
 #include "build_info.hpp"
+#include "data_folder.hpp"
 #include "error_journaling/build_channel.hpp"
 #include "error_journaling/config_exporter.hpp"
 #include "error_journaling/config_importer.hpp"
@@ -77,13 +78,14 @@ int main(int argc, char* argv[])
 
     const QGuiApplication app(argc, argv);
     name_the_program();
+    // The desktop entry of the Linux package, which gives the window its name and icon there. Nothing reads it
+    // elsewhere.
+    QGuiApplication::setDesktopFileName(QStringLiteral("com.iainchesworthlabs.fieldtest"));
     QCommandLineParser parser;
     parser.addOption(smoke_test);
     parser.addOption(data_dir);
     parser.parse(QCoreApplication::arguments());
-    const QString data_path = parser.isSet(data_dir)
-                                  ? parser.value(data_dir)
-                                  : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
 
     // The profiler, before anything worth measuring (docs/profiling.md). Not in the smoke test, which opens no port.
     const ej::bridge::BuildChannel channel =

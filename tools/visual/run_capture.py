@@ -31,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 DEFAULT_EXE = ROOT / "build" / "windows-msvc-release" / "apps" / "app" / "ej_ui_tests.exe"
-DEFAULT_QT = Path(os.environ.get("ICL_QT_ROOT", r"C:\Repos\common\qt\6.12.0\msvc2022_64"))
+DEFAULT_QT = Path(os.environ.get("ICL_QT_ROOT", r"C:\Repos\common\qt\6.12.1\msvc2022_64"))
 
 
 def run(command: list[str], env: dict[str, str] | None = None) -> int:

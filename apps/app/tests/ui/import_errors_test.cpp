@@ -12,9 +12,9 @@ using namespace ej::ui::editors;
 namespace
 {
 
-const QStringList MESSAGES{
-    QStringLiteral("Error type 3 has no name."), QStringLiteral("Locations 1 and 2 are both called North Site."),
-    QStringLiteral("Note template 1: the line in the log has no {value} where the answer goes.")};
+const QStringList MESSAGES{QStringLiteral("Error type 3 has no name."),
+                           QStringLiteral("Locations 1 and 2 have the same name, North Site."),
+                           QStringLiteral("Note template 1: the line in the log has no {value} for the answer.")};
 
 } // namespace
 
@@ -26,9 +26,10 @@ TEST_CASE("import.errors: every message is a row, in the order of the file", "[u
 
     CHECK(row_names(world, QStringLiteral("messageRow")) == MESSAGES);
     CHECK(item(world, QStringLiteral("messageGroup"))->property("title").toString() == QStringLiteral("3 problems"));
-    CHECK(shows_text(world, QStringLiteral("This file can’t be imported")));
-    CHECK(
-        shows_text(world, QStringLiteral("Nothing was changed. Fix these in the file, in this order, and try again.")));
+    CHECK(shows_text(world, QStringLiteral("The app cannot import this file")));
+    CHECK(shows_text(
+        world, QStringLiteral(
+                   "Your setup did not change. Correct these errors in the file, in this sequence, and try again.")));
 }
 
 TEST_CASE("import.errors: each message has the warning sign, and the buttons follow the design", "[ui][import]")

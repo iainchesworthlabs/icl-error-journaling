@@ -26,11 +26,12 @@ enum Tone
     TONE_ERROR = 2
 };
 
-const QString WRITE_FAILED_TITLE = QStringLiteral("Stopped Responding wasn't saved");
-const QString WRITE_FAILED_MESSAGE = QStringLiteral("Nothing was added to the log. Tap Stopped Responding again to log it.");
-const QString RECOVERY_TITLE = QStringLiteral("Your log was repaired");
-const QString RECOVERY_MESSAGE = QStringLiteral(
-    "The app closed unexpectedly. It recovered 1 entry from its journal: 10:20 T| Stopped Responding. Nothing was lost.");
+const QString WRITE_FAILED_TITLE = QStringLiteral("The app did not save Stopped Responding");
+const QString WRITE_FAILED_MESSAGE =
+    QStringLiteral("The app did not add an entry to the log. Double-tap Stopped Responding to log it again.");
+const QString RECOVERY_TITLE = QStringLiteral("The app repaired your log");
+const QString RECOVERY_MESSAGE = QStringLiteral("The app closed unexpectedly. It recovered 1 entry from its journal: "
+                                                "10:20 T| Stopped Responding. Nothing was lost.");
 
 QQuickItem* load_banner(UiRig& rig, int tone, const QString& title = WRITE_FAILED_TITLE,
                         const QString& message = WRITE_FAILED_MESSAGE, const QString& action = QString())
@@ -54,8 +55,8 @@ QColor property_colour(QQuickItem* item, const char* name)
 TEST_CASE("banner.tones: every pair a tone uses passes its contrast ratio, in light and dark", "[ui][banner][contrast]")
 {
     UiRig rig;
-    QQuickItem* banner =
-        load_banner(rig, TONE_INFORMATION, RECOVERY_TITLE, RECOVERY_MESSAGE, QStringLiteral("Check the log in Review"));
+    QQuickItem* banner = load_banner(rig, TONE_INFORMATION, RECOVERY_TITLE, RECOVERY_MESSAGE,
+                                     QStringLiteral("Look at the log in Review"));
     const int tone = GENERATE(TONE_INFORMATION, TONE_WARNING, TONE_ERROR);
     const bool dark = GENERATE(false, true);
     INFO("tone " << tone << ", dark " << dark);
@@ -164,7 +165,7 @@ TEST_CASE("banner: the action and the close button emit once each and do not hid
 {
     UiRig rig;
     QQuickItem* banner =
-        load_banner(rig, TONE_WARNING, RECOVERY_TITLE, RECOVERY_MESSAGE, QStringLiteral("Check the log in Review"));
+        load_banner(rig, TONE_WARNING, RECOVERY_TITLE, RECOVERY_MESSAGE, QStringLiteral("Look at the log in Review"));
     QSignalSpy action(banner, SIGNAL(actionTriggered()));
     QSignalSpy close(banner, SIGNAL(closeRequested()));
 
@@ -229,8 +230,8 @@ TEST_CASE("banner: to a screen reader it is an alert named by its title and desc
 TEST_CASE("banner: passes the cross-cutting checks for each tone, in light and dark", "[ui][banner]")
 {
     UiRig rig;
-    QQuickItem* banner =
-        load_banner(rig, TONE_INFORMATION, RECOVERY_TITLE, RECOVERY_MESSAGE, QStringLiteral("Check the log in Review"));
+    QQuickItem* banner = load_banner(rig, TONE_INFORMATION, RECOVERY_TITLE, RECOVERY_MESSAGE,
+                                     QStringLiteral("Look at the log in Review"));
     const int tone = GENERATE(TONE_INFORMATION, TONE_WARNING, TONE_ERROR);
     const bool dark = GENERATE(false, true);
     INFO("tone " << tone << ", dark " << dark);
@@ -246,7 +247,7 @@ TEST_CASE(
 {
     UiRig rig;
     QQuickItem* banner =
-        load_banner(rig, TONE_WARNING, RECOVERY_TITLE, RECOVERY_MESSAGE, QStringLiteral("Check the log in Review"));
+        load_banner(rig, TONE_WARNING, RECOVERY_TITLE, RECOVERY_MESSAGE, QStringLiteral("Look at the log in Review"));
     const double normal = banner->property("implicitHeight").toDouble();
     rig.set_text_scale(3.1);
     const double large = banner->property("implicitHeight").toDouble();

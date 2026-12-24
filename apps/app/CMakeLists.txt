@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The application: an empty Qt Quick window. On iOS (the product) Xcode builds the bundle; on a Mac it is a desktop
-# program for iterating on the user interface; on Linux it is built and tested in CI, and installed nowhere.
+# The application. On iOS Xcode builds the bundle, on Android Gradle builds the package, and on Windows and Linux CPack makes
+# the packages of packaging/desktop.cmake. On a Mac it is a desktop program for iterating on the user interface.
 
 # Sql: ej_storage links Qt Sql privately and a static library's dependencies have to be declared where it is linked.
 # GuiPrivate: QRhi, for the GPU's time of a frame (src/profiling/frame_profiler.cpp).
@@ -36,16 +36,24 @@ target_link_libraries(ej_app_root
     PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
 icl_relax_generated_warnings(ej_app_root)
 
+# Where the data is kept differs on Windows only.
+set(ej_app_platform default)
+if(ICL_PLATFORM STREQUAL "windows")
+    set(ej_app_platform windows)
+endif()
 # qt_clipboard needs QtGui (Qt6::Quick brings it), which ej_viewmodel and ej_app_root do not link.
 qt_add_executable(ej_app
     src/main.cpp
+    src/data_folder.hpp
+    "src/platform/${ej_app_platform}/data_folder.cpp"
     src/profiling/frame_profiler.cpp
     src/profiling/frame_profiler.hpp
     src/qt_clipboard.cpp
     src/qt_clipboard.hpp)
 # 0 or 1, read as a value (main.cpp), never by #if.
 target_compile_definitions(ej_app PRIVATE EJ_DEBUG_BUILD=$<CONFIG:Debug>)
-# The executable is named error-journaling while the target is ej_app.
+# The executable is named error-journaling while the target is ej_app. The Windows and Linux packages name it field-test
+# (packaging/windows.cmake, packaging/linux.cmake).
 set_target_properties(ej_app PROPERTIES OUTPUT_NAME error-journaling)
 
 # QML is compiled ahead of time by qmlcachegen. The URI must differ from the executable name: the module gets a
@@ -70,12 +78,10 @@ elseif(ANDROID)
     include("${CMAKE_CURRENT_SOURCE_DIR}/packaging/android.cmake")
     ej_configure_android_app(ej_app)
 else()
-    # Installs the program and copies the Qt libraries, plugins and QML modules next to it (macOS: a bundle). Desktop
-    # builds are for development and CI; nothing is released from them (docs/releasing.md).
-    icl_install_qt_app(ej_app
-        BUNDLE_IDENTIFIER ${ERROR_JOURNALING_APPLICATION_ID}
-        DISPLAY_NAME "${ERROR_JOURNALING_DISPLAY_NAME}"
-        NOTICE_EXCLUDE catch2)
+    # What is installed, and the Windows and Linux packages.
+    include("${CMAKE_CURRENT_SOURCE_DIR}/packaging/desktop.cmake")
+    ej_configure_desktop_app(ej_app)
+    ej_configure_desktop_package()
 endif()
 
 # The About page's build-time facts: the commit and date, and the licences of what the program links,
