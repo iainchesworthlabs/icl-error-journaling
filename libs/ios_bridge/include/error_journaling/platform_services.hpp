@@ -8,6 +8,7 @@
 #include "error_journaling/haptics.hpp"
 #include "error_journaling/perf_marks.hpp"
 #include "error_journaling/share.hpp"
+#include "error_journaling/shortcuts.hpp"
 #include "error_journaling/window_limits.hpp"
 
 #include <memory>
@@ -28,6 +29,7 @@ struct PlatformServices
     std::unique_ptr<WindowLimits> m_WindowLimits;
     /// Optional: a test that does not use dictation leaves it empty, and the bridge then reports it unavailable.
     std::unique_ptr<Dictation> m_Dictation;
+    std::unique_ptr<Shortcuts> m_Shortcuts;
 };
 
 /// The implementations for the platform CMake linked.

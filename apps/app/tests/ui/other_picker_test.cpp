@@ -468,12 +468,17 @@ TEST_CASE("other.pick: a tap fires the impact, records once with that id, and cl
     f.open();
     const int entries_before = f.m_Session->live_entry_count();
     QSignalSpy closed(f.m_Sheet, SIGNAL(closed()));
+    QSignalSpy logged(f.m_Sheet, SIGNAL(logged(QString, QString)));
     REQUIRE(f.is_open());
 
     const std::vector<Row> all = rows(f);
     const Row* mute = row_for(all, QStringLiteral("Stopped Responding"));
     REQUIRE(mute != nullptr);
     f.m_Rig.tap(mute->m_Item);
+
+    // The owner is told which entry it is, so that the Log screen can ask for its details.
+    REQUIRE(logged.count() == 1);
+    CHECK_FALSE(logged.at(0).at(0).toString().isEmpty());
 
     // The haptic came first: when it fired, the session had accepted nothing yet. Then the entry was accepted.
     CHECK(f.m_Bridge->m_Impacts == 1);

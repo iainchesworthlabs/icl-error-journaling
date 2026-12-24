@@ -66,7 +66,7 @@ std::vector<std::uint64_t> seqs_of(const std::vector<JournalRecord>& records)
     return seqs;
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("An empty journal has nothing in it and nothing wrong", "[journal-reader]")
 {
@@ -166,7 +166,7 @@ TEST_CASE("J6: copies of records already accepted are dropped and do no harm", "
 {
     const std::vector<JournalRecord> records = records_of(14);
     std::string bytes = bytes_of(records);
-    for (std::size_t i = 4; i < records.size(); ++i)  // the last ten
+    for (std::size_t i = 4; i < records.size(); ++i) // the last ten
     {
         bytes += line_of(records[i]);
     }
@@ -182,7 +182,7 @@ TEST_CASE("Two different records with one number stop the run", "[journal-reader
 {
     std::vector<JournalRecord> records = records_of(4);
     std::string bytes = bytes_of(records);
-    bytes += line_of(sample_record(3, AddEntryBody{sample_error(99, 9)}, LOG));  // not the 3 already accepted
+    bytes += line_of(sample_record(3, AddEntryBody{sample_error(99, 9)}, LOG)); // not the 3 already accepted
     bytes += line_of(sample_record(5, AddEntryBody{sample_error(5, 5)}, LOG));
     const JournalScan result = scan(bytes);
     CHECK(result.m_Records.size() == 4);
@@ -224,10 +224,10 @@ TEST_CASE("J8: a line that is not UTF-8 is skipped and counted, and the records 
         }
     }
     const JournalScan result = scan(bytes);
-    CHECK(result.m_Records.size() == 6);  // the noise took no number, so nothing is missing
+    CHECK(result.m_Records.size() == 6); // the noise took no number, so nothing is missing
     CHECK(result.m_BadRecords == 1);
     CHECK_FALSE(result.m_HasProblem);
-    CHECK_FALSE(result.is_clean());  // but something was in the file that should not be
+    CHECK_FALSE(result.is_clean()); // but something was in the file that should not be
 
     const JournalScan blank_lines = scan("\n\n" + bytes_of(records));
     CHECK(blank_lines.m_Records.size() == 6);
@@ -271,8 +271,8 @@ TEST_CASE("J11: a record and its void resolve to nothing", "[journal-reader]")
 TEST_CASE("A void that names nothing earlier is counted and cancels nothing", "[journal-reader]")
 {
     std::vector<JournalRecord> records = records_of(3);
-    records.push_back(sample_record(4, VoidBody{9}, LOG));  // nothing 9 yet
-    records.push_back(sample_record(5, VoidBody{5}, LOG));  // itself
+    records.push_back(sample_record(4, VoidBody{9}, LOG)); // nothing 9 yet
+    records.push_back(sample_record(5, VoidBody{5}, LOG)); // itself
     const VoidResolution resolved = resolve_voids(records);
     CHECK(seqs_of(resolved.m_Effective) == std::vector<std::uint64_t>{1, 2, 3});
     CHECK(resolved.m_Voided == 0);
@@ -333,7 +333,7 @@ private:
     std::uint64_t m_Position = 0;
 };
 
-}  // namespace
+} // namespace
 
 TEST_CASE("J12: a line of ten megabytes is rejected by the size bound, not read into memory", "[journal-reader]")
 {
@@ -345,7 +345,7 @@ TEST_CASE("J12: a line of ten megabytes is rejected by the size bound, not read 
     REQUIRE(torn.has_value());
     CHECK(torn->m_TornTailBytes == ten_mb);
     CHECK(torn->m_Records.empty());
-    CHECK(endless.m_LargestRequest <= 64 * 1024);  // read in pieces
+    CHECK(endless.m_LargestRequest <= 64 * 1024); // read in pieces
 
     // With a newline: the first record is read, the monster is one bad line, the record after it follows on.
     const std::string first =
@@ -370,7 +370,7 @@ TEST_CASE("A line one byte over the bound is bad and one at the bound is read", 
     EndlessLine at(MAX_RECORD_BYTES, {}, "\n");
     const auto at_result = scan_journal(at);
     REQUIRE(at_result.has_value());
-    CHECK(at_result->m_BadRecords == 1);  // within the bound, but not a record
+    CHECK(at_result->m_BadRecords == 1); // within the bound, but not a record
     CHECK(at_result->m_Records.empty());
 }
 
@@ -388,10 +388,10 @@ TEST_CASE("A record after an oversize line follows on", "[journal-reader]")
 TEST_CASE("A record with an unsupported version is counted and not accepted", "[journal-reader]")
 {
     std::string bytes = bytes_of(records_of(2));
-    // A version 4 record with a good checksum (version 2 is the legacy interaction record and 3 the observation, which
-    // this build reads).
+    // A version 5 record with a good checksum (version 2 is the legacy interaction record, 3 the observation and 4 the
+    // error with details, which this build reads).
     std::string v3 =
-        "{\"v\":4,\"seq\":3,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}";
+        "{\"v\":5,\"seq\":3,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}";
     char digits[16];
     std::snprintf(digits, sizeof digits, "%08x", crc32(v3));
     v3 = v3.substr(0, v3.size() - 1) + ",\"crc\":\"" + digits + "\"}\n";
@@ -448,7 +448,7 @@ TEST_CASE("A record of an unknown version ends the accepted run and what follows
     std::vector<JournalRecord> records = records_of(2);
     std::string bytes = bytes_of(records);
     std::string unknown =
-        "{\"v\":4,\"seq\":3,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}";
+        "{\"v\":5,\"seq\":3,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}";
     char digits[16];
     std::snprintf(digits, sizeof digits, "%08x", crc32(unknown));
     unknown = unknown.substr(0, unknown.size() - 1) + ",\"crc\":\"" + digits + "\"}\n";

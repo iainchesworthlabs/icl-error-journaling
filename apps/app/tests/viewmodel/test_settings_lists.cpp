@@ -481,7 +481,7 @@ TEST_CASE("An error type is given a phrase for the log, which a rename keeps", "
     const QString name = QString::fromStdString(types[0].m_Name);
     CHECK(rig.m_Settings.errorPhrase(first).isEmpty());
 
-    REQUIRE(rig.m_Settings.updateErrorType(first, name, " [unit] gave a wrong response ").isEmpty());
+    REQUIRE(rig.m_Settings.updateErrorType(first, name, " [unit] gave a wrong response ", {}).isEmpty());
     rig.commit();
     CHECK(types[0].m_ExportPhrase == "{unit} gave a wrong response");
     CHECK(rig.m_Settings.errorPhrase(first) == "[unit] gave a wrong response");
@@ -492,7 +492,7 @@ TEST_CASE("An error type is given a phrase for the log, which a rename keeps", "
     CHECK(types[0].m_ExportPhrase == "{unit} gave a wrong response");
 
     // An empty phrase writes the name again.
-    REQUIRE(rig.m_Settings.updateErrorType(first, "Wrong Answer", "  ").isEmpty());
+    REQUIRE(rig.m_Settings.updateErrorType(first, "Wrong Answer", "  ", {}).isEmpty());
     rig.commit();
     CHECK_FALSE(types[0].m_ExportPhrase.has_value());
 
@@ -514,7 +514,7 @@ TEST_CASE("A phrase that cannot be used is refused and changes nothing", "[viewm
     CHECK(rig.m_Settings.validateErrorPhrase("a } b").contains("on its own"));
     CHECK(rig.m_Settings.validateErrorPhrase(QString(501, 'a')).contains("500"));
 
-    CHECK_FALSE(rig.m_Settings.updateErrorType(first, "Anything", "{person}").isEmpty());
+    CHECK_FALSE(rig.m_Settings.updateErrorType(first, "Anything", "{person}", {}).isEmpty());
     CHECK_FALSE(rig.m_Settings.addErrorType("Late Greeting", "{person}").isEmpty());
     CHECK(rig.m_Gateway.pending() == 0);
 }
@@ -532,6 +532,43 @@ TEST_CASE("The example of an error line is the one the log would have", "[viewmo
               .endsWith(unit + " gave a wrong response"));
     CHECK(rig.m_Settings.previewErrorLine(" ", "").endsWith(" Error"));
     CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "{person}") == "Fix the phrase to see an example.");
+}
+
+TEST_CASE("An error type is given details to ask for, which a rename keeps", "[viewmodel][settings][errors][details]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const auto& types = rig.m_Settings.configuration().m_ErrorTypes;
+    const QString first = id_of(types[0]);
+    CHECK(rig.m_Settings.errorDetails(first).isEmpty());
+
+    REQUIRE(rig.m_Settings.updateErrorType(first, "Wrong Response", "", {" Expected ", "Actual"}).isEmpty());
+    rig.commit();
+    CHECK(rig.m_Settings.errorDetails(first) == QStringList{"Expected", "Actual"});
+    REQUIRE(rig.m_Settings.renameErrorType(first, "Wrong Answer").isEmpty());
+    rig.commit();
+    CHECK(types[0].m_Details == std::vector<std::string>{"Expected", "Actual"});
+
+    // A blank name is left out.
+    REQUIRE(rig.m_Settings.updateErrorType(first, "Wrong Answer", "", {"", "Actual"}).isEmpty());
+    rig.commit();
+    CHECK(types[0].m_Details == std::vector<std::string>{"Actual"});
+    REQUIRE(rig.m_Settings.addErrorType("Late Greeting", "", {"Seconds"}).isEmpty());
+    rig.commit();
+    CHECK(types.back().m_Details == std::vector<std::string>{"Seconds"});
+
+    CHECK(rig.m_Settings.validateErrorDetail({"Expected", ""}, 1).isEmpty());
+    CHECK(rig.m_Settings.validateErrorDetail({"Expected", "Expected"}, 0).isEmpty());
+    CHECK(rig.m_Settings.validateErrorDetail({"Expected", "Expected "}, 1) == "The two details need different names.");
+    CHECK(rig.m_Settings.validateErrorDetail({QString(41, 'x'), ""}, 0).contains("40"));
+    CHECK_FALSE(rig.m_Settings.updateErrorType(first, "Wrong Answer", "", {"A", "A"}).isEmpty());
+    CHECK_FALSE(rig.m_Settings.addErrorType("Other", "", {"A", "B", "C"}).isEmpty());
+    CHECK(rig.m_Gateway.pending() == 0);
+
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "", {"Expected", "Actual"})
+              .endsWith("Wrong Response (Expected: task 2, Actual: task 3)"));
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "", {" ", "Actual"})
+              .endsWith("Wrong Response (Actual: task 2)"));
 }
 
 TEST_CASE("Retiring an error type removes it from the list and the board but keeps it in the file",

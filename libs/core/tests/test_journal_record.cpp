@@ -34,7 +34,7 @@ std::vector<JournalRecord> every_op()
 {
     HeaderValues bare;
     bare.m_Tester = "Sam Example";
-    bare.m_LocalDate = std::chrono::year{2026} / 11 / 8;  // no unit, location or version
+    bare.m_LocalDate = std::chrono::year{2026} / 11 / 8; // no unit, location or version
 
     HeaderValues by_id = sample_header();
     by_id.m_Location = LocationValue{sample_id<LocationId>(5), "North Site"};
@@ -66,7 +66,7 @@ std::vector<JournalRecord> every_op()
     };
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("crc32 is the IEEE checksum and continues from an earlier value", "[journal]")
 {
@@ -209,7 +209,7 @@ TEST_CASE("Lines that are not records are rejected", "[journal]")
 TEST_CASE("A newer version with a good checksum is reported as unsupported, not as damage", "[journal]")
 {
     const std::string line =
-        with_crc("{\"v\":4,\"seq\":2,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}");
+        with_crc("{\"v\":5,\"seq\":2,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}");
     CHECK(decode_record(line).error() == DecodeError::UNSUPPORTED_VERSION);
     const std::string zero =
         with_crc("{\"v\":0,\"seq\":2,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}");
@@ -311,7 +311,7 @@ TEST_CASE("A record that cannot be written as JSON is refused", "[journal]")
     REQUIRE_FALSE(bad_text.has_value());
     CHECK(bad_text.error().m_Kind == StorageErrorKind::INVALID_ARGUMENT);
 
-    CHECK_FALSE(encode_record(sample_record(0, ArchiveBody{})).has_value());  // seq starts at 1
+    CHECK_FALSE(encode_record(sample_record(0, ArchiveBody{})).has_value()); // seq starts at 1
 
     JournalRecord future = sample_record(2, ArchiveBody{});
     future.m_Version = 2;

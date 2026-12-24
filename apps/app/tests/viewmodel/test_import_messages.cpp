@@ -478,3 +478,20 @@ TEST_CASE("A board of a location is refused in a sentence about the board", "[vi
     CHECK(message_of(QJsonArray{"00000000-0000-4000-8000-0000000000ff"}) ==
           QStringList{"Location 2: the board has an error type that is not in the file."});
 }
+
+TEST_CASE("Details of an error type are refused in a sentence about the details", "[viewmodel][import][unit]")
+{
+    const auto message_of = [](const QJsonValue& details)
+    {
+        QJsonObject root = sample_json();
+        set_item(root, "error_types", 0, "details", details);
+        return messages_of(root);
+    };
+    CHECK(message_of("Expected") == QStringList{"Error type 1: the details are not written as a list."});
+    CHECK(message_of(QJsonArray{"A", "B", "C"}) == QStringList{"Error type 1: there are more than 2 details."});
+    CHECK(message_of(QJsonArray{"A", "A"}) == QStringList{"Error type 1: two details have the same name."});
+    CHECK(message_of(QJsonArray{" "}) == QStringList{"Error type 1: a detail has no name."});
+    CHECK(message_of(QJsonArray{QString(41, 'x')}) ==
+          QStringList{"Error type 1: the name of a detail is longer than 40 characters."});
+    CHECK(message_of(QJsonArray{7}) == QStringList{"Error type 1: the name of a detail must be text on one line."});
+}

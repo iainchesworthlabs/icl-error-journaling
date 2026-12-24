@@ -202,13 +202,25 @@ public:
     ///
     /// `phrase` is the phrase for the log (docs/plan/v1.1.md, item 3) as the field shows it, with [unit] where the unit
     /// goes; empty writes the name.
-    Q_INVOKABLE QString addErrorType(const QString& name, const QString& phrase = {});
+    Q_INVOKABLE QString addErrorType(const QString& name, const QString& phrase = {}, const QStringList& details = {});
     /// A new type that goes onto the board at `position` (1 to 11), in one change: the board setup's "New error type".
     /// A type that was on that position goes off the board, as `assignBoardTile` does with a type that was not on it.
-    Q_INVOKABLE QString addErrorTypeAt(const QString& name, int position, const QString& phrase = {});
+    Q_INVOKABLE QString addErrorTypeAt(const QString& name, int position, const QString& phrase = {},
+                                       const QStringList& details = {});
     Q_INVOKABLE QString renameErrorType(const QString& id, const QString& name);
-    /// The name and the phrase of a type in one change, from its sheet.
-    Q_INVOKABLE QString updateErrorType(const QString& id, const QString& name, const QString& phrase);
+    /// The name, the phrase and the details of a type in one change, from its sheet.
+    Q_INVOKABLE QString updateErrorType(const QString& id, const QString& name, const QString& phrase,
+                                        const QStringList& details);
+
+    /// The id of the error type in use that `text` names, by its id or by its name in any case; empty when there is
+    /// none. For a request from outside the app (`bridge::LogRequests`).
+    Q_INVOKABLE QString errorTypeFor(const QString& text) const;
+
+    /// The names of the details that a type asks for, in order.
+    Q_INVOKABLE QStringList errorDetails(const QString& id) const;
+    /// What is wrong with the name at `index`; empty when it can be saved, as a blank one can (it is left out).
+    Q_INVOKABLE QString validateErrorDetail(const QStringList& details, int index) const;
+
     Q_INVOKABLE QString retireErrorType(const QString& id);
     /// The phrase of a type as the field shows it; empty when it has none.
     Q_INVOKABLE QString errorPhrase(const QString& id) const;
@@ -216,7 +228,8 @@ public:
     Q_INVOKABLE QString validateErrorPhrase(const QString& phrase) const;
     /// The line that an error of this type makes in a shared log, for a sample unit at 10:05: "10:05 T| UNIT-27 gave a
     /// wrong response".
-    Q_INVOKABLE QString previewErrorLine(const QString& name, const QString& phrase) const;
+    Q_INVOKABLE QString previewErrorLine(const QString& name, const QString& phrase,
+                                         const QStringList& details = {}) const;
 
     // ---- Interaction types (Stage 14, 4.5; the tiles of the second board) ----
     // `line` is what the "Line in the log" field shows: "Paired with [person]", "Began task [answer]", or empty (the
@@ -329,6 +342,12 @@ private:
         FIRST_EMPTY, // Settings, Error types
         AT_POSITION  // the board setup's picker
     };
+    /// What the sheet of an error type sets beside its name, as the file stores it.
+    struct ErrorTypeWords
+    {
+        std::optional<std::string> m_Phrase;
+        std::vector<std::string> m_Details;
+    };
     struct Added
     {
         ErrorTypeId m_Id;
@@ -347,10 +366,12 @@ private:
     [[nodiscard]] std::expected<void, ConfigEditError> commit(Configuration candidate, const QString& operation);
     [[nodiscard]] std::expected<Added, ConfigEditError> add_type(const QString& name, bool needs_configured,
                                                                  Placement placement, int position = 0,
-                                                                 std::optional<std::string> phrase = std::nullopt);
+                                                                 ErrorTypeWords words = {});
+    [[nodiscard]] static std::expected<ErrorTypeWords, QString> checked_words(const QString& phrase,
+                                                                              const QStringList& details);
     /// `addErrorType` and `addErrorTypeAt`: adds, and tells `errorTypeAdded` when the change is in force.
     [[nodiscard]] QString add_and_announce(const QString& name, Placement placement, int position,
-                                           const QString& phrase);
+                                           const QString& phrase, const QStringList& details);
     /// Today at `local_seconds` after midnight where the device is, for the example of a line; none if there is no such
     /// time.
     [[nodiscard]] std::optional<Timestamp> sample_time(int local_seconds) const;

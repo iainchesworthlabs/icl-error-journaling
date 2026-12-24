@@ -1,1 +1,0 @@
-**Logs can be exported as a CSV file.** "Export as CSV" in History makes one file for the last 7 days, the last 30 days, all days or a range that you set, with one row for each entry, and opens the share sheet. Names of people follow the same setting as a shared log. An export does not mark a log as shared. Not yet run on a device.

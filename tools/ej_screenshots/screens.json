@@ -106,6 +106,9 @@
           "files": [
             "settings/editors/ErrorTypeEdit.qml"
           ]
+        },
+        {
+          "name": "ErrorTypeDetails"
         }
       ]
     },
@@ -171,6 +174,9 @@
           "name": "TemplateValue"
         },
         {
+          "name": "EntryDetails"
+        },
+        {
           "name": "TileLabels"
         },
         {
@@ -223,6 +229,9 @@
         },
         {
           "name": "ReviewInteractions"
+        },
+        {
+          "name": "ReviewDetails"
         },
         {
           "name": "EditInteraction"

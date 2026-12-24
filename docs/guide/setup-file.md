@@ -248,6 +248,7 @@ found under Other.
 | `retired` | Optional | A retired type is one you no longer use. It has no tile on the board. | `true` or `false`. Without it: `false`. |
 | `board_position` | Optional | Which of the 11 tiles on the board this type has. | A whole number from 1 to 11. Each position is used by one type that is not retired. A retired type keeps its number and is left out of the board. |
 | `export_phrase` | Optional | What the log writes in place of the name, for example `{unit} gave a wrong response`. From version 1.1 of the app: an earlier version refuses a file with this key. | Text, up to 500 characters, with `{unit}` at most once. Write `{{` or `}}` for a brace that is part of the phrase. No other placeholder is allowed. Without it, the log writes the name. |
+| `details` | Optional | What the app asks for after it logs the error, for example `["Expected", "Actual"]`. From version 1.1 of the app: an earlier version refuses a file with this key. | A list of up to 2 names, each used once, on one line, up to 40 characters. Without it, the app asks for nothing. |
 
 ## Locations
 
@@ -311,7 +312,7 @@ file has none. Each message names where the problem is and says how to fix it. T
 | <!-- code:MISSING_FIELD --> A required key is missing | The key is not in the file or is `null`. | Add it. |
 | <!-- code:UNKNOWN_FIELD --> A key the app does not use | A typo, or a key from another tool. | Remove it, or correct the spelling. |
 | <!-- code:UNSUPPORTED_VERSION --> A newer file | `schema_version` is higher than the app reads. | Update the app, then import the file again. |
-| <!-- code:DUPLICATE --> Used twice | Two entries have the same id or name, two types on the board have the same position, or the `board` of a place has a type twice. | Give each entry its own id, name or position, or mark one as retired. Put a type once on a board. |
+| <!-- code:DUPLICATE --> Used twice | Two entries have the same id or name, two types on the board have the same position, the `board` of a place has a type twice, or the `details` of an error type have a name twice. | Give each entry its own id, name or position, or mark one as retired. Put a type once on a board, and a name once in `details`. |
 | <!-- code:OUT_OF_RANGE --> Outside what is allowed | A value is blank, too long, too small or large, or not one of the choices. | Use a value that the tables above allow. |
 | <!-- code:BAD_PATTERN --> A line that does not work | A template's `output_pattern`, an observation type's `line_pattern` or an error type's `export_phrase` is wrong. | See the next table. |
 | <!-- code:BAD_ID --> Not an identifier | An `id` is not 8-4-4-4-12 hexadecimal digits, or is all zeros, or the `board` of a place names a type that is not in the file. | Make a new one, or use the `id` of an error type in the file. |

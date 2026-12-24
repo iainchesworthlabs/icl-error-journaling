@@ -115,6 +115,9 @@ target_link_libraries(ej_app
 icl_relax_generated_warnings(ej_app)
 
 if(IOS)
+    # The App Intent and the Lock Screen widget. Here and not in ios.cmake: a script test includes that file, and a script
+    # cannot enable a language.
+    enable_language(Swift)
     include("${CMAKE_CURRENT_SOURCE_DIR}/packaging/ios.cmake")
     ej_configure_ios_app(ej_app)
 elseif(ANDROID)

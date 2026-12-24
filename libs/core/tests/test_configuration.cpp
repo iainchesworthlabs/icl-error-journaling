@@ -1024,3 +1024,36 @@ TEST_CASE("config.location_board: a location may have a board, read, written and
     CHECK(refused("[\"" + wrong_response + "\", \"" + wrong_response + "\"]", "/locations/0/board/1") ==
           Code::DUPLICATE);
 }
+
+TEST_CASE("config.details: an error type may ask for details, read, written and refused", "[config][details]")
+{
+    using Problem = ConfigError::Problem;
+    const std::string position = "\"board_position\": 1";
+    const auto with_details = [&](const std::string& details)
+    { return edited(sample(), position, position + ",\n      \"details\": " + details); };
+
+    CHECK(imported(sample()).m_ErrorTypes[0].m_Details.empty());
+
+    const auto text = with_details("[\"Expected\", \"Actual\"]");
+    const auto config = imported(text);
+    CHECK(config.m_ErrorTypes[0].m_Details == std::vector<std::string>{"Expected", "Actual"});
+    CHECK(config.m_ErrorTypes[1].m_Details.empty());
+    CHECK(ej::export_configuration(config) == text);
+
+    // No names is the same as no key, and the key is not written.
+    CHECK(ej::export_configuration(imported(with_details("[]"))) == sample());
+
+    const auto error_of = [&](const std::string& details)
+    {
+        const auto errors = errors_of(with_details(details));
+        REQUIRE(errors.size() == 1);
+        return errors[0];
+    };
+    CHECK(error_of("\"Expected\"").m_Code == Code::WRONG_TYPE);
+    CHECK(error_of("[\"A\", \"B\", \"C\"]").m_Code == Code::OUT_OF_RANGE);
+    CHECK(error_of("[\"A\", 7]").m_Path == "/error_types/0/details/1");
+    CHECK(error_of("[\"A\", \"A\"]").m_Code == Code::DUPLICATE);
+    CHECK(error_of("[\" \"]").m_Problem == Problem::EMPTY);
+    CHECK(error_of("[\"" + std::string(41, 'x') + "\"]").m_Problem == Problem::TOO_LONG);
+    CHECK(error_of("[\"A\\nB\"]").m_Code == Code::OUT_OF_RANGE);
+}

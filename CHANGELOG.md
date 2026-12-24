@@ -3,6 +3,58 @@
 All notable changes are listed here. Each release section is assembled from the
 fragments in `changelog.d/`.
 
+## [1.1.0] - 2026-12-25
+
+### Added
+
+- **Logs can be exported as a CSV file.** "Export as CSV" in History makes one file for the last 7 days, the last 30 days, all days or a range that you set, with one row for each entry, and opens the share sheet. Names of people follow the same setting as a shared log. An export does not mark a log as shared. Not yet run on a device.
+
+- **History counts the errors of each type across days.** "Error counts" in History shows the number of each type for the last 7 days, the last 30 days or all days. Not yet run on a device.
+
+- **An error type can ask for details.** The sheet of an error type has two fields for the names of what to ask for, such as "Expected" and "Actual". The app logs the error first, then asks for these, and "Skip" leaves the error as it is. The log and the CSV file have the answers after the text, such as "Wrong Response (Expected: task 2, Actual: task 3)", and "Edit entry" can change them. A setup file holds the names as `details` in an error type; version 1.0 refuses a setup file that has this key. Not yet run on a device.
+
+- **An error type can have a phrase for the log.** "Add error type" and "Change error type" have a field for it, with a button that inserts the unit and an example of the line. The log then writes the phrase, such as "UNIT-27 gave a wrong response", in place of the name, with the unit in force at that time. A setup file holds it as `export_phrase`, such as `{unit} gave a wrong response`; version 1.0 refuses a setup file that has this key. The totals keep the name, and a type with no phrase is written as before. Not yet run on a device.
+
+- **A location can have a board of its own.** "Board for" in Settings selects whose board you set up: the one for all locations, or the one of a location. The first change to a tile gives the location a copy of its own, and "Use the board for all locations here" takes it away. The Log screen shows the board of the location in Today's details. The error types are the same everywhere, so logs and counts do not change. A setup file holds it as `board` in a location; version 1.0 refuses a setup file that has this key. Not yet run on a device.
+
+- **The totals count observations too.** With "Include a totals line" on, a log that holds observations ends with a second line, such as "Observations: Paired with 2, Began task 1". It counts by type and never names a person. The "Totals:" line for errors is as before, and so is a log with no observations. Not yet run on a device.
+
+- **Log an error from the Action Button, Shortcuts or the Lock Screen.** The new action "Log an error" opens the app and logs the error type that you select. The Action Button of an iPhone can run it, and so can a shortcut or Siri. A Lock Screen widget does the same with one tap: type the name of an error type in the settings of the widget. The app logs the error as a tile does, with Undo and with the question about details. The widget shares no data with the app, so it shows no count. Not yet run on a device.
+
+- **The app can be profiled with Tracy.** A Developer page behind About starts Tracy's profiler, which lets a computer on the same network read how much time the app and the GPU use for their work. It is on in Debug and TestFlight builds. In the App Store build it is off, and the page shows only after five quick taps on the newest version in the changelog.
+
+- **The app shows what is new after an update, and has a changelog.** The first time you open a new version, a sheet over the board lists the changes; **Done** closes it, and it does not come back. A new install does not get it. In Settings, **About Field Test**, tap **Version** for the changelog, with this version and the ones before it. The hidden launch and tap timings are now behind five quick taps on the first heading of the changelog. Not yet run on a device.
+
+### Changed
+
+- **The app is built with Qt 6.12.1.** This maintenance release of Qt has bug and security fixes. It also updates the libraries that come with Qt, such as SQLite, zlib and FreeType, and the About page lists their new versions.
+
+- **The text in the app is easier to read.** The messages, hints and quick help now follow ASD-STE100 Simplified Technical
+English: short sentences, one word for one meaning, and clear steps. The message after a failed save now tells you to
+double-tap the tile, not to tap it.
+
+### Fixed
+
+- **Sharing a log and "Share to" work on Android 9 to 12.** They used a function that exists only from Android 13. The app also refuses a shared file address that is not a content address. Not yet run on a device.
+
+- **Dictation tells you when the microphone is not available.** On iPhone and iPad, a tap on the microphone while another app held it, for example during a call, could close the app. Not yet run on a device.
+
+- **A note that could not be kept is tried again.** When the app could not save the note you were typing, it did not try again until you changed the text. It now tries when you leave the app.
+
+- **A name from a setup file stays on one line of the shared log.** A line break in the name of an error type or a location, or in the unit prefix, started a new line in the shared log. It is now a space, as it is in notes.
+
+- **A tap on an observation tile no longer opens the Other list.** After you had opened Other on the Observations board once, each tap on another tile opened the list again.
+
+- **The recovery message no longer misses a lost change.** When the first change after the last save could not be read back at launch, the app did not tell you that a change was lost. It now does. The app also stops with an error, and changes nothing, when it cannot list its journal folder.
+
+- **The sheets of Settings cover the tab bar.** "Add error type", "Change error type" and the sheet that names a new type now reach the foot of the window, as every other sheet does. Before, they stopped above the tab bar, and a tap on a tab could change the screen under an open sheet. Not yet run on a device.
+
+- **"Use this setup" does not open the file picker again.** On the first launch the tap also reached the "Import a setup file" button in the same place under the confirmation, so the picker opened over the new board.
+
+### Security
+
+- **Names and notes always show as plain text.** Some screens read text such as `<b>` or `<img>` in a name or a note as formatting. A setup file or a note with a picture address in it could make the app load that address from the network. The app now shows such text as you typed it and loads nothing. Not yet run on a device.
+
 ## [1.0.1] - 2026-11-21
 
 ### Fixed

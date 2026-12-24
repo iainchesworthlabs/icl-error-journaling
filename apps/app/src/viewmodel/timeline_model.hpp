@@ -145,11 +145,15 @@ public:
     /// `localSeconds` (seconds since local midnight of that date), `zone`, `timeText`, `footnote` ("Logged at 11:02 on
     /// UNIT-27, version 1.4.2.": the entry's time and the unit and the version in force at that time; a part the log
     /// does not have yet is left out); for an error `errorTypeId`, `errorTypeName`, `colourSlot` (1 to 11, as on the
-    /// board; 0 when the type is not in the configuration), `colourName` ("Periwinkle") and `attachedNote`; for a note
-    /// `noteText` (the free text, or the template's value) and `templateId` (empty for free text); for a header change
-    /// `fieldKey` and `newValue` (the stored text). Empty for an entry that is not in the bound log. A deleted entry is
-    /// described too.
+    /// board; 0 when the type is not in the configuration), `colourName` ("Periwinkle"), `attachedNote` and `details`
+    /// (`detailsForType` of its type); for a note `noteText` (the free text, or the template's value) and `templateId`
+    /// (empty for free text); for a header change `fieldKey` and `newValue` (the stored text). Empty for an entry that
+    /// is not in the bound log. A deleted entry is described too.
     Q_INVOKABLE QVariantMap entryForEdit(const QString& entryId) const;
+    /// The details to show for an error entry if it had the type `typeId`: a list of {name, value}, first those that
+    /// the entry holds and the type (or, for its own type, the entry alone) has, then those the type asks for, with an
+    /// empty value. At most `MAX_ERROR_DETAILS`. `saveEntry` takes the same list under `details`.
+    Q_INVOKABLE QVariantList detailsForType(const QString& entryId, const QString& typeId) const;
     /// The interaction types an interaction entry can be changed to: the types that are not retired, and the entry's
     /// own type even when it is retired or gone. Each is {typeId, name}; empty for an entry that is not an interaction.
     Q_INVOKABLE QVariantList interactionTypesFor(const QString& entryId) const;
@@ -211,7 +215,7 @@ private:
         QString m_IdText;
         QString m_Time;
         QString m_Line;
-        QString m_Full; // the export line; empty when the entry could not be rendered
+        QString m_Full;  // the export line; empty when the entry could not be rendered
         QString m_Shown; // the line as the screens show it (a note without its marker); empty likewise
         QString m_Kind;
         QString m_Prefix; // the marker of the line, or empty

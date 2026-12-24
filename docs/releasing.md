@@ -141,16 +141,23 @@ kit's. The iPhone is portrait only and the iPad turns to all four orientations a
   build fail to sign. `verify_app.sh --signed` checks the profile and the signature for the exact value, and refuses an
   iCloud, app group or associated domain entitlement. The files also get the class one by one (`libs/storage`), so the
   entitlement is the declaration in the signed binary, not the only protection.
+- **The Lock Screen widget.** It is an extension: a bundle of its own in `PlugIns/`, with the identifier
+  `com.iainchesworthlabs.fieldtest.widget`, the application's two version numbers and a provisioning profile of its own. It
+  needs no capability, because it shares no data with the application. With `IOS_WIDGET_PROVISIONING_PROFILE_BASE64` unset, a
+  run of the `ios` job makes the application without the widget and warns; a tag stops, because the release notes name it.
 - **Signing names.** The signing needs, by name only: the organisation secrets `IOS_DIST_CERT_P12_BASE64`,
   `IOS_DIST_CERT_PASSWORD`, `APPSTORE_API_KEY_ID`, `APPSTORE_API_ISSUER_ID` and `APPSTORE_API_PRIVATE_KEY` (shared with
-  the repository), the repository secret `IOS_PROVISIONING_PROFILE_BASE64`, and the repository variable `SIGN_IOS_UPLOAD`.
+  the repository), the repository secrets `IOS_PROVISIONING_PROFILE_BASE64` and `IOS_WIDGET_PROVISIONING_PROFILE_BASE64`,
+  and the repository variable `SIGN_IOS_UPLOAD`.
 
 What the owner does in Apple's developer portal and App Store Connect, once per application (details in
 `docs/ios-signing.md` of `icl-common-infra`):
 
 1. Identifiers: register an explicit App ID for the bundle identifier.
 2. Profiles, Distribution: an **App Store Connect** profile for that App ID and the Apple Distribution certificate, with no
-   devices. Its base64 is the secret `IOS_PROVISIONING_PROFILE_BASE64`.
+   devices. Its base64 is the secret `IOS_PROVISIONING_PROFILE_BASE64`. The widget needs the same two steps: an explicit App
+   ID for `com.iainchesworthlabs.fieldtest.widget` with no capability, and a profile whose base64 is the secret
+   `IOS_WIDGET_PROVISIONING_PROFILE_BASE64`.
 3. App Store Connect, Apps, New App: iOS, the bundle identifier, a name that is unique across the App Store (the name
    under the icon comes from `CFBundleDisplayName`, which is `ERROR_JOURNALING_DISPLAY_NAME`), any SKU.
 4. TestFlight tab: an Internal Testing group with the testers.
