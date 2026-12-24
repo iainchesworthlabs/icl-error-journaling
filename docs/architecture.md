@@ -163,7 +163,8 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
                       cross-cutting checks, the main), stubs/ (QML used by the rig's own tests), perf-budget.json
   tests/viewmodel/    test_*.cpp (`unit`), integration/*.cpp (`integration`), perf/*.cpp (`perf`, built only when the
                       directory has files), support/: the test support (docs/testing.md)
-  packaging/desktop.cmake  what is installed and packaged on Windows (windows.cmake, windows/) and Linux (linux.cmake, linux/)
+  packaging/desktop.cmake  what is installed and packaged on Windows (windows.cmake, windows/), Linux (linux.cmake, linux/) and
+                         a Mac (macos.cmake, macos/)
   packaging/ios.cmake    bundle properties, signing and the plugin defaults of Qt's iOS kit
   packaging/ios/         Info.plist.in, asset catalogue (icon, launch colour, launch image), verify_app.sh
 cmake/icl/            vendored CMake modules from icl-common-infra (do not edit)
