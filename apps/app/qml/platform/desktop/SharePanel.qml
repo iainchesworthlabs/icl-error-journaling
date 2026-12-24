@@ -21,8 +21,17 @@ Item {
     property bool answered: false
 
     function askWhere(): void {
-        saveDialog.currentFile = saveDialog.currentFolder + "/" + root.fileName;
+        saveDialog.selectedFile = saveDialog.currentFolder + "/" + root.fileName;
         saveDialog.open();
+    }
+
+    // What the save window does when it ends; also how a test ends it.
+    function receivePlace(place: url): void {
+        root.desk.saveTo(place);
+    }
+
+    function receiveNoPlace(): void {
+        root.desk.cancel();
     }
 
     anchors.fill: parent
@@ -70,7 +79,7 @@ Item {
         nameFilters: root.forText ? [qsTr("Text files (*.txt)")] : [qsTr("CSV files (*.csv)")]
         defaultSuffix: root.forText ? "txt" : "csv"
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
-        onAccepted: root.desk.saveTo(saveDialog.selectedFile)
-        onRejected: root.desk.cancel()
+        onAccepted: root.receivePlace(saveDialog.selectedFile)
+        onRejected: root.receiveNoPlace()
     }
 }
