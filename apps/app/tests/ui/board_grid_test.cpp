@@ -22,8 +22,11 @@
 
 #include <QAbstractItemModel>
 #include <QColor>
+#include <QCoreApplication>
+#include <QKeyEvent>
 #include <QMetaObject>
 #include <QQuickItem>
+#include <QQuickWindow>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QString>
@@ -451,4 +454,52 @@ TEST_CASE("perf.scene: the board is twelve delegates and a bounded number of ite
     CHECK(size.m_Delegates == ROWS);
     // About a dozen items to a tile; a Loader or a nested Repeater for each tile would double it.
     CHECK(size.m_Items <= ROWS * 14 + 4);
+}
+
+TEST_CASE("grid.keys: the arrow keys move the focus over the tiles, Return logs and Shift+Return holds",
+          "[ui][grid][keys]")
+{
+    BoardRig board;
+    UiRig rig;
+    QQuickItem* grid = load_grid(rig, board);
+    QSignalSpy pressed(grid, SIGNAL(tilePressed(int, QString, bool)));
+    QSignalSpy held(grid, SIGNAL(tileHeld(int, QString)));
+    QSignalSpy tapped(grid, SIGNAL(tileTapped(int, QString, bool)));
+    QQuickItem* ring = rig.find(QStringLiteral("focusRing"));
+    REQUIRE(ring != nullptr);
+    CHECK_FALSE(ring->isVisible());
+
+    tile_at(rig, 0)->forceActiveFocus(Qt::TabFocusReason);
+    CHECK(ring->isVisible());
+
+    rig.key(Qt::Key_Right);
+    CHECK(tile_at(rig, 1)->hasActiveFocus());
+    rig.key(Qt::Key_Down);
+    CHECK(tile_at(rig, 4)->hasActiveFocus());
+    // The line is round that tile.
+    CHECK(rig.geometry(ring).contains(rig.geometry(tile_at(rig, 4))));
+    rig.key(Qt::Key_Left);
+    CHECK(tile_at(rig, 3)->hasActiveFocus());
+    // The edge of the board keeps the focus.
+    rig.key(Qt::Key_Left);
+    CHECK(tile_at(rig, 3)->hasActiveFocus());
+    rig.key(Qt::Key_Up);
+    CHECK(tile_at(rig, 0)->hasActiveFocus());
+
+    rig.key(Qt::Key_Return);
+    REQUIRE(pressed.count() == 1);
+    CHECK(pressed.at(0).at(0).toInt() == 0);
+    CHECK(held.count() == 0);
+    rig.key(Qt::Key_Space);
+    CHECK(pressed.count() == 2);
+    CHECK(tapped.count() == 2);
+    rig.key(Qt::Key_Return, Qt::ShiftModifier);
+    CHECK(pressed.count() == 3);
+    CHECK(held.count() == 1);
+    CHECK(tapped.count() == 2);
+
+    // A key that stays down logs once.
+    QKeyEvent repeat(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, QString(), true);
+    QCoreApplication::sendEvent(&rig.window(), &repeat);
+    CHECK(pressed.count() == 3);
 }

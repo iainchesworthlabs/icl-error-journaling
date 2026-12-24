@@ -51,6 +51,10 @@ Item {
             root.tapped();
     }
 
+    activeFocusOnTab: !root.skeleton
+    Keys.onReturnPressed: root.tapped()
+    Keys.onSpacePressed: root.tapped()
+
     Rectangle {
         objectName: "lastBarShadow"
         visible: !root.skeleton
@@ -66,6 +70,8 @@ Item {
         anchors.fill: parent
         radius: Theme.radius.groupedList
         color: root.skeleton ? Theme.colour.swatch : (tap.pressed ? Theme.colour.primaryTint : Theme.colour.surface)
+        border.width: root.activeFocus ? Theme.border.otherWidth : 0
+        border.color: Theme.colour.primaryText
         Accessible.ignored: true
     }
 

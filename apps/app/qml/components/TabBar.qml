@@ -30,6 +30,8 @@ Item {
     // The index of the selected tab, 0 for Log. A tap on another tab sets it, so a binding to it is replaced; use
     // `tabSelected` to follow the change instead.
     property int currentIndex: 0
+    // The tab that has the keyboard focus, or null.
+    property Item focusedTab: null
     // Shapes only, in neutral colours, with no text and no input.
     property bool skeleton: false
 
@@ -89,6 +91,13 @@ Item {
         }
     ]
 
+    // Gives the keyboard focus to the tab at `index`, when there is one.
+    function focusTab(index: int): void {
+        const next = tabItems.itemAt(index);
+        if (next !== null)
+            next.forceActiveFocus(Qt.TabFocusReason);
+    }
+
     function select(index: int): void {
         if (root.skeleton)
             return;
@@ -131,7 +140,18 @@ Item {
             Accessible.ignored: true
         }
 
+        // One line for the whole bar, over the tab that has the keyboard focus.
+        FocusRing {
+            shown: root.focusedTab !== null
+            x: shown ? root.focusedTab.x : 0
+            y: Theme.border.hairline
+            width: root.tabWidth
+            height: root.contentHeight - Theme.border.hairline
+        }
+
         Repeater {
+            id: tabItems
+
             model: root.tabs
 
             delegate: Item {
@@ -164,6 +184,17 @@ Item {
                 Accessible.selected: tab.current
                 Accessible.focusable: true
                 Accessible.onPressAction: root.select(tab.index)
+                activeFocusOnTab: !root.skeleton
+                Keys.onReturnPressed: root.select(tab.index)
+                Keys.onSpacePressed: root.select(tab.index)
+                Keys.onLeftPressed: root.focusTab(tab.index - 1)
+                Keys.onRightPressed: root.focusTab(tab.index + 1)
+                onActiveFocusChanged: {
+                    if (tab.activeFocus)
+                        root.focusedTab = tab;
+                    else if (root.focusedTab === tab)
+                        root.focusedTab = null;
+                }
 
                 TapHandler {
                     enabled: !root.skeleton

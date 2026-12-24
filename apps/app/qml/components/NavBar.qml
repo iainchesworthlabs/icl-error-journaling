@@ -99,7 +99,17 @@ Item {
         height: Math.max(Theme.size.minTouchTarget, leadingRow.height)
         Accessible.role: Accessible.Button
         Accessible.name: root.leadingAccessibleName
+        Accessible.focusable: true
         Accessible.onPressAction: root.leadingTriggered()
+        activeFocusOnTab: true
+        Keys.onReturnPressed: root.leadingTriggered()
+        Keys.onSpacePressed: root.leadingTriggered()
+
+        FocusRing {
+            anchors.fill: parent
+            reach: Theme.border.otherWidth * 2
+            shown: leadingItem.activeFocus
+        }
 
         TapHandler {
             enabled: leadingItem.visible
@@ -189,7 +199,17 @@ Item {
         height: Math.max(Theme.size.minTouchTarget, trailingLabel.implicitHeight)
         Accessible.role: Accessible.Button
         Accessible.name: root.trailingAccessibleName
+        Accessible.focusable: true
         Accessible.onPressAction: root.trailingTriggered()
+        activeFocusOnTab: true
+        Keys.onReturnPressed: root.trailingTriggered()
+        Keys.onSpacePressed: root.trailingTriggered()
+
+        FocusRing {
+            anchors.fill: parent
+            reach: Theme.border.otherWidth * 2
+            shown: trailingItem.activeFocus
+        }
 
         TapHandler {
             enabled: trailingItem.visible && trailingItem.enabled

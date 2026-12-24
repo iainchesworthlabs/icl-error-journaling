@@ -320,7 +320,8 @@ TEST_CASE("swipe_row.accessible: the row is a button, and Copy and Delete are re
             names.push_back(node.m_Name);
         }
     }
-    CHECK(names == QStringList{QStringLiteral("10:14 Stopped Responding"), QStringLiteral("Copy, 10:14 Stopped Responding"),
+    CHECK(names == QStringList{QStringLiteral("10:14 Stopped Responding"),
+                               QStringLiteral("Copy, 10:14 Stopped Responding"),
                                QStringLiteral("Delete, 10:14 Stopped Responding")});
 
     QAccessibleInterface* copy = QAccessible::queryAccessibleInterface(rig.find(QStringLiteral("copyAction"), row));
@@ -405,4 +406,28 @@ TEST_CASE("swipe_row.labels: in a tall row the action labels stay within a touch
     const QRectF row_rect = normal.geometry(short_row);
     const QRectF label_rect = normal.geometry(short_label);
     CHECK(std::abs(label_rect.center().y() - row_rect.center().y()) <= 1.0);
+}
+
+TEST_CASE("swipe_row.keys: a row with the focus is deleted, copied and left with the keys", "[ui][swipe_row][keys]")
+{
+    UiRig rig;
+    REQUIRE(load_host(rig, list()) != nullptr);
+    QQuickItem* row = require_item(rig, QStringLiteral("row1"));
+    QSignalSpy copied(row, SIGNAL(copyRequested()));
+    QSignalSpy deleted(row, SIGNAL(deleteRequested()));
+    face_of(rig, row)->forceActiveFocus(Qt::TabFocusReason);
+
+    rig.key(Qt::Key_C, Qt::ControlModifier);
+    CHECK(copied.count() == 1);
+    row->setProperty("copyKeys", false);
+    rig.key(Qt::Key_C, Qt::ControlModifier);
+    CHECK(copied.count() == 1);
+
+    rig.key(Qt::Key_Up);
+    CHECK(face_of(rig, require_item(rig, QStringLiteral("row0")))->hasActiveFocus());
+    rig.key(Qt::Key_Down);
+    rig.key(Qt::Key_Delete);
+    CHECK(deleted.count() == 1);
+    // The row goes, so the focus has gone to the next one.
+    CHECK(face_of(rig, require_item(rig, QStringLiteral("row2")))->hasActiveFocus());
 }

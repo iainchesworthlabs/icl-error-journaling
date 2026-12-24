@@ -110,6 +110,14 @@ Item {
         Accessible.name: root.clearName
         Accessible.focusable: true
         Accessible.onPressAction: clearButton.clear()
+        activeFocusOnTab: true
+        Keys.onReturnPressed: clearButton.clear()
+        Keys.onSpacePressed: clearButton.clear()
+
+        FocusRing {
+            anchors.fill: parent
+            shown: clearButton.activeFocus
+        }
 
         function clear(): void {
             field.text = "";

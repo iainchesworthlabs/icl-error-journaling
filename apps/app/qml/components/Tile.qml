@@ -38,6 +38,9 @@ import ErrorJournalingApp
 // second VoiceOver element for each tile that can be held, "Log <name> with note", while a note is typed (BoardGrid): it sends
 // pressed() and then held() for a person who cannot make the hold.
 //
+// The keyboard: Return, Enter and Space are that activation, and the same keys with Shift are the hold (pressed() and then held()).
+// The board draws the line round the tile that has the focus and moves the focus with the arrow keys (BoardGrid).
+//
 // An empty position is a button too, with a plus in it, so that a new board shows where its types go: it sends tapped()
 // alone, never pressed(), because there is nothing to record. The screen takes the person to the board setup.
 //
@@ -184,7 +187,26 @@ Item {
     Accessible.description: root.isOther ? qsTr("Opens the list of error types") : root.addable ? qsTr("Opens the board setup in Settings") : ""
     Accessible.ignored: root.covered || (!root.interactive && !root.addable)
     Accessible.focusable: !root.covered && (root.interactive || root.addable)
-    Accessible.onPressAction: {
+    Accessible.onPressAction: root.activate()
+
+    activeFocusOnTab: !root.covered && (root.interactive || root.addable)
+    Keys.onPressed: event => {
+        if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+            return;
+        event.accepted = true;
+        // A key that is held down repeats, and one press is one entry.
+        if (event.isAutoRepeat)
+            return;
+        if (root.holdable && (event.modifiers & Qt.ShiftModifier)) {
+            root.pressed();
+            root.held();
+        } else {
+            root.activate();
+        }
+    }
+
+    // One activation without a finger, by a screen reader or a key: it needs no second tap.
+    function activate(): void {
         if (root.interactive) {
             root.pressed();
             root.tapped();

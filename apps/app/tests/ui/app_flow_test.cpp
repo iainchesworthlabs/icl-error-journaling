@@ -4018,3 +4018,36 @@ TEST_CASE("fold.state_kept: a fold or unfold on the Interactions board loses no 
               QStringLiteral("Observations"));
     }
 }
+
+TEST_CASE("shell.keys: the keys of a computer go through the tabs, the log and back", "[ui][shell][keys]")
+{
+    App app;
+    app.load();
+    app.ui.key(Qt::Key_3, Qt::ControlModifier);
+    app.play();
+    CHECK(app.current_tab() == 2);
+    app.ui.key(Qt::Key_N, Qt::ControlModifier);
+    app.play();
+    CHECK(app.current_tab() == 0);
+    QObject* typed = app.ui.window().activeFocusItem();
+    REQUIRE(typed != nullptr);
+    CHECK(typed->property("inputMethodHints").isValid());
+
+    // Escape ends the typing first, and has nowhere to go from the first page of a tab.
+    app.ui.key(Qt::Key_Escape);
+    CHECK(app.ui.window().activeFocusItem() != typed);
+    app.ui.key(Qt::Key_Escape);
+    CHECK(app.current_tab() == 0);
+
+    // A page of Settings goes back to the list.
+    app.ui.key(Qt::Key_Comma, Qt::ControlModifier);
+    app.play();
+    CHECK(app.current_tab() == 3);
+    QQuickItem* settings = app.need(QStringLiteral("settingsScreen"));
+    REQUIRE(QMetaObject::invokeMethod(settings, "showAbout"));
+    app.play();
+    REQUIRE(settings->property("depth").toInt() == 2);
+    app.ui.key(Qt::Key_Escape);
+    app.play();
+    CHECK(settings->property("depth").toInt() == 1);
+}

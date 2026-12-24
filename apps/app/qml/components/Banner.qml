@@ -111,7 +111,16 @@ Item {
             height: Theme.size.minTouchTarget
             Accessible.role: Accessible.Button
             Accessible.name: root.closeLabel
+            Accessible.focusable: true
             Accessible.onPressAction: root.closeRequested()
+            activeFocusOnTab: true
+            Keys.onReturnPressed: root.closeRequested()
+            Keys.onSpacePressed: root.closeRequested()
+
+            FocusRing {
+                anchors.fill: parent
+                shown: closeButton.activeFocus
+            }
 
             TapHandler {
                 enabled: root.closable
@@ -184,7 +193,16 @@ Item {
                     height: visible ? Math.max(Theme.size.minTouchTarget, actionLabel.implicitHeight) : 0
                     Accessible.role: Accessible.Button
                     Accessible.name: root.actionText
+                    Accessible.focusable: true
                     Accessible.onPressAction: root.actionTriggered()
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: root.actionTriggered()
+                    Keys.onSpacePressed: root.actionTriggered()
+
+                    FocusRing {
+                        anchors.fill: parent
+                        shown: action.activeFocus
+                    }
 
                     TapHandler {
                         enabled: action.visible

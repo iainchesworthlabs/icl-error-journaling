@@ -22,7 +22,16 @@ Item {
     height: implicitHeight
     Accessible.role: Accessible.Button
     Accessible.name: root.accessibleName
+    Accessible.focusable: true
     Accessible.onPressAction: root.triggered()
+    activeFocusOnTab: true
+    Keys.onReturnPressed: root.triggered()
+    Keys.onSpacePressed: root.triggered()
+
+    FocusRing {
+        anchors.fill: parent
+        shown: root.activeFocus
+    }
 
     TapHandler {
         onTapped: root.triggered()

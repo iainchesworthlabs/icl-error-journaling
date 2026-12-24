@@ -28,6 +28,7 @@ import ErrorJournalingApp
 //   tileSingleTapped(row, typeId)       one tap, and no second within the double-tap window: nothing is logged, and the
 //                                       screen shows the hint "Double-tap to log". Other and empty positions never send it.
 //   emptyTapped(position)               an empty position (1 to 11) was tapped: the screen opens the board setup there.
+// The arrow keys move the keyboard focus from tile to tile, over the tiles that cannot have it, and stop at the edge of the board.
 // Empty positions send neither of the first two, so a tap on one never records anything.
 Item {
     id: root
@@ -55,8 +56,36 @@ Item {
     readonly property real tileWidth: (width + gap) / Theme.size.boardColumns - gap
     readonly property real boardHeight: (tileHeight + gap) * Theme.size.boardRows - gap
 
+    // The row of the tile that has the keyboard focus, or -1, and the tile.
+    property int focusedRow: -1
+    readonly property Item focusedTile: focusedRow >= 0 ? tiles.itemAt(focusedRow) : null
+
     implicitWidth: Theme.frame.width - 2 * Theme.space.screenMargin
     implicitHeight: boardHeight
+
+    Keys.onLeftPressed: event => event.accepted = root.moveFocus(-1, 0)
+    Keys.onRightPressed: event => event.accepted = root.moveFocus(1, 0)
+    Keys.onUpPressed: event => event.accepted = root.moveFocus(0, -1)
+    Keys.onDownPressed: event => event.accepted = root.moveFocus(0, 1)
+
+    // Gives the focus to the next tile that can have it, in steps of `columns` and `rows`. False when no tile has it now.
+    function moveFocus(columns: int, rows: int): bool {
+        if (focusedRow < 0)
+            return false;
+        let column = focusedRow % Theme.size.boardColumns;
+        let row = Math.floor(focusedRow / Theme.size.boardColumns);
+        for (; ; ) {
+            column += columns;
+            row += rows;
+            if (column < 0 || column >= Theme.size.boardColumns || row < 0 || row >= Theme.size.boardRows)
+                return true;
+            const next = tiles.itemAt(row * Theme.size.boardColumns + column);
+            if (next !== null && next.activeFocusOnTab) {
+                next.forceActiveFocus(Qt.TabFocusReason);
+                return true;
+            }
+        }
+    }
 
     Grid {
         id: grid
@@ -84,6 +113,12 @@ Item {
                 skeleton: root.skeleton
                 interactions: root.interactions
                 covered: tile.index < root.coveredTiles
+                onActiveFocusChanged: {
+                    if (tile.activeFocus)
+                        root.focusedRow = tile.index;
+                    else if (root.focusedRow === tile.index)
+                        root.focusedRow = -1;
+                }
                 onPressed: root.tilePressed(tile.index, tile.typeId, tile.isOther)
                 onHeld: root.tileHeld(tile.index, tile.typeId)
                 onSingleTapped: root.tileSingleTapped(tile.index, tile.typeId)
@@ -95,6 +130,16 @@ Item {
                 }
             }
         }
+    }
+
+    // One line for the whole board, over the tile that has the focus.
+    FocusRing {
+        shown: root.focusedTile !== null
+        x: shown ? root.focusedTile.x - Theme.border.otherWidth * 2 : 0
+        y: shown ? root.focusedTile.y - Theme.border.otherWidth * 2 : 0
+        width: root.tileWidth + Theme.border.otherWidth * 4
+        height: root.tileHeight + Theme.border.otherWidth * 4
+        radius: Theme.radius.tile + Theme.border.otherWidth * 2
     }
 
     // "Log <name> with note" for VoiceOver (BRD-07), one for each tile that can be held, while there is a draft. Qt has no
