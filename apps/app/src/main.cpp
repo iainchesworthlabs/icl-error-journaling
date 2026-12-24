@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app_root.hpp"
 #include "build_info.hpp"
+#include "data_folder.hpp"
 #include "error_journaling/config_exporter.hpp"
 #include "error_journaling/config_importer.hpp"
 #include "error_journaling/launch_tracker.hpp"
@@ -70,6 +71,9 @@ int main(int argc, char* argv[])
 
     const QGuiApplication app(argc, argv);
     name_the_program();
+    // The desktop entry of the Linux package, which gives the window its name and icon there. Nothing reads it
+    // elsewhere.
+    QGuiApplication::setDesktopFileName(QStringLiteral("com.iainchesworthlabs.fieldtest"));
     QCommandLineParser parser;
     parser.addOption(smoke_test);
     parser.addOption(data_dir);
@@ -105,9 +109,7 @@ int main(int argc, char* argv[])
     ej::app::ProductionEnvironment production;
     ej::app::StoreOptions store;
     store.m_Clock = &production.clock();
-    const QString data_path = parser.isSet(data_dir)
-                                  ? parser.value(data_dir)
-                                  : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
     store.m_Root = std::filesystem::path(data_path.toStdU16String());
     // How text that leaves the device is written: the level of a person's name and the label of an interaction line
     // (Stage 14, 3.6). Its own small file beside the data, outside the store. The list of people joins the environment

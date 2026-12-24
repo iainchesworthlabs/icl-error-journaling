@@ -1,1 +1,1 @@
-Log a software or hardware error with a double-tap, dictate a note, keep the day's journal in order and share it as plain text. No account, no network, no tracking.
+Double-tap to log a software or hardware error. Dictate a note. At the end of the day, share the log as plain text. No account, no internet and no tracking.
