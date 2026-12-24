@@ -18,6 +18,10 @@ The hidden `tracy` preset sets `ICL_ENABLE_TRACY` and the vcpkg feature `profili
 a macro to know which build it is in. Android has no Tracy because its package asks for no network permission. The smoke test
 never starts the profiler.
 
+The Mac app for the App Store (`macos-release`, installed) runs in Apple's sandbox, and its entitlements give it no network.
+The switch starts the profiler there, but the system refuses the port and nothing can connect. Profile a Mac with the program
+of the build tree, which has no sandbox.
+
 The App Store and TestFlight get the same build. `bridge::build_channel()` tells them apart by the receipt that the system
 gives the app: TestFlight's is a sandbox receipt. **A copy that Apple's reviewers install has a sandbox receipt too**, so it
 behaves like TestFlight: the profiler starts, and iOS may ask to allow the local network. The notes for App Review must say so.

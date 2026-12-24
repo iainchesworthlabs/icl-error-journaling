@@ -104,6 +104,7 @@ SettingsPage {
         color: Theme.colour.textSecondary
         font: Theme.font.footnote.font
         text: root.available ? qsTr("Tracy reads times and data about this device. It does not read your logs, your notes or the names of people in them. The profiler does not use the internet.") : qsTr("This build has no profiler.")
+        textFormat: Text.PlainText
         wrapMode: Text.WordWrap
     }
 }
