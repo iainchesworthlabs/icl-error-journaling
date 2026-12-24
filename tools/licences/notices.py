@@ -3,7 +3,7 @@
 """Work out which third-party components the application really links, and write their notices.
 
     python -I tools/licences/notices.py --binary-dir build/ios-release --source-dir . --target ej_app \\
-        --platform ios --qt-prefix ~/Qt/6.12.0/ios --qt-version 6.12.0 --out-dir build/ios-release/about --strict
+        --platform ios --qt-prefix ~/Qt/6.12.1/ios_device --qt-version 6.12.1 --out-dir build/ios-release/about --strict
 
 Run by the build (the target `ej_notices`, cmake/EjAbout.cmake) before the application is linked, and by the test
 `about.notices`. It writes to --out-dir

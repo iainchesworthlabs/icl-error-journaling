@@ -146,6 +146,7 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
                       found by a glob (qml/qml_files.cmake). theme/ holds the token singleton `Theme`, `SafeFrame` and the `Keyboard` singleton;
                       components/, screens/ and shell/ hold the interface. Main.qml is the window and
                       shell/AppShell.qml is everything in it; platform/<ios|desktop>/ holds what differs by platform
+  src/platform/       data_folder.cpp, the folder the data is kept in: windows/ and default/ (every other system)
   src/                main.cpp (builds the root and hands the models to QML), app_root.* (`ej_app_root`: the composition root,
                       the product's environment and the opening of the store), qt_clipboard.* (the QtGui clipboard)
   src/viewmodel/      ej_viewmodel: the thin QObject layer between the core and storage and QML (Stage 3), namespace
@@ -170,6 +171,7 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
                       cross-cutting checks, the main), stubs/ (QML used by the rig's own tests), perf-budget.json
   tests/viewmodel/    test_*.cpp (`unit`), integration/*.cpp (`integration`), perf/*.cpp (`perf`, built only when the
                       directory has files), support/: the test support (docs/testing.md)
+  packaging/desktop.cmake  what is installed and packaged on Windows (windows.cmake, windows/) and Linux (linux.cmake, linux/)
   packaging/ios.cmake    bundle properties, signing and the plugin defaults of Qt's iOS kit
   packaging/ios/intents/ the "Log an error" action (Swift, in the application target)
   packaging/ios/widget/  the Lock Screen widget (Swift, an extension with its own bundle and profile; it shares no data)

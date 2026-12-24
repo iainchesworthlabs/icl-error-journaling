@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The icon and the version resource of field-test.exe. Configured by packaging/windows.cmake; edit this template and not
+// the copy in the build tree. Explorer (Properties, Details) and Task Manager (FileDescription) show these texts.
+#include <winver.h>
+
+// Qt looks for this name when it makes the window class, and Explorer shows the first icon in the file.
+IDI_ICON1 ICON "@ej_icon@"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+ PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "0C0904B0"
+        BEGIN
+            VALUE "CompanyName", "@EJ_PUBLISHER@"
+            VALUE "FileDescription", "@ERROR_JOURNALING_DISPLAY_NAME@"
+            VALUE "FileVersion", "@PROJECT_VERSION@"
+            VALUE "InternalName", "field-test"
+            VALUE "LegalCopyright", "Copyright (C) @EJ_PUBLISHER@ contributors"
+            VALUE "OriginalFilename", "field-test.exe"
+            VALUE "ProductName", "@ERROR_JOURNALING_DISPLAY_NAME@"
+            VALUE "ProductVersion", "@PROJECT_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0C09, 0x04B0
+    END
+END

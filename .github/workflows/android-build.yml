@@ -44,8 +44,8 @@ permissions: {}
 env:
   VCPKG_DISABLE_METRICS: "1"
   APPLICATION_ID: com.iainchesworthlabs.fieldtest
-  # The NDK Qt 6.12.0's Android kit was built with (its modules/Core.json); Qt recommends the same one.
-  NDK_VERSION: "27.2.12479018"
+  # The NDK Qt 6.12.1's Android kit was built with (its modules/Core.json); Qt recommends the same one.
+  NDK_VERSION: "30.0.16248370"
   ANDROID_PLATFORM_PACKAGE: "platforms;android-37.0"
   ANDROID_BUILD_TOOLS: "37.0.0"
 
@@ -63,14 +63,14 @@ jobs:
           persist-credentials: false
 
       - name: Set up vcpkg
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Set up CMake
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       # The desktop kit first: Qt's Android build runs its host tools (moc, qmlcachegen, androiddeployqt).
       - name: Install Qt (Linux host kit)
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Remember the host kit
         shell: bash
@@ -83,13 +83,13 @@ jobs:
 
       # aqtinstall 3.3.0 cannot read Qt 6.12's all_os Android repository, so the same pinned source as the iOS build.
       - name: Install Qt (Android arm64-v8a kit)
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           version: ${{ steps.qt.outputs.version }}
           target: android
           arch: android_arm64_v8a
           host: all_os
-          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
 
       - name: Name the arm64-v8a kit
         shell: bash
@@ -101,13 +101,13 @@ jobs:
 
       # The 32-bit kit (Stage 9, decision 3): Qt's multi-ABI build adds armeabi-v7a to the bundle.
       - name: Install Qt (Android armeabi-v7a kit)
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           version: ${{ steps.qt.outputs.version }}
           target: android
           arch: android_armv7
           host: all_os
-          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
 
       - name: Name the armeabi-v7a kit
         shell: bash
