@@ -273,3 +273,29 @@ TEST_CASE("list_row.focus: a tap on a row takes the focus from the text field be
     CHECK(rig.focused_input() == nullptr);
     CHECK(row->hasActiveFocus());
 }
+
+TEST_CASE("list_row.detail: a second line under the label makes the row higher and is read with it", "[ui][list_row]")
+{
+    UiRig rig;
+    REQUIRE(load_host(rig, QStringLiteral(R"(
+        ListRow {
+            objectName: "row"
+            y: 60
+            text: "North Site"
+            detail: "Has its own board. You are here today"
+            checkable: true
+            checked: true
+        })")) != nullptr);
+    QQuickItem* row = rig.find(QStringLiteral("row"));
+    QQuickItem* label = rig.find(QStringLiteral("rowLabel"));
+    QQuickItem* detail = rig.find(QStringLiteral("rowDetail"));
+    REQUIRE(row != nullptr);
+    REQUIRE(detail != nullptr);
+    CHECK(rig.geometry(detail).top() >= rig.geometry(label).bottom() - 0.5);
+    CHECK(rig.geometry(row).height() > 48);
+    CHECK(row->property("accessibleName").toString() == "North Site, Has its own board. You are here today");
+    row->setProperty("detail", QString());
+    rig.layout();
+    CHECK_FALSE(detail->isVisible());
+    CHECK(rig.geometry(row).height() == 48);
+}

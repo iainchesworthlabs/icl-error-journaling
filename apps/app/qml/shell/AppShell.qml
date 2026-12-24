@@ -534,6 +534,7 @@ Item {
                     about: root.about
                     developer: root.developer
                     timingText: root.bridge.timingSummary
+                    currentLocationId: root.session.locationId
                     // The type picker and the name sheet cover the tab bar, as every sheet does.
                     sheetLayer: root.sheetLayer
                     whatsNew: root.whatsNew
@@ -614,6 +615,8 @@ Item {
             objectName: "firstLaunch"
             anchors.fill: parent
             active: root.firstLaunchShown
+            // As for the tabs. Without this a tap on "Use this setup" also reaches the import card under it.
+            enabled: !importFlow.active
 
             sourceComponent: FirstLaunch {
                 settings: root.settings

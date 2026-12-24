@@ -259,6 +259,7 @@ found under Other.
 | `name` | Required | What Today's details shows, for example "North Site". | Text, up to 200 characters. |
 | `sort_order` | Optional | Where the place is in the list: the lowest first. | A whole number from -1,000,000 to 1,000,000. Without it: 0. |
 | `retired` | Optional | A retired place is one you no longer use. | `true` or `false`. Without it: `false`. |
+| `board` | Optional | A board for this place only, in the order of the tiles. From version 1.1 of the app: an earlier version refuses a file with this key. | A list of up to 11 entries. Each is the `id` of an error type in this file, used once, or `null` for an empty tile. Without it, the place uses the `board_position` of each error type. |
 
 ## Note templates
 
@@ -310,10 +311,10 @@ file has none. Each message names where the problem is and says how to fix it. T
 | <!-- code:MISSING_FIELD --> A required key is missing | The key is not in the file or is `null`. | Add it. |
 | <!-- code:UNKNOWN_FIELD --> A key the app does not use | A typo, or a key from another tool. | Remove it, or correct the spelling. |
 | <!-- code:UNSUPPORTED_VERSION --> A newer file | `schema_version` is higher than the app reads. | Update the app, then import the file again. |
-| <!-- code:DUPLICATE --> Used twice | Two entries have the same id or name, or two types on the board have the same position. | Give each entry its own id, name or position, or mark one as retired. |
+| <!-- code:DUPLICATE --> Used twice | Two entries have the same id or name, two types on the board have the same position, or the `board` of a place has a type twice. | Give each entry its own id, name or position, or mark one as retired. Put a type once on a board. |
 | <!-- code:OUT_OF_RANGE --> Outside what is allowed | A value is blank, too long, too small or large, or not one of the choices. | Use a value that the tables above allow. |
 | <!-- code:BAD_PATTERN --> A line that does not work | A template's `output_pattern`, an observation type's `line_pattern` or an error type's `export_phrase` is wrong. | See the next table. |
-| <!-- code:BAD_ID --> Not an identifier | An `id` is not 8-4-4-4-12 hexadecimal digits, or is all zeros. | Make a new one. |
+| <!-- code:BAD_ID --> Not an identifier | An `id` is not 8-4-4-4-12 hexadecimal digits, or is all zeros, or the `board` of a place names a type that is not in the file. | Make a new one, or use the `id` of an error type in the file. |
 
 Some of these problems the app also says in its own words, with the entry's number in its list:
 

@@ -1006,3 +1006,114 @@ TEST_CASE("A list stops at 500 templates", "[viewmodel][settings][templates]")
     CHECK_FALSE(rig.m_Settings.addTemplate("One too many", "Which?", "{value}").isEmpty());
     CHECK(rig.m_Gateway.pending() == 0);
 }
+
+// ------------------------------------------------------------------------------------------- the board of a location
+
+TEST_CASE("The first change to the board of a location gives it a copy of its own", "[viewmodel][settings][board]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    QAbstractItemModel& board = *rig.m_Settings.board_layout();
+    QAbstractItemModel& types = *rig.m_Settings.error_types();
+    const auto& configuration = rig.m_Settings.configuration();
+    const QString north = id_of(configuration.m_Locations[0]);
+    const auto common_before = configuration.m_ErrorTypes;
+    const QStringList common = labels_in(board);
+    QSignalSpy changed(&rig.m_Settings, &viewmodel::SettingsModel::boardLocationChanged);
+
+    CHECK(rig.m_Settings.has_locations());
+    rig.m_Settings.set_board_location(north);
+    CHECK(changed.count() == 1);
+    CHECK(rig.m_Settings.board_location() == north);
+    CHECK(rig.m_Settings.board_location_name() == "North Site");
+    CHECK_FALSE(rig.m_Settings.board_location_has_own());
+    CHECK(labels_in(board) == common);
+    CHECK(rig.m_Gateway.pending() == 0);
+
+    CHECK(rig.m_Settings.moveBoardTile(1, 3).isEmpty());
+    rig.commit();
+
+    CHECK(rig.m_Settings.board_location_has_own());
+    CHECK(rig.m_Settings.locationHasBoard(north));
+    CHECK(labels_in(board).at(2) == "Wrong Response");
+    CHECK(types.index(0, 0).data(role_named(types, "boardPosition")).toInt() == 3);
+    QAbstractItemModel& locations = *rig.m_Settings.locations();
+    CHECK(locations.index(0, 0).data(role_named(locations, "hasBoard")).toBool());
+    CHECK_FALSE(locations.index(1, 0).data(role_named(locations, "hasBoard")).toBool());
+
+    // The common board and the types are as they were, and South Site still uses that board.
+    CHECK(configuration.m_ErrorTypes == common_before);
+    rig.m_Settings.set_board_location(id_of(configuration.m_Locations[1]));
+    CHECK(labels_in(board) == common);
+    rig.m_Settings.set_board_location({});
+    CHECK(rig.m_Settings.board_location_name().isEmpty());
+    CHECK(labels_in(board) == common);
+
+    // A change to the common board does not reach the location that has its own.
+    CHECK(rig.m_Settings.moveBoardTile(11, 1).isEmpty());
+    rig.commit();
+    rig.m_Settings.set_board_location(north);
+    CHECK(labels_in(board).at(2) == "Wrong Response");
+    CHECK(rig.store().saves().size() == 2);
+}
+
+TEST_CASE("A location goes back to the board for all locations", "[viewmodel][settings][board]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const QStringList common = labels_in(*rig.m_Settings.board_layout());
+    rig.m_Settings.set_board_location(id_of(rig.m_Settings.configuration().m_Locations[0]));
+    // With no board of its own there is nothing to take away.
+    CHECK(rig.m_Settings.removeLocationBoard().isEmpty());
+    CHECK(rig.m_Gateway.pending() == 0);
+
+    CHECK(rig.m_Settings.moveBoardTile(1, 3).isEmpty());
+    rig.commit();
+    CHECK(rig.m_Settings.removeLocationBoard().isEmpty());
+    rig.commit();
+    CHECK_FALSE(rig.m_Settings.board_location_has_own());
+    CHECK(labels_in(*rig.m_Settings.board_layout()) == common);
+}
+
+TEST_CASE("A new error type goes onto the board that Settings shows", "[viewmodel][settings][board]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const auto& configuration = rig.m_Settings.configuration();
+    rig.m_Settings.set_board_location(id_of(configuration.m_Locations[0]));
+
+    // On a chosen tile: the location gets its own board, and the common one keeps its types.
+    CHECK(rig.m_Settings.addErrorTypeAt("Late Greeting", 2).isEmpty());
+    rig.commit();
+    REQUIRE(configuration.m_Locations[0].m_Board.has_value());
+    CHECK((*configuration.m_Locations[0].m_Board)[1] == configuration.m_ErrorTypes.back().m_Id);
+    CHECK_FALSE(configuration.m_ErrorTypes.back().m_BoardPosition.has_value());
+    CHECK(configuration.m_ErrorTypes[1].m_BoardPosition == 2);
+
+    // A type that is retired leaves its tile empty.
+    CHECK(rig.m_Settings.retireErrorType(id_of(configuration.m_ErrorTypes.back())).isEmpty());
+    rig.commit();
+    CHECK(labels_in(*rig.m_Settings.board_layout()).at(1).isEmpty());
+    CHECK(rig.m_Settings.first_empty_position() == 2);
+
+    // From the list of types, a location with no board of its own does not get one.
+    rig.m_Settings.set_board_location(id_of(configuration.m_Locations[1]));
+    CHECK(rig.m_Settings.addErrorType("Late Farewell").isEmpty());
+    rig.commit();
+    CHECK_FALSE(configuration.m_Locations[1].m_Board.has_value());
+}
+
+TEST_CASE("Settings shows the common board when the location is removed or unknown", "[viewmodel][settings][board]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const QString north = id_of(rig.m_Settings.configuration().m_Locations[0]);
+    rig.m_Settings.set_board_location("nonsense");
+    CHECK(rig.m_Settings.board_location().isEmpty());
+    rig.m_Settings.set_board_location(north);
+    CHECK(rig.m_Settings.removeLocation(north).isEmpty());
+    rig.commit();
+    CHECK(rig.m_Settings.board_location().isEmpty());
+    rig.m_Settings.set_board_location(north);
+    CHECK(rig.m_Settings.board_location().isEmpty());
+}

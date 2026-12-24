@@ -162,6 +162,21 @@ QString phrase_message(const ConfigError& error)
     }
 }
 
+/// A problem with the board of a location, or with one of its tiles.
+QString location_board_message(const ConfigError& error)
+{
+    const qulonglong item = error.m_Item;
+    if (error.m_Field == "board")
+    {
+        return error.m_Code == Code::OUT_OF_RANGE
+                   ? translate("Location %1: the board has more than %2 tiles.").arg(item).arg(CONFIG_BOARD_POSITIONS)
+                   : translate("Location %1: the board is not written as a list.").arg(item);
+    }
+    return error.m_Code == Code::DUPLICATE
+               ? translate("Location %1: the board has an error type more than once.").arg(item)
+               : translate("Location %1: the board has an error type that is not in the file.").arg(item);
+}
+
 QString list_message(const ConfigError& error)
 {
     const Noun noun = noun_of(error.m_Section);
@@ -184,6 +199,11 @@ QString list_message(const ConfigError& error)
     if (error.m_Field == "export_phrase" && error.m_Code == Code::BAD_PATTERN)
     {
         return phrase_message(error);
+    }
+
+    if (error.m_Section == "locations" && (error.m_Field == "board" || error.m_Field.starts_with("board/")))
+    {
+        return location_board_message(error);
     }
 
     const qulonglong item = error.m_Item;

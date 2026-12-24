@@ -16,6 +16,9 @@ import ErrorJournalingApp
 //                    `settings.assignBoardTile(position, typeId)`. Its "New error type…" opens the name sheet, whose Save
 //                    calls `settings.addErrorTypeAt(name, position)`: the type is made and put on the tile in one change.
 //                    Positions are 1 to 11 and Other is 12. The page does not scroll while a tile is being dragged.
+//   the board for    the row above the board opens a sheet that selects whose board it is: the one of all locations, or
+//                    the one of a location (`settings.boardLocation`). The screen starts on the board that the Log screen
+//                    shows, which is the one of `currentLocationId` when that location has its own.
 //   the pages        the tester, the time format, the import and export page and the About pages (the build, the
 //                    licence, the open-source components and each licence text) are pushed on the screen's own
 //                    stack, with a Back in the title bar. The tester page also holds "In the shared log": the row
@@ -49,6 +52,8 @@ Item {
     // model there is no About row.
     property var about: null
     property string timingText
+    // The location in Today's details (`session.locationId`), or "" for none or one that was typed.
+    property string currentLocationId: ""
     // The layer of the window's SheetHost, when the shell has one; null keeps the sheets in the screen's own.
     property Item sheetLayer: null
     // The Developer page behind About (docs/profiling.md): the DeveloperModel. Without it About has no Developer row.
@@ -98,7 +103,13 @@ Item {
     // The choice of a type for the empty tile at `position` (1 to 11): the shell's way in from an empty tile of the Log
     // screen.
     function addTypeAt(position: int): void {
+        showCurrentBoard();
         picker.openFor(position, "");
+    }
+
+    // Shows the board that the Log screen shows now.
+    function showCurrentBoard(): void {
+        settings.boardLocation = settings.locationHasBoard(currentLocationId) ? currentLocationId : "";
     }
 
     // Puts the sheets in the shell's layer, the picker first, so that the name sheet is over it.
@@ -107,10 +118,29 @@ Item {
             return;
         picker.parent = sheetLayer;
         newType.parent = sheetLayer;
+        boardFor.parent = sheetLayer;
     }
 
     onSheetLayerChanged: placeSheets()
-    Component.onCompleted: placeSheets()
+    onCurrentLocationIdChanged: showCurrentBoard()
+    Component.onCompleted: {
+        placeSheets();
+        showCurrentBoard();
+    }
+
+    // The locations are known when the setup has been read.
+    Connections {
+        target: root.settings
+
+        property bool waiting: root.settings.loading
+
+        function onConfigurationChanged(): void {
+            if (waiting && !root.settings.loading) {
+                waiting = false;
+                root.showCurrentBoard();
+            }
+        }
+    }
 
     SafeFrame {
         id: frame
@@ -141,6 +171,18 @@ Item {
                 overrideLeft: root.overrideLeft
                 overrideRight: root.overrideRight
                 onNewTypeRequested: position => newType.openForPosition(position)
+            },
+            SettingsBoardForSheet {
+                id: boardFor
+
+                objectName: "settingsBoardForSheet"
+                settings: root.settings
+                currentLocationId: root.currentLocationId
+                overrideInsets: root.overrideInsets
+                overrideTop: root.overrideTop
+                overrideBottom: root.overrideBottom
+                overrideLeft: root.overrideLeft
+                overrideRight: root.overrideRight
             },
             ErrorTypeEdit {
                 id: newType
@@ -181,6 +223,7 @@ Item {
             onErrorPrefixRequested: stack.push(errorPrefixPage)
             onTimeFormatRequested: stack.push(timeFormatPage)
             onNamesRequested: stack.push(namesPage)
+            onBoardLocationRequested: boardFor.open()
             onImportExportRequested: stack.push(importExportPage)
             onQuickHelpRequested: stack.push(quickHelpPage)
             onHelpTopicRequested: topic => root.helpRequested(topic)

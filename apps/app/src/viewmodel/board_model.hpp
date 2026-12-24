@@ -53,13 +53,23 @@ inline constexpr int NO_TILE_COLOUR = 0;
 /// empty position. A retired type is left out of the layout, a position outside 1 to 11 is not a position, and if two
 /// live types claim one position the first in the master list has it and the other is off the board.
 using BoardLayout = std::array<std::optional<std::size_t>, CONFIG_BOARD_POSITIONS>;
-[[nodiscard]] BoardLayout board_layout(const Configuration& configuration);
+///
+/// `at` is the location whose board is wanted. A location that is in use and has a board of its own gives that one;
+/// every other location, and none, gives the common board (docs/plan/v1.1.md, item 8).
+[[nodiscard]] BoardLayout board_layout(const Configuration& configuration, const std::optional<LocationId>& at = {});
+
+/// Whether `at` is a location in use that has a board of its own.
+[[nodiscard]] bool has_own_board(const Configuration& configuration, const std::optional<LocationId>& at);
 
 /// Live (not deleted) error entries of the log, by type. Types the configuration does not know are in the map too.
 /// One pass over the entries, where `Log::count_for` is one pass per type.
 [[nodiscard]] std::unordered_map<ErrorTypeId, int> live_error_counts(const Log& log);
 
 class LogDocument; // work package 3.2
+
+/// The location in Today's details, which decides the board that the Log screen shows: the last one the log has. None
+/// while there is no log, no location, or one that was typed under Other.
+[[nodiscard]] std::optional<LocationId> location_of(const LogDocument* document);
 
 /// Follows the open log for a model: it is told by the `OpenLogSource` when another document takes its place, observes
 /// that document, and passes on what happens to it. Only the open document is followed, so the archived log of a past
@@ -107,6 +117,8 @@ private:
 /// (`isOther`, no `typeId`, colour slot 0): its count is every live error entry of a type that is not on the board,
 /// which includes retired types, types moved off the board and types the configuration does not know (BRD-05).
 ///
+/// The board is the one of the location in Today's details, so a change of the location can change every tile.
+///
 /// The tile colour is derived from the type's place in the master list, not from its board position, so reordering the
 /// board does not recolour a type (BRD-08).
 ///
@@ -115,9 +127,10 @@ private:
 /// it is the touch-down acknowledgement that QML or the rig makes, not the model.
 ///
 /// Signals. One commit that changes the counts is one `dataChanged` over the smallest range of rows that changed, with
-/// the roles `COUNT`, `HAS_COUNT` and `ACCESSIBLE_NAME`; a commit that changes no tile (a note, a header change, a
-/// share) emits nothing, and a failed write tells nobody. A new open log, a new day and a configuration change are one
-/// `dataChanged` over rows 0 to 11 with every role (an empty role list, which Qt reads as all).
+/// the roles `COUNT`, `HAS_COUNT` and `ACCESSIBLE_NAME`; a commit that changes no tile (a note, a header change that
+/// keeps the board, a share) emits nothing, and a failed write tells nobody. A new open log, a new day and a
+/// configuration change are one `dataChanged` over rows 0 to 11 with every role (an empty role list, which Qt reads as
+/// all).
 ///
 /// GUI thread only. The model must be destroyed before the sources it was given and before the open document.
 class BoardModel final : public QAbstractListModel, private ConfigurationObserver
