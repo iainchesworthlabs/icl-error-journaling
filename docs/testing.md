@@ -31,6 +31,8 @@ flaky tests stay visible. A phase that matches no tests fails, unless the phase 
 | unit | `apps/app/tests/viewmodel/test_whats_new_state.cpp` | `WhatsNewState`: an update from a version that kept no file, a version seen once, an older app, a damaged file. Cases `whats_new.state` |
 | ui | `apps/app/tests/ui/whats_new_notes_test.cpp`, `whats_new_sheet_test.cpp`, `app_flow_test.cpp` | What's New: the notes are plain text with the newest version first, the project's minor version has some, and `release_notes.txt` of the App Store says the same when the versions are equal (`whats_new.notes`); the sheet (`whats_new.sheet`); and when the shell opens it: once after an update, after the new-day alert, and never on a new install (`whats_new.shell`); and the changelog behind the Version row of the About page |
 | unit | `tools/ci/check_setup_doc.py`, `tools/tests/test_check_setup_doc.py` | The setup-file page of the user guide against the reader in `libs/core`: every key, required or optional, limit, range, clock choice, message kind and the example (`docs/ci.md`). The tests change one fact of a copy of the reader or the page and expect the check to find it |
+| unit | `tools/tests/test_desktop_package.py` | `tools/ci/check_desktop_package.py`, over made-up listings: what a Windows or Linux package must hold and must not, the libraries a `.deb` depends on, and the libstdc++ floor |
+| unit | `tools/tests/test_desktop_icons.py` | The Windows and Linux icons are what `tools/store/make_desktop_icons.py` draws, and the Windows icon has every size (skipped without Pillow) |
 | unit | `tools/tests/test_tile_manifest.py` | `docs/icl-app.json`, the tile manifest the company site builds the Field Test tile from: its fields against the company's rules, the icon file exists, the palette it reads is there, and the summary does not say "robot" |
 | unit | `tools/tests/test_plan_site_files.py` | The gate's plan (`.github/ci/plan.json`) against the site's files: every file that only the site reads (the pages, `docs/theme.css`, `docs/assets/`, the guide's pictures and list, `mkdocs.yml`, `tools/docs/`, `docs.yml`, `docs-stage.yml` and `publish-site.yml`) is in the `docs` list, so a site update plans no build and its publishing runs no CI; `docs/design/tokens.json` and `config/sample-config.json` still build; the gate's own files still build everything (`docs/ci.md`) |
 | unit | `tools/ci/check_site_address.py`, `tools/tests/test_check_site_address.py` | The documentation site's address in `mkdocs.yml` against the store URL files, the demo setup address in the reviewer notes and the pages of `docs/` (which write `{{ site_url }}`, not the host). The tests move the address in one file and expect the others to be named; they also run the page hook |
@@ -55,6 +57,8 @@ file and nothing else. A test file is named after what it tests in snake case (`
 `qml/theme/Theme.qml` is `theme_test.cpp`), and `qml.tests` fails a QML file without one. A case tagged `[perf]` has the
 label `perf`; the others are `ui`. The module `ErrorJournalingApp` is compiled into the test program from the same files
 as the application, plus the stubs in `tests/ui/stubs/` that only the rig's own tests use.
+On Windows the offscreen platform finds no fonts, so CTest gives the tests Arial from the system (`QT_QPA_FONTDIR`). Started by
+hand there, the program needs the same variable: `build/<preset>/apps/app/tests/ui/fonts`.
 
 ```cpp
 #include "rig/ui_checks.hpp"   // project and Stage 3 headers first, Qt headers after (see the note below)
