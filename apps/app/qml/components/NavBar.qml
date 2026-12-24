@@ -123,6 +123,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "navLeadingLabel"
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.colour.primaryText
@@ -138,6 +139,7 @@ Item {
     Text {
         id: inlineTitle
 
+        textFormat: Text.PlainText
         objectName: "navTitle"
         visible: !root.titleBelow || root.collapsed
         x: (root.width - width) / 2
@@ -197,6 +199,7 @@ Item {
         Text {
             id: trailingLabel
 
+            textFormat: Text.PlainText
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             // The bar's own state, not the inherited one: a sheet over the page disables it without greying it.
@@ -212,6 +215,7 @@ Item {
     Text {
         id: belowTitle
 
+        textFormat: Text.PlainText
         objectName: "navTitleBelow"
         visible: root.titleBelow && !root.collapsed
         x: root.sideInset

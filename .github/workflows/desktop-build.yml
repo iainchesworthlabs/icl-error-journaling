@@ -1,7 +1,7 @@
 name: Desktop packages
 
-# The Windows installer and the Linux packages (apps/app/packaging/desktop.cmake), built, looked at and started. Unsigned:
-# it needs no secret. Windows also runs the tests here, because ci.yml has no Windows leg; Linux runs them there.
+# The Windows installer, the Linux packages and the Mac application (apps/app/packaging/desktop.cmake), built, looked at and
+# started. Without a certificate: it needs no secret. Windows also runs the tests here, because ci.yml has no Windows leg; Linux runs them there.
 #
 # Not a required check, and not on the merge queue, for the reasons ios-build.yml gives: a pull request runs it only when it
 # touches what the packages are made from. Dispatch it by hand to run it anywhere:
@@ -19,10 +19,13 @@ on:
       - "apps/app/packaging/windows/**"
       - "apps/app/packaging/linux.cmake"
       - "apps/app/packaging/linux/**"
+      - "apps/app/packaging/macos.cmake"
+      - "apps/app/packaging/macos/**"
       - "apps/app/CMakeLists.txt"
       - "cmake/**"
       - "CMakePresets.json"
       - "tools/ci/check_desktop_package.py"
+      - "tools/ci/check_mac_app.py"
       - ".github/workflows/desktop-build.yml"
       - ".github/toolchain-versions.json"
   push:
@@ -35,6 +38,7 @@ on:
       - "CMakePresets.json"
       - "vcpkg.json"
       - "tools/ci/check_desktop_package.py"
+      - "tools/ci/check_mac_app.py"
       - ".github/workflows/desktop-build.yml"
       - ".github/toolchain-versions.json"
   workflow_dispatch:
@@ -203,3 +207,60 @@ jobs:
           path: build/${{ matrix.preset }}/Testing/Temporary/
           if-no-files-found: ignore
           retention-days: 7
+
+  mac:
+    name: Mac (ad-hoc signature)
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up CMake
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+
+      - name: Set up Qt
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+
+      - name: Set up vcpkg
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+
+      # The tests run on a Mac in ci.yml.
+      - name: Configure
+        run: cmake --preset macos-release -DERROR_JOURNALING_BUILD_TESTS=OFF -DERROR_JOURNALING_MACOS_BUILD_NUMBER="$GITHUB_RUN_NUMBER"
+
+      - name: Build
+        run: cmake --build --preset macos-release -- -k 0
+
+      - name: Install the application into a folder
+        run: cmake --install build/macos-release --prefix dist
+
+      - name: Check the application
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^ *VERSION \([0-9.]*\)$/\1/p' CMakeLists.txt | head -n 1)"
+          python3 tools/ci/check_mac_app.py "dist/Field Test.app" --version "$version"
+
+      # In the sandbox, so the data goes to the container and not to a folder that this step chooses.
+      - name: Start it
+        run: |
+          set -euo pipefail
+          env -u QT_ROOT_DIR -u QT_PLUGIN_PATH -u QML2_IMPORT_PATH -u DYLD_LIBRARY_PATH -u DYLD_FRAMEWORK_PATH \
+            perl -e 'alarm 60; exec @ARGV' "dist/Field Test.app/Contents/MacOS/field-test" --smoke-test
+          test -d "$HOME/Library/Containers/com.iainchesworthlabs.fieldtest"
+
+      # ditto keeps the links and the signature, which a plain upload of a folder loses.
+      - name: Pack the application
+        run: ditto -c -k --keepParent "dist/Field Test.app" field-test-mac-arm64.zip
+
+      - name: Upload the application
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: field-test-mac-arm64
+          path: field-test-mac-arm64.zip
+          if-no-files-found: error
+          retention-days: 14

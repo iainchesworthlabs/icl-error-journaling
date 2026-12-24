@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Tests for tools/store/make_desktop_icons.py and the icons in apps/app/packaging/{windows,linux} (label: unit).
+"""Tests for tools/store/make_desktop_icons.py and the icons in apps/app/packaging/{windows,linux,macos} (label: unit).
 
 Run with: python3 -m unittest discover -s tools/tests -v
 """
@@ -44,6 +44,14 @@ class DesktopIconsTest(unittest.TestCase):
     def test_the_windows_icon_holds_every_size(self) -> None:
         with Image.open(PACKAGING / "windows" / "field-test.ico") as icon:
             self.assertEqual(icon.info["sizes"], {(size, size) for size in desktop.ICO_SIZES})
+
+    def test_the_mac_icon_is_a_plate_with_room_around_it(self) -> None:
+        with Image.open(PACKAGING / "macos" / "field-test.icns") as icon:
+            self.assertIn((512, 512, 2), icon.info["sizes"])
+            icon.load()
+            side = icon.width
+            self.assertEqual(icon.getpixel((side // 2, side // 20))[3], 0)
+            self.assertEqual(icon.getpixel((side // 2, side // 2))[3], 255)
 
     def test_the_corners_are_transparent_and_the_middle_is_not(self) -> None:
         with Image.open(PACKAGING / "linux" / "icons" / "256.png") as icon:

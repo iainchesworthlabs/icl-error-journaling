@@ -162,6 +162,7 @@ Sheet {
         Text {
             id: toLabel
 
+            textFormat: Text.PlainText
             x: Theme.space.rowPadding
             y: toRow.stacked ? Theme.space.tileGap : (parent.height - height) / 2
             width: toRow.stacked ? toRow.width - 2 * Theme.space.rowPadding : Math.min(Math.ceil(labelMetrics.advanceWidth) + Theme.border.hairline, toRow.width / 2 - Theme.space.rowPadding)
@@ -346,6 +347,7 @@ Sheet {
                     Text {
                         id: refusalText
 
+                        textFormat: Text.PlainText
                         x: Theme.space.tileGap / 2 + Theme.size.badge * 2 / 3 + Theme.border.otherWidth * 4
                         y: Theme.space.tileGap
                         width: parent.width - x
@@ -386,6 +388,7 @@ Sheet {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: root.previewText.length > 0
                     width: parent.width
                     leftPadding: Theme.space.tileGap / 2
@@ -412,6 +415,7 @@ Sheet {
                     Text {
                         id: previewLine
 
+                        textFormat: Text.PlainText
                         objectName: "versionPreview"
                         x: Theme.space.rowPadding
                         y: Theme.space.rowPadding
@@ -425,6 +429,7 @@ Sheet {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "versionExplainer"
                     visible: root.previewText.length > 0 && !root.unchanged
                     width: parent.width

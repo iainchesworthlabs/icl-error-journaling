@@ -2,9 +2,11 @@
 package com.iainchesworthlabs.fieldtest;
 
 import android.app.Activity;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -164,9 +166,11 @@ public final class EjDocuments
         }
         else if (Intent.ACTION_SEND.equals(intent.getAction()))
         {
-            uri = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
+            uri = sentStream(intent);
         }
-        if (uri == null)
+        // Only a content:// stream, which the sender has to be allowed to share. A file:// path would be read with this
+        // application's own access, so another application could name a private file of this one.
+        if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme()))
         {
             return;
         }
@@ -183,6 +187,17 @@ public final class EjDocuments
         {
             copyAndOpen(activity, uri);
         }
+    }
+
+    // The typed getParcelableExtra exists from API 33 only; the application runs from API 28.
+    @SuppressWarnings("deprecation")
+    private static Uri sentStream(Intent intent)
+    {
+        if (Build.VERSION.SDK_INT >= 33)
+        {
+            return intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
+        }
+        return intent.getParcelableExtra(Intent.EXTRA_STREAM);
     }
 
     private static void copyAndOpen(final Activity activity, final Uri uri)
