@@ -42,6 +42,7 @@ libs/storage/         ej_storage: the repositories behind `LogRepository` and th
                              journal_file.hpp (`JournalFile`, the interface under the writer), recovery.hpp
                              (`Recovery::run`, called at launch before the board appears), crash_point.hpp
                              (`CrashPoint` and `CrashHook`, the places the kill harness ends the process),
+                             store_lock.hpp (`StoreLock`: one running copy for each data folder),
                              draft_store.hpp (`DraftStore` and the `DraftTimer` interface under it: the note draft,
                              written at most 300 ms after it changes), migrator.hpp (`Migrator`: schema migrations with a
                              backup copy and a marker; the product's steps take version 1 to 6: `day_log.changed_since_share`,
@@ -202,7 +203,8 @@ tools/                project scripts, baselines and coverage floors (ci/check_i
 | `ej_qml_bridge` | static library; the `QmlBridge` QObject QML calls, over the `ej_ios_bridge` capabilities, and `SetupFiles` | `ej_ios_bridge`, QtCore, QtGui |
 | `ej_viewmodel` | static library: the view-model layer of Stage 3; no Qt Quick and no QtGui, so its tests run without a display | `ej_core`, `ej_storage`, `ej_ios_bridge`, QtCore |
 | `ej_app_root` | static library: `app::AppRoot` (the composition root), `ProductionEnvironment`, `start_sqlite_storage`; QtCore only, so the headless tests build the app the way `main.cpp` does | `ej_viewmodel`, QtCore |
-| `ej_app` | Qt Quick executable (`error-journaling`) | the libraries above, `ej_viewmodel`, Qt Quick |
+| `ej_desktop` | static library, not built for a phone: what a computer leaves to the application (`src/desktop/`) | `ej_storage`, `ej_profiling`, QtGui |
+| `ej_app` | Qt Quick executable (`error-journaling`) | the libraries above, Qt Quick |
 
 `apps/app/CMakeLists.txt` finds the sources of `ej_viewmodel` with `file(GLOB ... CONFIGURE_DEPENDS)` over `src/viewmodel/`,
 and `apps/app/tests/viewmodel/CMakeLists.txt` does the same for the tests, so a work package adds its files without
@@ -221,7 +223,7 @@ and Linux. The desktop packages and the Mac bundle are built and tested in CI an
 
 The first copy takes the lock on `running.lock` in the data folder (`StoreLock`, `libs/storage`) before recovery, and holds it until
 the process ends. A later copy finds the lock held, puts a request in `requests/` and ends when the running copy has taken it. The
-running copy watches that folder and brings its window to the front. Files are used because the application has no network code, and
+running copy watches that folder and brings its window to the front. Files are used because the application has no network code apart from the profiler, and
 Qt's local sockets are part of Qt Network. On a phone the system runs one copy, so nothing is locked there.
 
 ## Composition
@@ -300,8 +302,9 @@ listens. An undone note goes back to the composer through `LogSession`'s draft. 
 `bridge` (`QmlBridge`), with `appRoot` for `writeFailed`. The pages behind History take `errorCounts`
 (`ErrorCountsModel`) and `csvExport` (`CsvExportModel`). The second board adds `interactionBoard` (`InteractionBoardModel`), `people`
 (`PeopleModel`), `peopleAdmin` (`PeopleAdminModel`), `boards` (`BoardState`) and `exportPreferences` (`ExportPreferences`); the About
-pages, the help and What's New add `about` (`AboutModel`), `help` (`HelpState`) and `whatsNew` (`WhatsNewState`). `AppRoot` has the services and the three models of the
-second board as constant properties; `main.cpp` makes the other five and passes them all as the initial properties of the engine. The engine is declared after the root and the bridge, so QML is destroyed first.
+pages, the help and What's New add `about` (`AboutModel`), `help` (`HelpState`) and `whatsNew` (`WhatsNewState`), the Developer page `developer`
+(`DeveloperModel`), and the "Log an error" action `logRequests` (`LogRequests`). `AppRoot` has the services, the two models behind
+History and the three of the second board as constant properties; `main.cpp` makes the other seven and passes them all as the initial properties of the engine. The engine is declared after the root and the bridge, so QML is destroyed first.
 
 ## QML
 

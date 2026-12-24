@@ -380,8 +380,9 @@ leg.
 
 `test_migrator.cpp` (`integration`) runs `Migrator` over copies of the populated store with the test-only steps of
 `migration_steps.hpp` (from the schema version the product writes now, two versions on: a column that every log gets a value
-in, and a table filled from the entries). The product's own steps, 1 to 5, have tests of their own: `test_extra_versions_storage.cpp` (the
-`day_log.extra_versions` column), `test_interaction_storage.cpp` (from version 3) and `test_legacy_interactions.cpp` (4 to 5).
+in, and a table filled from the entries). The product's own steps, 1 to 6, have tests of their own: `test_extra_versions_storage.cpp` (the
+`day_log.extra_versions` column), `test_interaction_storage.cpp` (from version 3), `test_legacy_interactions.cpp` (from version 4) and
+`test_error_details_storage.cpp` (the `error_entry.details` column of version 6).
 `test_schema_upgrade.cpp` starts from a version 1 database made from a real store: it is migrated at launch, nothing is lost, a log
 that was shared reads as shared, the schema equals a new one, and a database rebuilt from the journals knows which logs
 changed after their share. M1 forward migration keeps every row and adds what the steps add, and the backup is the old database
