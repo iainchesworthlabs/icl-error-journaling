@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/timeline_filter_model.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "viewmodel/timeline_model.hpp"
 
 #include <QChar>
@@ -58,6 +59,7 @@ QString TimelineFilterModel::fold(const QString& text)
 
 void TimelineFilterModel::set_text(const QString& text)
 {
+    EJ_PROFILE_ZONE("timeline: search");
     if (text == m_Text)
     {
         return;
@@ -104,6 +106,7 @@ bool TimelineFilterModel::has_observations() const
 
 void TimelineFilterModel::toggleKind(const QString& kind)
 {
+    EJ_PROFILE_ZONE("timeline: filter");
     if (!is_kind(kind))
     {
         return;

@@ -1,0 +1,23 @@
+{
+  "name": "tracy",
+  "version": "0.14.1",
+  "port-version": 103,
+  "description": "Tracy's profiler client, built for Field Test's runtime switch: on demand, started and stopped by the program (TRACY_MANUAL_LIFETIME with TRACY_DELAYED_INIT), listening on the local network. An overlay of vcpkg's port at the baseline of vcpkg.json, without its tools.",
+  "homepage": "https://github.com/wolfpld/tracy",
+  "license": "BSD-3-Clause",
+  "supports": "!(windows & (arm | uwp))",
+  "dependencies": [
+    {
+      "name": "pthreads",
+      "platform": "!windows"
+    },
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}

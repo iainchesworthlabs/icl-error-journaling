@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/storage_gateway.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "viewmodel/delivery_receiver.hpp"
 
 #include <QCoreApplication>
@@ -60,16 +61,19 @@ ThreadedStorageGateway::~ThreadedStorageGateway()
 
 void ThreadedStorageGateway::post(Work work, Completion completion)
 {
+    std::size_t outstanding = 0;
     {
         const std::lock_guard lock(m_Mutex);
         m_Queue.push_back(Job{std::move(work), std::move(completion)});
-        ++m_Outstanding;
+        outstanding = ++m_Outstanding;
     }
+    EJ_PROFILE_PLOT("storage: jobs waiting", static_cast<double>(outstanding));
     m_WorkAvailable.notify_one();
 }
 
 void ThreadedStorageGateway::drain()
 {
+    EJ_PROFILE_ZONE("storage: drain");
     const bool on_receiver_thread = QThread::currentThread() == m_Receiver->thread();
     while (true)
     {
@@ -105,6 +109,7 @@ std::thread::id ThreadedStorageGateway::storage_thread_id() const
 
 void ThreadedStorageGateway::run_loop()
 {
+    EJ_PROFILE_THREAD("storage");
     {
         const std::lock_guard lock(m_Mutex);
         m_StorageThreadId = std::this_thread::get_id();
@@ -134,6 +139,7 @@ void ThreadedStorageGateway::run_loop()
 
         if (job.m_Work)
         {
+            EJ_PROFILE_ZONE("storage: job");
             job.m_Work(context);
         }
         deliver(std::move(job.m_Completion));
@@ -159,8 +165,10 @@ void ThreadedStorageGateway::deliver(Completion completion)
 
 void ThreadedStorageGateway::deliver_finished()
 {
+    EJ_PROFILE_ZONE("storage: deliver results");
     while (true)
     {
+        EJ_PROFILE_PLOT("storage: jobs waiting", static_cast<double>(this->outstanding()));
         Completion completion;
         {
             const std::lock_guard lock(m_Mutex);
