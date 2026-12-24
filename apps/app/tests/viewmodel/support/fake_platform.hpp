@@ -66,6 +66,11 @@ public:
     {
         return m_Texts;
     }
+    /// The file of each sheet that was presented, in order (empty when the share was of text).
+    [[nodiscard]] const std::vector<std::string>& shared_files() const
+    {
+        return m_Files;
+    }
     [[nodiscard]] const std::vector<haptic_kind>& haptics() const
     {
         return m_Haptics;
@@ -84,6 +89,7 @@ private:
     bool m_Hold = false;
     std::optional<ej::bridge::ShareCallback> m_Held;
     std::vector<std::string> m_Texts;
+    std::vector<std::string> m_Files;
     std::vector<std::optional<ej::bridge::ShareAnchor>> m_Anchors;
     std::vector<haptic_kind> m_Haptics;
     int m_Prepared = 0;

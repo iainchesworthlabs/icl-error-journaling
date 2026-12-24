@@ -2,6 +2,7 @@
 #include "viewmodel/settings_model.hpp"
 
 #include "error_journaling/entry.hpp"
+#include "error_journaling/error_phrase.hpp"
 #include "error_journaling/export_renderer.hpp"
 #include "error_journaling/interaction.hpp"
 #include "error_journaling/log.hpp"
@@ -40,6 +41,15 @@ constexpr int MAX_PREFIX = 20;
 constexpr int MAX_PATTERN = 500;
 /// How the "Line in the log" field shows the answer slot, which the file still stores as {value}.
 const QString ANSWER_TOKEN = QStringLiteral("[answer]");
+const QString VALUE_SLOT = QStringLiteral("{value}");
+
+/// The unit in the phrase of an error type: what the file stores and what the field shows.
+const QString UNIT_SLOT = QStringLiteral("{unit}");
+const QString UNIT_TOKEN = QStringLiteral("[unit]");
+
+/// The example under the phrase: 10:05, and the unit number of the mock-ups.
+constexpr int SAMPLE_ERROR_SECONDS = 10 * 60 * 60 + 5 * 60;
+constexpr std::string_view SAMPLE_UNIT = "27";
 constexpr int MAX_SORT_ORDER = 1'000'000;
 
 const QString OP_TESTER = QStringLiteral("tester");
@@ -300,6 +310,73 @@ std::vector<std::size_t> location_order(const std::vector<Location>& locations)
     std::iota(order.begin(), order.end(), std::size_t{0});
     std::ranges::stable_sort(order, {}, [&](std::size_t i) { return locations[i].m_SortOrder; });
     return order;
+}
+
+/// A stored line as a field shows it: each `slot` as its `token`, so that nobody types curly brackets.
+QString slot_to_token(const QString& pattern, const QString& slot, const QString& token)
+{
+    QString shown;
+    shown.reserve(pattern.size());
+    qsizetype at = 0;
+    while (at < pattern.size())
+    {
+        // "{{" and "}}" are literal braces: copy both, so "{{value}}" stays the text {value} and not a slot.
+        if (pattern.mid(at, 2) == QStringLiteral("{{") || pattern.mid(at, 2) == QStringLiteral("}}"))
+        {
+            shown += pattern.mid(at, 2);
+            at += 2;
+        }
+        else if (pattern.mid(at, slot.size()) == slot)
+        {
+            shown += token;
+            at += slot.size();
+        }
+        else
+        {
+            shown += pattern.at(at);
+            ++at;
+        }
+    }
+    return shown;
+}
+
+QString error_phrase_message(ErrorPhraseError error)
+{
+    switch (error)
+    {
+    case ErrorPhraseError::UNBALANCED_BRACE:
+        return SettingsModel::tr(
+            "The phrase has a curly bracket on its own. Remove it, or type two in a row to show one "
+            "in the log.");
+    case ErrorPhraseError::UNKNOWN_PLACEHOLDER:
+        return SettingsModel::tr("Words between curly brackets are not known. Use [unit] for the unit.");
+    case ErrorPhraseError::REPEATED_PLACEHOLDER:
+        return SettingsModel::tr("Use [unit] a maximum of one time.");
+    case ErrorPhraseError::EMPTY:
+        break;
+    }
+    return SettingsModel::tr("The phrase cannot be used.");
+}
+
+/// The phrase as the file stores it, from what the field holds; none for an empty field.
+std::expected<std::optional<std::string>, QString> checked_error_phrase(const QString& field)
+{
+    QString phrase = field.trimmed();
+    if (phrase.isEmpty())
+    {
+        return std::optional<std::string>{};
+    }
+    phrase.replace(UNIT_TOKEN, UNIT_SLOT);
+    if (phrase.size() > MAX_PATTERN)
+    {
+        return std::unexpected(SettingsModel::tr("The phrase can have up to %1 characters.").arg(MAX_PATTERN));
+    }
+    const std::string stored = phrase.toStdString();
+    if (const auto valid = validate_error_phrase(stored); !valid)
+    {
+        return std::unexpected(error_phrase_message(valid.error()));
+    }
+    return std::optional<std::string>{stored};
 }
 
 } // namespace
@@ -966,7 +1043,8 @@ QString SettingsModel::removeUnitEnvironment(const QString& name)
 // ----------------------------------------------------------------------------------------------------- error types
 
 std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(const QString& name, bool needs_configured,
-                                                                             Placement placement, int position)
+                                                                             Placement placement, int position,
+                                                                             std::optional<std::string> phrase)
 {
     const auto text = checked_name(name);
     if (!text)
@@ -982,7 +1060,8 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
     int placed = 0;
     const auto result = change(
         OP_ERROR_TYPE,
-        [value = *text, id, placement, position, &placed](Configuration& configuration) -> EditResult
+        [value = *text, id, placement, position, phrase = std::move(phrase),
+         &placed](Configuration& configuration) -> EditResult
         {
             if (configuration.m_ErrorTypes.size() >= CONFIG_MAX_ENTRIES_PER_LIST)
             {
@@ -996,6 +1075,7 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
             ErrorType type;
             type.m_Id = id;
             type.m_Name = value;
+            type.m_ExportPhrase = phrase;
             configuration.m_ErrorTypes.push_back(std::move(type));
             int target = 0;
             if (placement == Placement::AT_POSITION)
@@ -1025,9 +1105,14 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
     return Added{id, placed};
 }
 
-QString SettingsModel::add_and_announce(const QString& name, Placement placement, int position)
+QString SettingsModel::add_and_announce(const QString& name, Placement placement, int position, const QString& phrase)
 {
-    const auto added = add_type(name, false, placement, position);
+    const auto checked = checked_error_phrase(phrase);
+    if (!checked)
+    {
+        return checked.error();
+    }
+    const auto added = add_type(name, false, placement, position, *checked);
     if (!added)
     {
         return QString::fromStdString(added.error().m_Message);
@@ -1057,45 +1142,117 @@ Result<ErrorTypeId, ConfigEditError> SettingsModel::add_error_type(std::string n
     return added->m_Id;
 }
 
-QString SettingsModel::addErrorType(const QString& name)
+QString SettingsModel::addErrorType(const QString& name, const QString& phrase)
 {
-    return add_and_announce(name, Placement::FIRST_EMPTY, 0);
+    return add_and_announce(name, Placement::FIRST_EMPTY, 0, phrase);
 }
 
-QString SettingsModel::addErrorTypeAt(const QString& name, int position)
+QString SettingsModel::addErrorTypeAt(const QString& name, int position, const QString& phrase)
 {
-    return add_and_announce(name, Placement::AT_POSITION, position);
+    return add_and_announce(name, Placement::AT_POSITION, position, phrase);
 }
 
 QString SettingsModel::renameErrorType(const QString& id, const QString& name)
+{
+    return updateErrorType(id, name, errorPhrase(id));
+}
+
+QString SettingsModel::updateErrorType(const QString& id, const QString& name, const QString& phrase)
 {
     const auto text = checked_name(name);
     if (!text)
     {
         return text.error();
     }
+    const auto checked = checked_error_phrase(phrase);
+    if (!checked)
+    {
+        return checked.error();
+    }
     const auto type_id = parse_id<ErrorTypeId>(id);
     if (!type_id)
     {
         return no_such_item();
     }
-    return change_message(OP_ERROR_TYPE,
-                          [value = *text, target = *type_id](Configuration& configuration) -> EditResult
-                          {
-                              const auto found =
-                                  std::ranges::find(configuration.m_ErrorTypes, target, &ErrorType::m_Id);
-                              if (found == configuration.m_ErrorTypes.end() || found->m_Retired)
-                              {
-                                  return std::unexpected(no_such_item());
-                              }
-                              if (name_in_use(configuration.m_ErrorTypes, value, std::optional<ErrorTypeId>(target)))
-                              {
-                                  return std::unexpected(name_taken(value, NameKind::ERROR_TYPE));
-                              }
-                              const bool changed = found->m_Name != value;
-                              found->m_Name = value;
-                              return changed;
-                          });
+    return change_message(
+        OP_ERROR_TYPE,
+        [value = *text, words = *checked, target = *type_id](Configuration& configuration) -> EditResult
+        {
+            const auto found = std::ranges::find(configuration.m_ErrorTypes, target, &ErrorType::m_Id);
+            if (found == configuration.m_ErrorTypes.end() || found->m_Retired)
+            {
+                return std::unexpected(no_such_item());
+            }
+            if (name_in_use(configuration.m_ErrorTypes, value, std::optional<ErrorTypeId>(target)))
+            {
+                return std::unexpected(name_taken(value, NameKind::ERROR_TYPE));
+            }
+            const bool changed = found->m_Name != value || found->m_ExportPhrase != words;
+            found->m_Name = value;
+            found->m_ExportPhrase = words;
+            return changed;
+        });
+}
+
+QString SettingsModel::errorPhrase(const QString& id) const
+{
+    const auto type_id = parse_id<ErrorTypeId>(id);
+    if (!type_id)
+    {
+        return {};
+    }
+    const auto found = std::ranges::find(view().m_ErrorTypes, *type_id, &ErrorType::m_Id);
+    if (found == view().m_ErrorTypes.end() || !found->m_ExportPhrase)
+    {
+        return {};
+    }
+    return slot_to_token(QString::fromStdString(*found->m_ExportPhrase), UNIT_SLOT, UNIT_TOKEN);
+}
+
+QString SettingsModel::validateErrorPhrase(const QString& phrase) const
+{
+    const auto checked = checked_error_phrase(phrase);
+    return checked ? QString() : checked.error();
+}
+
+QString SettingsModel::previewErrorLine(const QString& name, const QString& phrase) const
+{
+    const auto checked = checked_error_phrase(phrase);
+    if (!checked)
+    {
+        return tr("Fix the phrase to see an example.");
+    }
+    const auto when = sample_time(SAMPLE_ERROR_SECONDS);
+    if (!when)
+    {
+        return {};
+    }
+    // One error on a scratch log, rendered by the code that renders every line of the review screen.
+    HeaderValues header;
+    if (const auto unit = UnitNumber::parse(SAMPLE_UNIT); unit)
+    {
+        header.m_UnitNumber = *unit;
+    }
+    Entry entry;
+    entry.m_Id = EntryId(Uuid::from_random(~std::uint64_t{0}, ~std::uint64_t{0}));
+    entry.m_Captured = *when;
+    const QString label = name.trimmed().isEmpty() ? tr("Error") : name.trimmed();
+    entry.m_Body = ErrorEntry{ErrorTypeId(Uuid::from_random(~std::uint64_t{0}, ~std::uint64_t{0})), std::nullopt,
+                              label.toStdString()};
+    Log scratch{header};
+    if (!scratch.add(entry))
+    {
+        return {};
+    }
+
+    ExportContext context;
+    context.m_UnitPrefix = view().m_UnitPrefix;
+    context.m_ErrorPrefix = view().m_ErrorPrefix;
+    context.m_TimeFormat = view().m_TimeFormat;
+    context.m_Zones = &m_Zones;
+    context.m_ErrorPhrase = [&checked](ErrorTypeId) { return *checked; };
+    const auto line = render_entry_line(scratch, entry.m_Id, context);
+    return line ? QString::fromStdString(*line) : QString();
 }
 
 QString SettingsModel::retireErrorType(const QString& id)
@@ -1517,6 +1674,24 @@ QString SettingsModel::validatePattern(const QString& pattern) const
     return checked ? QString() : checked.error();
 }
 
+std::optional<Timestamp> SettingsModel::sample_time(int local_seconds) const
+{
+    Timestamp when{m_Clock.now(), m_Zone.current()};
+    auto local = m_Zones.to_local(when);
+    if (!local)
+    {
+        return std::nullopt;
+    }
+    local->m_SinceMidnight = std::chrono::seconds{local_seconds};
+    const auto utc = m_Zones.to_utc(*local, when.m_Zone);
+    if (!utc)
+    {
+        return std::nullopt;
+    }
+    when.m_Utc = *utc;
+    return when;
+}
+
 QString SettingsModel::previewTemplateLine(const QString& pattern, const QString& value, int localSeconds) const
 {
     if (localSeconds >= 24 * 60 * 60)
@@ -1529,22 +1704,11 @@ QString SettingsModel::previewTemplateLine(const QString& pattern, const QString
         return tr("Correct the line to see an example.");
     }
 
-    // The instant: now, or today's date at the seconds the caller names, in the zone the device is in.
-    Timestamp when{m_Clock.now(), m_Zone.current()};
-    if (localSeconds >= 0)
+    const auto when = localSeconds >= 0 ? sample_time(localSeconds)
+                                        : std::optional<Timestamp>(Timestamp{m_Clock.now(), m_Zone.current()});
+    if (!when)
     {
-        auto local = m_Zones.to_local(when);
-        if (!local)
-        {
-            return {};
-        }
-        local->m_SinceMidnight = std::chrono::seconds{localSeconds};
-        const auto utc = m_Zones.to_utc(*local, when.m_Zone);
-        if (!utc)
-        {
-            return {};
-        }
-        when.m_Utc = *utc;
+        return {};
     }
 
     // One note on a scratch log, rendered by the code that renders every line of the review screen.
@@ -1553,7 +1717,7 @@ QString SettingsModel::previewTemplateLine(const QString& pattern, const QString
     scratch_template.m_OutputPattern = *checked;
     Entry entry;
     entry.m_Id = EntryId(Uuid::from_random(~std::uint64_t{0}, ~std::uint64_t{0}));
-    entry.m_Captured = when;
+    entry.m_Captured = *when;
     const QString shown = value.trimmed().isEmpty() ? tr("1") : value;
     entry.m_Body = NoteEntry{scratch_template.m_Id, shown.toStdString()};
     Log scratch{HeaderValues{}};
@@ -1573,36 +1737,13 @@ QString SettingsModel::previewTemplateLine(const QString& pattern, const QString
 
 QString SettingsModel::patternToField(const QString& pattern) const
 {
-    const QString slot = QStringLiteral("{value}");
-    QString shown;
-    shown.reserve(pattern.size());
-    qsizetype at = 0;
-    while (at < pattern.size())
-    {
-        // "{{" and "}}" are literal braces: copy both, so "{{value}}" stays the text {value} and not a slot.
-        if (pattern.mid(at, 2) == QStringLiteral("{{") || pattern.mid(at, 2) == QStringLiteral("}}"))
-        {
-            shown += pattern.mid(at, 2);
-            at += 2;
-        }
-        else if (pattern.mid(at, slot.size()) == slot)
-        {
-            shown += ANSWER_TOKEN;
-            at += slot.size();
-        }
-        else
-        {
-            shown += pattern.at(at);
-            ++at;
-        }
-    }
-    return shown;
+    return slot_to_token(pattern, VALUE_SLOT, ANSWER_TOKEN);
 }
 
 QString SettingsModel::patternFromField(const QString& field) const
 {
     QString pattern = field;
-    pattern.replace(ANSWER_TOKEN, QStringLiteral("{value}"));
+    pattern.replace(ANSWER_TOKEN, VALUE_SLOT);
     return pattern;
 }
 

@@ -23,7 +23,7 @@ namespace
 /// a log of thousands of entries does not scan the lists for each. Shared by the context's functions.
 struct Index
 {
-    std::unordered_map<ErrorTypeId, std::string_view> m_ErrorTypes;
+    std::unordered_map<ErrorTypeId, const ErrorType*> m_ErrorTypes;
     std::unordered_map<LocationId, std::string_view> m_Locations;
     std::unordered_map<NoteTemplateId, const NoteTemplate*> m_Templates;
     std::unordered_map<InteractionTypeId, const InteractionType*> m_InteractionTypes;
@@ -34,7 +34,7 @@ std::shared_ptr<const Index> make_index(const Configuration& configuration)
     auto index = std::make_shared<Index>();
     for (const ErrorType& type : configuration.m_ErrorTypes)
     {
-        index->m_ErrorTypes.emplace(type.m_Id, type.m_Name);
+        index->m_ErrorTypes.emplace(type.m_Id, &type);
     }
     for (const Location& location : configuration.m_Locations)
     {
@@ -100,7 +100,12 @@ ExportContext ExportContextBuilder::build() const
     context.m_ErrorTypeName = [index](ErrorTypeId id) -> std::string_view
     {
         const auto it = index->m_ErrorTypes.find(id);
-        return it == index->m_ErrorTypes.end() ? std::string_view{} : it->second;
+        return it == index->m_ErrorTypes.end() ? std::string_view{} : std::string_view(it->second->m_Name);
+    };
+    context.m_ErrorPhrase = [index](ErrorTypeId id) -> std::optional<std::string>
+    {
+        const auto it = index->m_ErrorTypes.find(id);
+        return it == index->m_ErrorTypes.end() ? std::nullopt : it->second->m_ExportPhrase;
     };
     context.m_LocationName = [index](LocationId id) -> std::string_view
     {

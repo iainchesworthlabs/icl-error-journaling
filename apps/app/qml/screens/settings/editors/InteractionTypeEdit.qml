@@ -196,6 +196,7 @@ Sheet {
             }
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "asksText"
                 x: Theme.space.tileGap / 2
                 width: parent.width - 2 * x
@@ -212,6 +213,7 @@ Sheet {
             }
 
             Text {
+                textFormat: Text.PlainText
                 x: Theme.space.tileGap / 2
                 width: parent.width - 2 * x
                 color: Theme.colour.textSecondary
@@ -240,6 +242,7 @@ Sheet {
                 Text {
                     id: previewLabel
 
+                    textFormat: Text.PlainText
                     objectName: "previewText"
                     x: Theme.space.rowPadding
                     y: Theme.space.rowPadding

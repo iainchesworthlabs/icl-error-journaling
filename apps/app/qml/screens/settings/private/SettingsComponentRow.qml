@@ -54,6 +54,7 @@ Item {
         spacing: Theme.border.hairline * 2
 
         Text {
+            textFormat: Text.PlainText
             objectName: "componentName"
             width: parent.width
             color: Theme.colour.textPrimary
@@ -64,6 +65,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             objectName: "componentLicence"
             width: parent.width
             visible: root.licence.length > 0

@@ -221,6 +221,7 @@ EditorPage {
             }
 
             Text {
+                textFormat: Text.PlainText
                 x: Theme.space.tileGap / 2
                 width: parent.width - 2 * x
                 color: Theme.colour.textSecondary
@@ -250,6 +251,7 @@ EditorPage {
                 Text {
                     id: previewLabel
 
+                    textFormat: Text.PlainText
                     objectName: "previewText"
                     x: Theme.space.rowPadding
                     y: Theme.space.rowPadding

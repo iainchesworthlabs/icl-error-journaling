@@ -201,6 +201,7 @@ SettingsPage {
     }
 
     Text {
+        textFormat: Text.PlainText
         objectName: "aboutSourceUrl"
         x: Theme.space.tileGap / 2
         width: parent.width - 2 * x

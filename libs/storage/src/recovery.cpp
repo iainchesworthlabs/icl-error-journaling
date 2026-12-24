@@ -169,7 +169,13 @@ Result<void, StorageError> RecoveryRun::find_journals()
     {
         const std::filesystem::path folder = archived ? m_Location.archived_journal_dir() : m_Location.journal_dir();
         std::error_code code;
-        for (const auto& entry : std::filesystem::directory_iterator(folder, code))
+        const std::filesystem::directory_iterator listing(folder, code);
+        if (code && code != std::errc::no_such_file_or_directory)
+        {
+            // Taken for an empty folder, this would write the journals again without the records only they hold.
+            return Failure(io_error("a journal folder could not be listed", code));
+        }
+        for (const auto& entry : listing)
         {
             if (!entry.is_regular_file(code))
             {
@@ -320,11 +326,13 @@ LogPlan RecoveryRun::plan_for(JournalInfo& info, std::uint64_t applied_seq) cons
     {
         if (!apply_record(*folded, plan.m_Records[i], ApplyMode::REPLAY))
         {
-            // A record of the accepted run that cannot be applied: counted, and the journal is rewritten without it.
+            // A record of the accepted run that cannot be applied: counted, and the journal is rewritten without it. It
+            // is lost only when the database does not have it either.
+            const std::uint64_t skipped_seq = plan.m_Records[i].m_Seq;
             plan.m_Records.erase(plan.m_Records.begin() + static_cast<std::ptrdiff_t>(i));
             --i;
             ++plan.m_Skipped;
-            if (plan.m_Records.empty() || plan.m_Records[std::min(i, plan.m_Records.size() - 1)].m_Seq > applied_seq)
+            if (skipped_seq > applied_seq)
             {
                 ++plan.m_Lost;
             }

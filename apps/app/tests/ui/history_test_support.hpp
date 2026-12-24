@@ -21,13 +21,17 @@ struct Catch::StringMaker<QString>
 #include "review_test_support.hpp"
 #include "support/fake_sources.hpp"
 #include "support/recording_repository.hpp"
+#include "viewmodel/csv_export_model.hpp"
 #include "viewmodel/day_watcher.hpp"
+#include "viewmodel/error_counts_model.hpp"
+#include "viewmodel/export_preferences.hpp"
 #include "viewmodel/history_model.hpp"
 #include "viewmodel/log_session.hpp"
 
 #include <QMetaObject>
 #include <QQuickItem>
 #include <QString>
+#include <QTemporaryDir>
 #include <QVariant>
 #include <QVariantMap>
 #include <algorithm>
@@ -90,7 +94,9 @@ public:
         : m_Configuration(test::sample_configuration()), m_Settings(m_Gateway, m_World.environment()),
           m_Registry(m_World.environment(), m_Gateway), m_Picker(m_Settings, m_Open, m_Settings),
           m_Share(m_World.environment(), m_Open, m_Registry, m_Settings, m_Platform, share_available),
-          m_History(m_World.environment(), m_Gateway, m_Registry, m_Settings, m_Open, m_Clipboard, m_Share)
+          m_History(m_World.environment(), m_Gateway, m_Registry, m_Settings, m_Open, m_Clipboard, m_Share),
+          m_Counts(m_World.environment(), m_Gateway, m_Settings),
+          m_Csv(m_World.environment(), m_Gateway, m_Settings, m_Platform, share_available, m_Directory.path())
     {
         m_Storage.config().set_saved(export_configuration(m_Configuration));
         m_Settings.load();
@@ -115,6 +121,19 @@ public:
                 {QStringLiteral("settings"), QVariant::fromValue(static_cast<QObject*>(&m_Settings))}};
     }
 
+    /// With the pages over several days, as the shell gives them to the screen.
+    [[nodiscard]] QVariantMap properties_with_tools(bool names = false)
+    {
+        QVariantMap all = properties();
+        all.insert(QStringLiteral("errorCounts"), QVariant::fromValue(static_cast<QObject*>(&m_Counts)));
+        all.insert(QStringLiteral("csvExport"), QVariant::fromValue(static_cast<QObject*>(&m_Csv)));
+        if (names)
+        {
+            all.insert(QStringLiteral("exportPreferences"), QVariant::fromValue(static_cast<QObject*>(&m_Preferences)));
+        }
+        return all;
+    }
+
     void settle()
     {
         m_Gateway.run_all();
@@ -136,6 +155,10 @@ public:
     [[nodiscard]] viewmodel::ShareService& share()
     {
         return m_Share;
+    }
+    [[nodiscard]] viewmodel::CsvExportModel& csv()
+    {
+        return m_Csv;
     }
     [[nodiscard]] viewmodel::SettingsModel& settings()
     {
@@ -253,6 +276,10 @@ private:
     viewmodel::ErrorPickerModel m_Picker;
     viewmodel::ShareService m_Share;
     viewmodel::HistoryModel m_History;
+    QTemporaryDir m_Directory;
+    viewmodel::ExportPreferences m_Preferences{QString()};
+    viewmodel::ErrorCountsModel m_Counts;
+    viewmodel::CsvExportModel m_Csv;
 };
 
 /// The new-day prompt's world: a session with the open log of Saturday 7 November 2026 (UNIT-27, North Site), a share

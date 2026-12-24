@@ -64,6 +64,10 @@ QString field_name(const std::string& field)
     {
         return translate("line in the log");
     }
+    if (field == "export_phrase")
+    {
+        return translate("phrase in the log");
+    }
     if (field == "board_position")
     {
         return translate("board position");
@@ -139,6 +143,25 @@ QString whole_file_message(const ConfigError& error)
     return translate("A part of the setup is missing from the file.");
 }
 
+/// A phrase of an error type that does not work: the only placeholder there is {unit}.
+QString phrase_message(const ConfigError& error)
+{
+    const qulonglong item = error.m_Item;
+    switch (error.m_Problem)
+    {
+    case Problem::STRAY_BRACE:
+        return translate("Error type %1: the phrase in the log has a stray curly bracket. Write {{ or }} to show one.")
+            .arg(item);
+    case Problem::REPEATED_PLACEHOLDER:
+        return translate("Error type %1: the phrase in the log has {unit} more than once. It is allowed once.")
+            .arg(item);
+    default:
+        return translate("Error type %1: the phrase in the log has a word in curly brackets the app does not know. "
+                         "Only {unit} is allowed.")
+            .arg(item);
+    }
+}
+
 QString list_message(const ConfigError& error)
 {
     const Noun noun = noun_of(error.m_Section);
@@ -156,6 +179,11 @@ QString list_message(const ConfigError& error)
         default:
             return translate("The %1 are not in the form of a list.").arg(noun.m_Many.toLower());
         }
+    }
+
+    if (error.m_Field == "export_phrase" && error.m_Code == Code::BAD_PATTERN)
+    {
+        return phrase_message(error);
     }
 
     const qulonglong item = error.m_Item;

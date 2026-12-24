@@ -36,6 +36,7 @@ Item {
     Text {
         id: label
 
+        textFormat: Text.PlainText
         anchors.fill: parent
         anchors.leftMargin: Theme.space.rowPadding
         anchors.rightMargin: Theme.space.rowPadding
