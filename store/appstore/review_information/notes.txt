@@ -28,6 +28,9 @@ Option 2, demo setup file:
 3. Continue from step 3 of option 1.
 The same file is attached to this submission.
 
+NEW IN VERSION 1.1
+History has "Error counts" and "Export as CSV". The CSV file goes out of the app only through the share sheet. The action "Log an error" (Shortcuts app and Action Button) and the Lock Screen widget open the app and log one error type. The widget shares no data with the app.
+
 IPAD
 On iPad, the app operates in portrait and landscape. In landscape, the board and the log are adjacent.
 

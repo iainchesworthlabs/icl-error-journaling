@@ -1,1 +1,0 @@
-**The sheets of Settings cover the tab bar.** "Add error type", "Change error type" and the sheet that names a new type now reach the foot of the window, as every other sheet does. Before, they stopped above the tab bar, and a tap on a tab could change the screen under an open sheet. Not yet run on a device.

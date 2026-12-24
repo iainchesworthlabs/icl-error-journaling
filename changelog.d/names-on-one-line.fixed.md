@@ -1,1 +1,0 @@
-**A name from a setup file stays on one line of the shared log.** A line break in the name of an error type or a location, or in the unit prefix, started a new line in the shared log. It is now a space, as it is in notes.
