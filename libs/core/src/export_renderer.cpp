@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/export_renderer.hpp"
 
+#include "error_journaling/error_phrase.hpp"
 #include "error_journaling/export_format.hpp"
 #include "error_journaling/extra_versions.hpp"
 #include "error_journaling/header_history.hpp"
@@ -112,21 +113,43 @@ Result<std::string, RenderError> entry_type_name(const ExportContext& context, c
     return error_type_name(context, entry.m_ErrorType);
 }
 
-/// The words of an interaction at the name level of the context. The type's name is the snapshot taken at the tap
-/// when it has one, else a lookup by id; the pattern is the type's current one (a missing one reads as the name).
-Result<std::string, RenderError> interaction_text(const ExportContext& context, const InteractionEntry& entry)
+/// What an error line says after its prefix: the current phrase of the type, or `name` when it has no phrase. {unit}
+/// is the unit in force at the entry, or the unit prefix alone while no unit is set.
+std::string error_text(const ExportContext& context, const HeaderHistory& history, const Entry& entry,
+                       const ErrorEntry& error, const std::string& name)
 {
-    std::string label = entry.m_TypeLabel;
-    if (label.empty())
+    if (const auto phrase = context.m_ErrorPhrase ? context.m_ErrorPhrase(error.m_ErrorType) : std::nullopt)
     {
-        const auto name =
-            context.m_InteractionTypeName ? context.m_InteractionTypeName(entry.m_Type) : std::string_view{};
-        if (name.empty())
+        const auto unit = history.at(entry.m_Captured.m_Utc).m_UnitNumber;
+        auto text = collapse(render_error_phrase(*phrase, unit ? unit->format(context.m_UnitPrefix)
+                                                               : std::string(context.m_UnitPrefix)));
+        if (!text.empty())
         {
-            return fail(RenderError::UNKNOWN_INTERACTION_TYPE);
+            return text;
         }
-        label = std::string(name);
     }
+    return name;
+}
+
+/// The name of an interaction's type: the snapshot taken at the tap when it has one, else a lookup by id.
+Result<std::string, RenderError> interaction_label(const ExportContext& context, const InteractionEntry& entry)
+{
+    if (!entry.m_TypeLabel.empty())
+    {
+        return entry.m_TypeLabel;
+    }
+    const auto name = context.m_InteractionTypeName ? context.m_InteractionTypeName(entry.m_Type) : std::string_view{};
+    if (name.empty())
+    {
+        return fail(RenderError::UNKNOWN_INTERACTION_TYPE);
+    }
+    return std::string(name);
+}
+
+/// The words of an interaction at the name level of the context. The pattern is the type's current one (a missing one
+/// reads as the label).
+std::string interaction_text(const ExportContext& context, const InteractionEntry& entry, const std::string& label)
+{
     const std::optional<std::string> pattern =
         context.m_InteractionPattern ? context.m_InteractionPattern(entry.m_Type) : std::nullopt;
 
@@ -215,87 +238,34 @@ Result<std::string, RenderError> render_line(const Entry& entry, const HeaderHis
     {
         return fail(time.error());
     }
+    const auto words = render_entry_words(entry, history, context);
+    if (!words)
+    {
+        return fail(words.error());
+    }
+    // Only an error line carries the prefix: the downstream ticket indexer reads `T|` and so never sees the others.
+    std::string_view marker;
+    if (std::holds_alternative<ErrorEntry>(entry.m_Body))
+    {
+        marker = context.m_ErrorPrefix;
+    }
+    else if (std::holds_alternative<InteractionEntry>(entry.m_Body))
+    {
+        marker = context.m_InteractionMarker;
+    }
     std::string line = *time;
-    line += ' ';
-
-    if (const auto* error = std::get_if<ErrorEntry>(&entry.m_Body))
+    for (const std::string_view part : {marker, std::string_view(words->m_Text)})
     {
-        const auto name = entry_type_name(context, *error);
-        if (!name)
+        if (!part.empty())
         {
-            return fail(name.error());
-        }
-        if (!context.m_ErrorPrefix.empty())
-        {
-            line += context.m_ErrorPrefix;
             line += ' ';
-        }
-        line += *name;
-        if (error->m_AttachedNote)
-        {
-            if (const auto note = collapse(*error->m_AttachedNote); !note.empty())
-            {
-                line += export_format::ATTACHED_NOTE_SEPARATOR;
-                line += note;
-            }
+            line += part;
         }
     }
-    else if (const auto* note = std::get_if<NoteEntry>(&entry.m_Body))
+    if (!words->m_Note.empty())
     {
-        std::string text;
-        if (note->m_Template)
-        {
-            const NoteTemplate* note_template = context.m_Template ? context.m_Template(*note->m_Template) : nullptr;
-            if (note_template == nullptr)
-            {
-                return fail(RenderError::UNKNOWN_TEMPLATE);
-            }
-            text = collapse(render_note(*note_template, note->m_Value));
-        }
-        else
-        {
-            text = collapse(note->m_Value);
-        }
-        // The time and the words, with no label: only an error line carries a prefix.
-        if (text.empty())
-        {
-            line.pop_back(); // the space after the time
-        }
-        else
-        {
-            line += text;
-        }
-    }
-    else if (const auto* interaction = std::get_if<InteractionEntry>(&entry.m_Body))
-    {
-        // The time, the label and the words, with no ticket marker: the downstream ticket indexer reads `T|` and so
-        // never sees this line.
-        const auto text = interaction_text(context, *interaction);
-        if (!text)
-        {
-            return fail(text.error());
-        }
-        return render_interaction_export_line(*time, context.m_InteractionMarker, *text, interaction->m_AttachedNote);
-    }
-    else
-    {
-        const auto& change = std::get<HeaderChangeEntry>(entry.m_Body);
-        const auto old_value =
-            display_value(context, change.m_Field, history.previous_value(entry).value_or(std::string{}));
-        if (!old_value)
-        {
-            return fail(old_value.error());
-        }
-        const auto new_value = display_value(context, change.m_Field, change.m_NewValue);
-        if (!new_value)
-        {
-            return fail(new_value.error());
-        }
-        line += field_label(context, change.m_Field);
-        line += export_format::CHANGED_SUFFIX;
-        line += *old_value;
-        line += export_format::CHANGE_ARROW;
-        line += *new_value;
+        line += export_format::ATTACHED_NOTE_SEPARATOR;
+        line += words->m_Note;
     }
     return line;
 }
@@ -439,6 +409,73 @@ Result<std::string, RenderError> render_observation_totals(const Log& log, const
 }
 
 } // namespace
+
+Result<EntryWords, RenderError> render_entry_words(const Entry& entry, const HeaderHistory& history,
+                                                   const ExportContext& context)
+{
+    EntryWords words;
+    if (const auto* error = std::get_if<ErrorEntry>(&entry.m_Body))
+    {
+        const auto name = entry_type_name(context, *error);
+        if (!name)
+        {
+            return fail(name.error());
+        }
+        words.m_Type = collapse(*name);
+        words.m_Text = error_text(context, history, entry, *error, words.m_Type);
+        words.m_Note = collapse(error->m_AttachedNote.value_or(std::string{}));
+    }
+    else if (const auto* note = std::get_if<NoteEntry>(&entry.m_Body))
+    {
+        if (note->m_Template)
+        {
+            const NoteTemplate* note_template = context.m_Template ? context.m_Template(*note->m_Template) : nullptr;
+            if (note_template == nullptr)
+            {
+                return fail(RenderError::UNKNOWN_TEMPLATE);
+            }
+            words.m_Type = collapse(note_template->m_Name);
+            words.m_Text = collapse(render_note(*note_template, note->m_Value));
+        }
+        else
+        {
+            words.m_Text = collapse(note->m_Value);
+        }
+    }
+    else if (const auto* interaction = std::get_if<InteractionEntry>(&entry.m_Body))
+    {
+        const auto label = interaction_label(context, *interaction);
+        if (!label)
+        {
+            return fail(label.error());
+        }
+        words.m_Type = collapse(*label);
+        words.m_Text = collapse(interaction_text(context, *interaction, *label));
+        words.m_Note = collapse(interaction->m_AttachedNote.value_or(std::string{}));
+    }
+    else
+    {
+        const auto& change = std::get<HeaderChangeEntry>(entry.m_Body);
+        const auto old_value =
+            display_value(context, change.m_Field, history.previous_value(entry).value_or(std::string{}));
+        if (!old_value)
+        {
+            return fail(old_value.error());
+        }
+        const auto new_value = display_value(context, change.m_Field, change.m_NewValue);
+        if (!new_value)
+        {
+            return fail(new_value.error());
+        }
+        words.m_Type = field_label(context, change.m_Field);
+        words.m_Text = words.m_Type;
+        words.m_Text += export_format::CHANGED_SUFFIX;
+        words.m_Text += *old_value;
+        words.m_Text += export_format::CHANGE_ARROW;
+        words.m_Text += *new_value;
+    }
+    return words;
+}
 
 Result<std::string, RenderError> render_header(const Log& log, const ExportContext& context)
 {

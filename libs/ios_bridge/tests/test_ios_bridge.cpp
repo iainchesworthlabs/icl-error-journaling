@@ -315,22 +315,22 @@ TEST_CASE("marks.android_names: every mark has its own non-empty name", "[unit][
         names.push_back(name);
     }
     std::sort(names.begin(), names.end());
-    CHECK(std::adjacent_find(names.begin(), names.end()) == names.end()); // all different
+    CHECK(std::adjacent_find(names.begin(), names.end()) == names.end());               // all different
     CHECK(std::string(bridge::android_mark_name(Mark::BOARD_USABLE)) == "BoardUsable"); // as iOS's signpost
 }
 
 TEST_CASE("marks.android_start: the start time is field 22 of /proc/self/stat", "[unit][marks]")
 {
-    // pid (name) state ppid pgrp session tty_nr tpgid flags minflt cminflt majflt cmajflt utime stime cutime cstime priority
-    // nice num_threads itrealvalue starttime vsize ...
+    // pid (name) state ppid pgrp session tty_nr tpgid flags minflt cminflt majflt cmajflt utime stime cutime cstime
+    // priority nice num_threads itrealvalue starttime vsize ...
     const std::string typical =
         "10543 (errorjournaling) S 1067 1067 0 0 -1 4194624 41375 0 120 0 85 31 0 0 20 0 28 0 3846127 6841311232 "
         "114506 18446744073709551615 1 1 0 0 0 0 4612 0 1073775864 0 0 0 17 5 0 0 0 0 0\n";
     CHECK(bridge::proc_stat_start_ticks(typical) == 3846127ULL);
 
     // The name is any text, parentheses and spaces included: the fields are counted from the last ')'.
-    const std::string odd_name =
-        "77 (Binder:77_3 (x) y) R 1 1 0 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 42 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n";
+    const std::string odd_name = "77 (Binder:77_3 (x) y) R 1 1 0 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 42 0 0 0 0 0 0 0 0 0 "
+                                 "0 0 0 0 0 0 0 0 0 0 0 0 0\n";
     CHECK(bridge::proc_stat_start_ticks(odd_name) == 42ULL);
 
     // The same line without the trailing newline.
@@ -341,9 +341,10 @@ TEST_CASE("marks.android_start: a line that is not a stat line gives nothing", "
 {
     CHECK_FALSE(bridge::proc_stat_start_ticks("").has_value());
     CHECK_FALSE(bridge::proc_stat_start_ticks("no parenthesis at all").has_value());
-    CHECK_FALSE(bridge::proc_stat_start_ticks("1 (a)").has_value());                         // nothing after the name
-    CHECK_FALSE(bridge::proc_stat_start_ticks("1 (a) S 0 0 0 0 0 0 0 0 0 0").has_value());   // too few fields
-    CHECK_FALSE(bridge::proc_stat_start_ticks("1 (a) S 0 0 0 0 0 0 0 0 0 0 0 0 0 0 20 0 1 0 x12").has_value()); // not a number
+    CHECK_FALSE(bridge::proc_stat_start_ticks("1 (a)").has_value());                       // nothing after the name
+    CHECK_FALSE(bridge::proc_stat_start_ticks("1 (a) S 0 0 0 0 0 0 0 0 0 0").has_value()); // too few fields
+    CHECK_FALSE(
+        bridge::proc_stat_start_ticks("1 (a) S 0 0 0 0 0 0 0 0 0 0 0 0 0 0 20 0 1 0 x12").has_value()); // not a number
     CHECK_FALSE(bridge::proc_stat_start_ticks("1 (a) S 0 0 0 0 0 0 0 0 0 0 0 0 0 0 20 0 1 0 12x").has_value());
     CHECK_FALSE(bridge::proc_stat_start_ticks("1 (a) S 0 0 0 0 0 0 0 0 0 0 0 0 0 0 20 0 1 0 -5").has_value());
 }
@@ -351,7 +352,7 @@ TEST_CASE("marks.android_start: a line that is not a stat line gives nothing", "
 TEST_CASE("accessibility.android_scale: the font scale is the iOS range, rounded", "[unit][accessibility]")
 {
     using Catch::Approx;
-    CHECK(bridge::android_text_scale(1.0) == Approx(1.0));  // the default size is the default on both phones
+    CHECK(bridge::android_text_scale(1.0) == Approx(1.0));   // the default size is the default on both phones
     CHECK(bridge::android_text_scale(0.85) == Approx(0.85)); // Android's "Small"
     CHECK(bridge::android_text_scale(1.15) == Approx(1.15));
     CHECK(bridge::android_text_scale(1.3) == Approx(1.3));
@@ -369,11 +370,13 @@ TEST_CASE("accessibility.android_scale: the font scale is the iOS range, rounded
     CHECK(bridge::android_text_scale(std::numeric_limits<double>::infinity()) == Approx(1.0));
 }
 
-TEST_CASE("accessibility.android_scale: the range is rising and agrees with the iOS table's ends", "[unit][accessibility]")
+TEST_CASE("accessibility.android_scale: the range is rising and agrees with the iOS table's ends",
+          "[unit][accessibility]")
 {
     // The scales the interface is laid out for, from the iOS table: the smallest and the largest of its categories.
     CHECK(bridge::text_scale_for_category("UICTContentSizeCategoryXS") == Catch::Approx(0.82).margin(0.005));
-    CHECK(bridge::text_scale_for_category("UICTContentSizeCategoryAccessibilityXXXL") == Catch::Approx(3.12).margin(0.005));
+    CHECK(bridge::text_scale_for_category("UICTContentSizeCategoryAccessibilityXXXL") ==
+          Catch::Approx(3.12).margin(0.005));
     double previous = 0.0;
     for (const double font_scale : {0.5, 0.85, 1.0, 1.15, 1.3, 1.5, 2.0, 3.0, 4.0})
     {
@@ -388,8 +391,8 @@ TEST_CASE("accessibility.android_motion: only an animator scale of zero is Reduc
     CHECK(bridge::android_reduce_motion(0.0));
     CHECK(bridge::android_reduce_motion(-1.0));
     CHECK(bridge::android_reduce_motion(std::nan("")));
-    CHECK_FALSE(bridge::android_reduce_motion(1.0));  // the default
-    CHECK_FALSE(bridge::android_reduce_motion(0.5));  // shorter animations are still animations
+    CHECK_FALSE(bridge::android_reduce_motion(1.0)); // the default
+    CHECK_FALSE(bridge::android_reduce_motion(0.5)); // shorter animations are still animations
     CHECK_FALSE(bridge::android_reduce_motion(10.0));
 }
 
@@ -705,7 +708,27 @@ TEST_CASE("share.config_file: a refused request still removes its file", "[integ
     CHECK_FALSE(fs::exists(file));
 }
 
-TEST_CASE("share.android_retained: a file stays for the receiving app after SHARED and CANCELLED", "[integration][share]")
+TEST_CASE("share.anchor: the popover of a file points at the control that was tapped", "[integration][share]")
+{
+    TempDirectory directory;
+    FakeShare share;
+    bridge::SharePresenter presenter(share);
+    const fs::path file = directory.path() / "days.csv";
+
+    write_file(file, "Date");
+    presenter.present_temporary_file(
+        file, [](const bridge::ShareResult&) {}, bridge::ShareAnchor{1.0, 2.0, 30.0, 40.0});
+    write_file(file, "Date");
+    presenter.present_temporary_file(file, [](const bridge::ShareResult&) {});
+
+    REQUIRE(share.m_Requests.size() == 2);
+    REQUIRE(share.m_Requests[0].m_Anchor.has_value());
+    CHECK(share.m_Requests[0].m_Anchor->m_Width == 30.0);
+    CHECK_FALSE(share.m_Requests[1].m_Anchor.has_value());
+}
+
+TEST_CASE("share.android_retained: a file stays for the receiving app after SHARED and CANCELLED",
+          "[integration][share]")
 {
     TempDirectory directory;
     FakeShare share;
@@ -738,7 +761,8 @@ TEST_CASE("share.android_retained: a sheet that could not be shown removes the f
     CHECK_FALSE(fs::exists(file));
 }
 
-TEST_CASE("share.android_retained: the next export removes the older ones, and only in its directory", "[integration][share]")
+TEST_CASE("share.android_retained: the next export removes the older ones, and only in its directory",
+          "[integration][share]")
 {
     TempDirectory directory;
     TempDirectory other;
@@ -782,8 +806,8 @@ TEST_CASE("share.android_retained: a second request while a sheet is open leaves
     presenter.present_temporary_file(second, [](const bridge::ShareResult&) {}); // refused: one sheet at a time
 
     CHECK(share.m_Requests.size() == 1);
-    CHECK(fs::exists(first));         // on screen
-    CHECK_FALSE(fs::exists(second));  // refused, so FAILED, so removed
+    CHECK(fs::exists(first));        // on screen
+    CHECK_FALSE(fs::exists(second)); // refused, so FAILED, so removed
 }
 
 TEST_CASE("share.android_retained: the iOS and desktop shares keep removing the file", "[unit][share]")
@@ -1483,13 +1507,14 @@ TEST_CASE("importer.purge: the Android import directory is emptied at launch too
 
 TEST_CASE("importer.android_plan: the copy is capped one byte above what the importer accepts", "[unit][import]")
 {
-    // A file of exactly the limit is a setup file; one byte more is refused by the importer as too large. The copy keeps
-    // that one byte, so the refusal is the importer's own and a stream that never ends cannot fill the storage.
+    // A file of exactly the limit is a setup file; one byte more is refused by the importer as too large. The copy
+    // keeps that one byte, so the refusal is the importer's own and a stream that never ends cannot fill the storage.
     CHECK(bridge::android_import_copy_cap_bytes == bridge::CONFIG_MAX_BYTES + 1);
     CHECK(bridge::android_import_copy_cap_bytes > bridge::CONFIG_MAX_BYTES);
 }
 
-TEST_CASE("importer.android_plan: the picker offers JSON, octet-stream and text, and never everything", "[unit][import]")
+TEST_CASE("importer.android_plan: the picker offers JSON, octet-stream and text, and never everything",
+          "[unit][import]")
 {
     const auto& types = bridge::android_picker_mime_types;
     CHECK(std::find(types.begin(), types.end(), "application/json") != types.end());

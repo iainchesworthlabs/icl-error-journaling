@@ -130,6 +130,46 @@ TEST_CASE("editor.error_types: Enter in the field saves, like Save", "[ui][edito
     CHECK(world.model().error_types()->rowCount() == 12);
 }
 
+TEST_CASE("editor.error_types: a phrase for the log has the unit put in it, an example, and is saved", "[ui][editor]")
+{
+    World world;
+    QQuickItem* sheet = world.load("ErrorTypeEdit");
+    const QString id = id_of_row(world, 0);
+    const QString name = QString::fromStdString(world.model().configuration().m_ErrorTypes.at(0).m_Name);
+    open_for(sheet, id, name, 1);
+    world.play(400);
+    world.m_Ui.layout();
+    const auto example = [&]
+    { return in_sheet(world, QStringLiteral("phraseExampleText"))->property("text").toString(); };
+    CHECK(field_text(world, QStringLiteral("phraseField")).isEmpty());
+    CHECK(example().endsWith(name));
+
+    tap_in_sheet(world, QStringLiteral("insertUnitButton"));
+    CHECK(field_text(world, QStringLiteral("phraseField")) == QStringLiteral("[unit]"));
+    enter_text(world, QStringLiteral("phraseField"), QStringLiteral("[unit] gave a wrong response"));
+    CHECK(example().endsWith(QStringLiteral("27 gave a wrong response")));
+
+    // A phrase that cannot be used says why, and Save does nothing.
+    enter_text(world, QStringLiteral("phraseField"), QStringLiteral("{person} left"));
+    CHECK_FALSE(field_error(world, QStringLiteral("phraseField")).isEmpty());
+    tap_in_sheet(world, QStringLiteral("navTrailing"));
+    CHECK(sheet_is_open(world));
+    CHECK(world.m_Rig.store().saves().empty());
+
+    enter_text(world, QStringLiteral("phraseField"), QStringLiteral("[unit] gave a wrong response"));
+    tap_in_sheet(world, QStringLiteral("navTrailing"));
+    world.settle();
+    world.play(400);
+    CHECK_FALSE(sheet->property("isOpen").toBool());
+    CHECK(world.model().configuration().m_ErrorTypes.at(0).m_ExportPhrase == "{unit} gave a wrong response");
+
+    // Opened again, the field shows the phrase; for a new type it is empty.
+    open_for(sheet, id, name, 1);
+    CHECK(sheet->property("draftPhrase").toString() == QStringLiteral("[unit] gave a wrong response"));
+    REQUIRE(QMetaObject::invokeMethod(sheet, "openForNew"));
+    CHECK(sheet->property("draftPhrase").toString().isEmpty());
+}
+
 TEST_CASE("editor.voiceover: the type sheet is a dialog with a named field and buttons", "[ui][editor]")
 {
     World world;

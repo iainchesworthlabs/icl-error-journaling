@@ -74,6 +74,9 @@ Item {
     property var interactionBoard: null
     // How shared text is written (ExportPreferences): Settings shows and sets the level of a name. Null leaves that row out.
     property var exportPreferences: null
+    // The pages over several days behind History (ErrorCountsModel, CsvExportModel). Null leaves out the row of the page.
+    property var errorCounts: null
+    property var csvExport: null
     // The list of people (PeopleModel), for the picker of the Interactions board. Null: no picker.
     property var people: null
     // The People screen of Settings (PeopleAdminModel). Null leaves the People row without a page.
@@ -466,6 +469,10 @@ Item {
                     share: root.share
                     picker: root.picker
                     settings: root.settings
+                    errorCounts: root.errorCounts
+                    csvExport: root.csvExport
+                    // Only an observation names people.
+                    exportPreferences: root.interactionsOn ? root.exportPreferences : null
                     bottomClearance: tabBar.height
                     // The delete alert and the sheets of a past log cover the tab bar, as every sheet does.
                     sheetLayer: root.sheetLayer

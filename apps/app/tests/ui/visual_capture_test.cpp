@@ -126,6 +126,9 @@ Item {
     property var whatsNew: null
     // The list of people of the Interactions board and of the Edit entry sheet.
     property var people: null
+    // The tool pages of History.
+    property var errorCounts: null
+    property var csvExport: null
 
     SafeArea.additionalMargins.top: %1
     SafeArea.additionalMargins.bottom: %2
@@ -147,6 +150,8 @@ Item {
         about: wrap.about
         whatsNew: wrap.whatsNew
         people: wrap.people
+        errorCounts: wrap.errorCounts
+        csvExport: wrap.csvExport
     }
 }
 )";
@@ -359,7 +364,9 @@ struct Phone
                            {QStringLiteral("fileChooser"), object(*chooser)},
                            {QStringLiteral("about"), object(about)},
                            {QStringLiteral("whatsNew"), object(whats_new)},
-                           {QStringLiteral("people"), object(*root.people())}};
+                           {QStringLiteral("people"), object(*root.people())},
+                           {QStringLiteral("errorCounts"), object(*root.error_counts())},
+                           {QStringLiteral("csvExport"), object(*root.csv_export())}};
     }
 
     void load()
@@ -1006,6 +1013,26 @@ void scene_delete_log(Phone& phone)
     phone.play();
 }
 
+/// One of the pages that the rows above the list of past logs open.
+void open_history_tool(Phone& phone, const QString& row)
+{
+    history_day(phone);
+    phone.choose_tab(HISTORY_TAB);
+    phone.tap(row);
+    phone.ui.settle();
+    phone.play();
+}
+
+void scene_error_counts(Phone& phone)
+{
+    open_history_tool(phone, QStringLiteral("historyCounts"));
+}
+
+void scene_csv_export(Phone& phone)
+{
+    open_history_tool(phone, QStringLiteral("historyCsv"));
+}
+
 void open_settings_page(Phone& phone, const QString& row);
 
 /// The sample setup with only its first `kept` error types, of which the first `placed` are on the board: the setup of
@@ -1154,7 +1181,17 @@ void scene_error_type_edit(Phone& phone)
 {
     open_settings_page(phone, QStringLiteral("settingsErrorTypes"));
     // The row of "Slow Response" is the 10th of the board.
-    phone.tap_item(phone.nth(QStringLiteral("typeRow"), 9));
+    // The tab bar covers it until the page is scrolled.
+    QQuickItem* row = phone.nth(QStringLiteral("typeRow"), 9);
+    QQuickItem* page = row->parentItem();
+    while (page != nullptr && !page->property("contentY").isValid())
+    {
+        page = page->parentItem();
+    }
+    REQUIRE(page != nullptr);
+    page->setProperty("contentY", 200.0);
+    phone.ui.layout();
+    phone.tap_item(row);
     phone.play();
     QQuickItem* field = phone.need(QStringLiteral("nameField"));
     QQuickItem* input = phone.ui.find_item(QStringLiteral("formInput"), field);
@@ -1464,6 +1501,10 @@ std::vector<Scene> extra_scenes()
         {QStringLiteral("ErrorPrefix"), TODAY,
          [](Phone& phone) { open_settings_page(phone, QStringLiteral("settingsErrorPrefixRow")); },
          QStringLiteral("Settings, Error prefix (the field, the example line, Reset).")},
+        {QStringLiteral("ErrorCounts"), FOUR_DAYS_BACK, scene_error_counts,
+         QStringLiteral("History, Error counts: the errors of each type in the past logs.")},
+        {QStringLiteral("CsvExport"), FOUR_DAYS_BACK, scene_csv_export,
+         QStringLiteral("History, Export a CSV file, as it opens.")},
     };
 }
 
