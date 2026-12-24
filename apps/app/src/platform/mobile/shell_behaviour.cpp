@@ -16,6 +16,10 @@ public:
     {
         return std::nullopt;
     }
+    [[nodiscard]] bool opened_files_are_copies() const override
+    {
+        return true;
+    }
     QVariantMap window_properties() override
     {
         return {};

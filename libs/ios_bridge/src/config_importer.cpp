@@ -2,7 +2,6 @@
 #include "error_journaling/config_importer.hpp"
 
 #include "error_journaling/android_import_plan.hpp"
-
 #include "error_journaling/document_types.hpp"
 #include "error_journaling/share_presenter.hpp"
 
@@ -15,7 +14,18 @@
 namespace ej::bridge
 {
 
-ConfigImporter::ConfigImporter(Load load, QObject* parent) : QObject(parent), m_Load(std::move(load)) {}
+ConfigImporter::ConfigImporter(Load load, ImportedFiles files, QObject* parent)
+    : QObject(parent), m_Load(std::move(load)), m_Files(files)
+{
+}
+
+void ConfigImporter::finished_with(const QString& path) const
+{
+    if (m_Files == ImportedFiles::COPIES)
+    {
+        QFile::remove(path);
+    }
+}
 
 void ConfigImporter::import_file(const QString& path)
 {
@@ -52,7 +62,7 @@ void ConfigImporter::load_finished()
     {
         return;
     }
-    QFile::remove(m_Current);
+    finished_with(m_Current);
     m_Current.clear();
     m_Busy = false;
     next();
@@ -71,8 +81,8 @@ void ConfigImporter::next()
         }
         if (static_cast<std::uintmax_t>(info.size()) > CONFIG_MAX_BYTES)
         {
-            // Refused before it is read, and deleted: it was a copy made for this import.
-            QFile::remove(path);
+            // Refused before it is read.
+            finished_with(path);
             emit failed({tr("That file is too large to be a setup file.")});
             continue;
         }

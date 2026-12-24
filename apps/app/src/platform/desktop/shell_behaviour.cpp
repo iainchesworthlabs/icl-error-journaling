@@ -36,6 +36,11 @@ public:
         return std::nullopt;
     }
 
+    [[nodiscard]] bool opened_files_are_copies() const override
+    {
+        return false;
+    }
+
     QVariantMap window_properties() override
     {
         m_Memory = std::make_unique<desktop::WindowMemory>(QDir(m_Folder).filePath(QStringLiteral("window-state.ini")));

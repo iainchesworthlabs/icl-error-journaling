@@ -39,6 +39,10 @@ public:
     /// been asked to come to the front: this one must end. Needs a QCoreApplication, and no window system.
     [[nodiscard]] virtual std::optional<int> claim(const QString& folder) = 0;
 
+    /// Whether a file that the system opens in the application is a copy made for it, as on a phone, or the person's
+    /// own.
+    [[nodiscard]] virtual bool opened_files_are_copies() const = 0;
+
     /// The initial properties of the window: the place it had last time. Empty for the window's own size.
     [[nodiscard]] virtual QVariantMap window_properties() = 0;
 

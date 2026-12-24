@@ -110,8 +110,11 @@ int main(int argc, char* argv[])
     ej::bridge::OpenFileFilter open_files([&marks](std::string_view line) { marks.log(line); });
     QCoreApplication::instance()->installEventFilter(&open_files);
     const QString temporary_path = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    ej::bridge::purge_import_leftovers(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation),
-                                       temporary_path);
+    // The Inbox in Documents is the system's on a phone and the person's on a computer, where it is left alone.
+    const bool opened_copies = shell->opened_files_are_copies();
+    ej::bridge::purge_import_leftovers(
+        opened_copies ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : QString(),
+        temporary_path);
     ej::bridge::QmlBridge platform_bridge(std::move(services));
     // M1 of the exit gate, readable on the phone (the timing readout) as well as in the log.
     launch.set_usable_handler([&platform_bridge](double ms) { platform_bridge.set_launch_ms(ms); });
@@ -153,14 +156,16 @@ int main(int argc, char* argv[])
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &root, [&root] { root.drain(); });
 
     // Setup files: a file from the open-file event or the picker goes to the settings model, which reads and checks it;
-    // the importer deletes the file when the model has answered, whatever the answer. The export writes a temporary
-    // file and shares it. The Settings screens call these in Stage 4; until then only a file opened in the application
-    // reaches them.
+    // on a phone the importer deletes the file when the model has answered, whatever the answer. The export writes a
+    // temporary file and shares it. The Settings screens call these in Stage 4; until then only a file opened in the
+    // application reaches them.
     ej::viewmodel::SettingsModel& settings = *root.settings();
     // The importer hands a file to the shell (SetupFiles::fileReady), which asks for confirmation and then calls
-    // settings.loadImport; the importer deletes the file when the model has answered.
+    // settings.loadImport; the importer deletes a copy when the model has answered.
     ej::bridge::SetupFiles* setup_files_ptr = nullptr;
-    ej::bridge::ConfigImporter importer([&setup_files_ptr](const QString& path) { setup_files_ptr->offer(path); });
+    ej::bridge::ConfigImporter importer([&setup_files_ptr](const QString& path) { setup_files_ptr->offer(path); },
+                                        opened_copies ? ej::bridge::ImportedFiles::COPIES
+                                                      : ej::bridge::ImportedFiles::ORIGINALS);
     QObject::connect(&settings, &ej::viewmodel::SettingsModel::importPrepared, &importer,
                      [&importer] { importer.load_finished(); });
     QObject::connect(&settings, &ej::viewmodel::SettingsModel::importFailed, &importer,
