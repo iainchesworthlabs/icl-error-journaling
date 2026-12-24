@@ -247,6 +247,7 @@ found under Other.
 | `name` | Required | What the tile and the shared log call it. | Text, up to 200 characters. |
 | `retired` | Optional | A retired type is one you no longer use. It has no tile on the board. | `true` or `false`. Without it: `false`. |
 | `board_position` | Optional | Which of the 11 tiles on the board this type has. | A whole number from 1 to 11. Each position is used by one type that is not retired. A retired type keeps its number and is left out of the board. |
+| `export_phrase` | Optional | What the log writes in place of the name, for example `{unit} gave a wrong response`. From version 1.1 of the app: an earlier version refuses a file with this key. | Text, up to 500 characters, with `{unit}` at most once. Write `{{` or `}}` for a brace that is part of the phrase. No other placeholder is allowed. Without it, the log writes the name. |
 
 ## Locations
 
@@ -311,7 +312,7 @@ file has none. Each message names where the problem is and says how to fix it. T
 | <!-- code:UNSUPPORTED_VERSION --> A newer file | `schema_version` is higher than the app reads. | Update the app, then import the file again. |
 | <!-- code:DUPLICATE --> Used twice | Two entries have the same id or name, or two types on the board have the same position. | Give each entry its own id, name or position, or mark one as retired. |
 | <!-- code:OUT_OF_RANGE --> Outside what is allowed | A value is blank, too long, too small or large, or not one of the choices. | Use a value that the tables above allow. |
-| <!-- code:BAD_PATTERN --> A line that does not work | A template's `output_pattern` or an observation type's `line_pattern` is wrong. | See the next table. |
+| <!-- code:BAD_PATTERN --> A line that does not work | A template's `output_pattern`, an observation type's `line_pattern` or an error type's `export_phrase` is wrong. | See the next table. |
 | <!-- code:BAD_ID --> Not an identifier | An `id` is not 8-4-4-4-12 hexadecimal digits, or is all zeros. | Make a new one. |
 
 Some of these problems the app also says in its own words, with the entry's number in its list:
@@ -325,8 +326,8 @@ Some of these problems the app also says in its own words, with the entry's numb
 | <!-- problem:POSITION_TAKEN --> Position used twice | Two types that are not retired have the same board position. | Give each its own position from 1 to 11. |
 | <!-- problem:NO_PLACEHOLDER --> No answer in the line | A template's line has no `{value}`. | Put `{value}` where the answer should go, for example `Began task {value}`. |
 | <!-- problem:STRAY_BRACE --> A stray brace | A `{` or `}` is not closed or doubled. | Write `{{` or `}}` for a brace that is part of the line, and close every `{value}`. |
-| <!-- problem:UNKNOWN_PLACEHOLDER --> An unknown placeholder | The line has a placeholder the app does not know. | In a template use only `{value}`; in an observation type use only `{person}` and `{value}`. |
-| <!-- problem:REPEATED_PLACEHOLDER --> A placeholder twice | An observation type's line has `{person}` or `{value}` more than once. | Use each at most once. |
+| <!-- problem:UNKNOWN_PLACEHOLDER --> An unknown placeholder | The line has a placeholder the app does not know. | In a template use only `{value}`; in an observation type use only `{person}` and `{value}`; in an error type use only `{unit}`. |
+| <!-- problem:REPEATED_PLACEHOLDER --> A placeholder twice | An observation type's line has `{person}` or `{value}` more than once, or an error type's phrase has `{unit}` more than once. | Use each at most once. |
 | <!-- problem:PEOPLE_IN_FILE --> People in the file | The file has a `people` or `residents` key. A setup file never holds people. | Remove it. Add people in the app. |
 
 ## Keeping the file out of the wrong hands

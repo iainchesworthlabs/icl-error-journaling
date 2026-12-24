@@ -40,6 +40,9 @@ Window {
     property QtObject exportPreferences: null
     // The setup files that the system opens in the application (SetupFiles). Null on a phone: its file chooser has them.
     property QtObject openedFiles: null
+    // The pages over several days behind History (ErrorCountsModel, CsvExportModel). Null: no row for the page.
+    property QtObject errorCounts: null
+    property QtObject csvExport: null
     required property var bridge
 
     width: Theme.frame.width
@@ -83,6 +86,8 @@ Window {
         interactionBoard: root.interactionBoard
         exportPreferences: root.exportPreferences
         openedFiles: root.openedFiles
+        errorCounts: root.errorCounts
+        csvExport: root.csvExport
         people: root.people
         peopleAdmin: root.peopleAdmin
     }

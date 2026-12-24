@@ -1,0 +1,1 @@
+**Names and notes always show as plain text.** Some screens read text such as `<b>` or `<img>` in a name or a note as formatting. A setup file or a note with a picture address in it could make the app load that address from the network. The app now shows such text as you typed it and loads nothing. Not yet run on a device.

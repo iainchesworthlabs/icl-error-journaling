@@ -368,7 +368,10 @@ AppRoot::AppRoot(const vm::Environment& environment, const AppPlatform& platform
       m_Timeline(environment, m_Settings, platform.m_Clipboard),
       m_Share(environment, m_Session, m_Registry, m_Settings, platform.m_Share, platform.m_ShareAvailable),
       m_Day(environment, m_Session, m_Share),
-      m_History(environment, *m_Gateway, m_Registry, m_Settings, m_Session, platform.m_Clipboard, m_Share)
+      m_History(environment, *m_Gateway, m_Registry, m_Settings, m_Session, platform.m_Clipboard, m_Share),
+      m_ErrorCounts(environment, *m_Gateway, m_Settings),
+      m_CsvExport(environment, *m_Gateway, m_Settings, platform.m_Share, platform.m_ShareAvailable,
+                  platform.m_ExportDirectory)
 {
     m_Timeline.follow(m_Session);
     // A change on the People screen reaches the picker.

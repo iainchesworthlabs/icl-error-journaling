@@ -146,10 +146,12 @@ void SharePresenter::present(ShareRequest request, ShareCallback done)
                     });
 }
 
-void SharePresenter::present_temporary_file(const std::filesystem::path& file, ShareCallback done)
+void SharePresenter::present_temporary_file(const std::filesystem::path& file, ShareCallback done,
+                                            std::optional<ShareAnchor> anchor)
 {
     ShareRequest request;
     request.m_File = file;
+    request.m_Anchor = anchor;
     const bool retains = m_Share.retains_shared_files();
     // Not while another sheet is open: that sheet's file is among them.
     if (retains && !m_State->m_InFlight)

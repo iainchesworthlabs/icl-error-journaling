@@ -184,6 +184,7 @@ Item {
                 Text {
                     id: label
 
+                    textFormat: Text.PlainText
                     visible: !root.skeleton
                     x: 0
                     y: tab.topPadding + Theme.size.badge + tab.labelGap

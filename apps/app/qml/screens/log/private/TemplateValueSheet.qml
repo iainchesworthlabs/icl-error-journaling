@@ -61,6 +61,7 @@ Sheet {
 
         // The prompt, as the label of the field; it is 15 pt above the field (the field's own label has more room).
         Text {
+            textFormat: Text.PlainText
             x: Theme.space.tileGap / 2
             width: parent.width - 2 * x
             bottomPadding: Theme.border.hairline * 2
@@ -109,6 +110,7 @@ Sheet {
                 Text {
                     id: previewLine
 
+                    textFormat: Text.PlainText
                     objectName: "templateValuePreviewText"
                     x: Theme.space.rowPadding
                     y: Theme.space.rowPadding
