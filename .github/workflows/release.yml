@@ -1,8 +1,8 @@
 name: Release
 
-# Runs on a tag pushed from develop. Builds the iPhone application, signs it and sends it to TestFlight, then hands the
-# release (the source archive) to the shared publish workflow, which checks the tag, signs, attests and publishes. No
-# desktop package is built: the macOS and Linux builds are for development and the pull request gate only
+# Runs on a tag pushed from develop. Builds the iPhone application, signs it and sends it to TestFlight, and, when the
+# variable RELEASE_DESKTOP is `true`, builds the Windows and Linux packages. Then it hands the release (the source archive
+# and those packages) to the shared publish workflow, which checks the tag, signs, attests and publishes
 # (docs/releasing.md).
 
 on:
@@ -53,9 +53,8 @@ jobs:
           prerelease: ${{ steps.tag.outputs.prerelease }}
           output-file: ${{ runner.temp }}/notes.md
 
-  # The only asset of the GitHub release: the source at the tag, which the licence asks to be offered. The application
-  # itself goes to TestFlight (the ios job) and is never put on the release. The publish job checksums, signs and attests
-  # whatever this uploads.
+  # The source at the tag, which the licence asks to be offered. The iPhone application goes to TestFlight (the ios job)
+  # and is never put on the release. The publish job checksums, signs and attests whatever the release-* artifacts hold.
   source:
     name: Package (source)
     needs: version
@@ -281,10 +280,26 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # The Windows installer and the Linux packages, built and tried as on every pull request (desktop-build.yml). They run
+  # only when the repository variable RELEASE_DESKTOP is `true`: with it unset the release is made without them and waits
+  # for nothing here. To try the packages: `gh workflow run desktop-build.yml --ref <branch> -f release=true`.
+  desktop:
+    name: Package (desktop)
+    needs: version
+    if: ${{ !cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped') && vars.RELEASE_DESKTOP == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      release: true
+    secrets:
+      WIN_TESTSIGN_PFX_BASE64: ${{ secrets.WIN_TESTSIGN_PFX_BASE64 }}
+      WIN_TESTSIGN_PFX_PASSWORD: ${{ secrets.WIN_TESTSIGN_PFX_PASSWORD }}
+
   publish:
     name: Publish
-    needs: [source, ios]
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.source.result == 'success' && (needs.ios.result == 'success' || needs.ios.result == 'skipped') }}
+    needs: [source, ios, desktop]
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.source.result == 'success' && (needs.ios.result == 'success' || needs.ios.result == 'skipped') && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped') }}
     permissions:
       contents: write
       id-token: write
