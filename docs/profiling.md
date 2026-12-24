@@ -11,16 +11,15 @@ code uses, and the switch that starts the profiler.
 | TestFlight (`ios-release`) | yes | at launch | listed on About |
 | App Store (the same build) | yes | only by the switch | after five taps in the changelog |
 | Release for a computer | yes | only by the switch | after five taps in the changelog |
-| Android, sanitizers, coverage | no: the macros are empty | never | as above, and it says there is no profiler |
+| Android, the Mac App Store (`macos-app-store`), sanitizers, coverage | no: the macros are empty | never | as above, and it says there is no profiler |
 
 The hidden `tracy` preset sets `ICL_ENABLE_TRACY` and the vcpkg feature `profiling`. `libs/profiling/CMakeLists.txt` picks
 `tracy/` or `none/` for `error_journaling/profiling/zones.hpp`, and `control_tracy.cpp` or `control_none.cpp`, so no code tests
 a macro to know which build it is in. Android has no Tracy because its package asks for no network permission. The smoke test
 never starts the profiler.
 
-The Mac app for the App Store (`macos-release`, installed) runs in Apple's sandbox, and its entitlements give it no network.
-The switch starts the profiler there, but the system refuses the port and nothing can connect. Profile a Mac with the program
-of the build tree, which has no sandbox.
+The Mac app for the App Store has no Tracy because it runs in Apple's sandbox, and its entitlements give it no network. To
+profile a Mac, use `macos-debug` or `macos-release`.
 
 The App Store and TestFlight get the same build. `bridge::build_channel()` tells them apart by the receipt that the system
 gives the app: TestFlight's is a sandbox receipt. **A copy that Apple's reviewers install has a sandbox receipt too**, so it

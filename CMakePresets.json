@@ -93,6 +93,13 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "macos-app-store",
+      "displayName": "macOS application for the App Store, Release",
+      "description": "Install it into a folder to make the sandboxed bundle (docs/building.md, \"Mac\"). Without Tracy: the sandbox gives the application no network, so nothing could connect. No tests are built; those of macos-release cover the same code.",
+      "inherits": "macos-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "ERROR_JOURNALING_BUILD_TESTS": "OFF" }
+    },
+    {
       "name": "ios-base",
       "hidden": true,
       "inherits": "base",
@@ -183,6 +190,7 @@
     { "name": "windows-msvc-asan", "configurePreset": "windows-msvc-asan" },
     { "name": "macos-debug", "configurePreset": "macos-debug" },
     { "name": "macos-release", "configurePreset": "macos-release" },
+    { "name": "macos-app-store", "configurePreset": "macos-app-store" },
     { "name": "ios-release", "configurePreset": "ios-release", "configuration": "Release" },
     { "name": "ios-simulator", "configurePreset": "ios-simulator", "configuration": "Release" },
     { "name": "android-release", "configurePreset": "android-release", "targets": ["apk"] },
