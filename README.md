@@ -3,7 +3,8 @@
 [![CI](https://github.com/iainchesworthlabs/icl-error-journaling/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/iainchesworthlabs/icl-error-journaling/actions/workflows/ci.yml)
 
 An iPhone and iPad app for logging errors during software and hardware testing sessions through the day and sharing the
-log. The app has no account and does not use the network.
+log. The app has no account and does not use the network. Android and desktop builds (Mac, Windows and Linux) are made and
+tested in CI, and are not released.
 
 "ICL Error Journaling" was the first name of the app. The repository, the executable (`error-journaling`) and the code
 (`error_journaling`, `ej_*`) keep it; everything a user sees says Field Test.

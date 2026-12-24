@@ -17,5 +17,5 @@ Field Test builds, tests and releases with the shared infrastructure in
 | [Accessibility labels](accessibility-labels.md) | What each App Store accessibility label rests on, and the device checklist |
 | [Store listings](https://github.com/iainchesworthlabs/icl-error-journaling/blob/develop/store/README.md) | The App Store and Google Play text in `store/` |
 
-`docs/plan/` holds the plans of finished work. Each says at the top which pull request built it. The pages above describe what
-the code does now.
+`docs/plan/` holds plans. [Version 1.1](plan/v1.1.md) and [Mac, Windows and Linux](plan/desktop.md) are in progress. The others
+are finished, and each says at the top which pull request built it. The pages above describe what the code does now.
