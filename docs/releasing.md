@@ -100,6 +100,25 @@ publish job signs and attests them with the source. A failure stops the release.
 - **To try it** without a release: `gh workflow run desktop-build.yml --ref <branch> -f release=true`. It publishes nothing; the
   packages are artifacts of the run for 14 days.
 
+## Mac
+
+The `mac` job of `release.yml` builds the application with the preset `macos-app-store`, signs it, checks it
+(`check_mac_app.py --store`), makes the installer package that App Store Connect takes, and has Apple validate it. A tag, or a
+manual run with `upload_testflight`, uploads it to TestFlight. The package is a workflow artifact for 7 days and is never put on
+the release. The job runs only when the repository variable `SIGN_MAC_UPLOAD` is `true`.
+
+It uses the organisation secrets of the iPhone application, because an Apple Distribution certificate signs for both, and three
+repository secrets of its own: `MAC_INSTALLER_CERT_P12_BASE64`, `MAC_INSTALLER_CERT_PASSWORD` and
+`MAC_PROVISIONING_PROFILE_BASE64`. What the owner does once:
+
+1. App Store Connect, the app, Add Platform: macOS, with the version of the next release.
+2. Certificates: a **Mac Installer Distribution** certificate. Export it with its private key as a `.p12`; its base64 and its
+   password are the first two secrets.
+3. Profiles, Distribution: a **Mac App Store Connect** profile for `com.iainchesworthlabs.fieldtest` and the Apple Distribution
+   certificate. Its base64 is the third secret.
+4. Set `SIGN_MAC_UPLOAD` to `true`. Run `gh workflow run release.yml --ref develop` first: Apple validates the build, and nothing
+   is uploaded.
+
 ## Phones and tablets
 
 A project that builds for Android or iOS follows section 7.7 of the standard in `icl-common-infra`, and signs and

@@ -296,10 +296,122 @@ jobs:
       WIN_TESTSIGN_PFX_BASE64: ${{ secrets.WIN_TESTSIGN_PFX_BASE64 }}
       WIN_TESTSIGN_PFX_PASSWORD: ${{ secrets.WIN_TESTSIGN_PFX_PASSWORD }}
 
+  # The Mac application, signed for the App Store and sent to TestFlight. It runs only when the repository variable
+  # SIGN_MAC_UPLOAD is `true`, and like the iPhone application it is never put on the release. A tag, or a manual run with
+  # `upload_testflight`, uploads; any other run has Apple validate the package and stops there.
+  mac:
+    name: Package (Mac)
+    needs: version
+    if: ${{ !cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped') && vars.SIGN_MAC_UPLOAD == 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      VCPKG_DISABLE_METRICS: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # First, so that a missing secret stops the job before anything is built.
+      - name: Import the certificates and the provisioning profile
+        id: signing
+        shell: bash
+        env:
+          APP_CERTIFICATE: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          APP_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          INSTALLER_CERTIFICATE: ${{ secrets.MAC_INSTALLER_CERT_P12_BASE64 }}
+          INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.MAC_INSTALLER_CERT_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.MAC_PROVISIONING_PROFILE_BASE64 }}
+        run: apps/app/packaging/macos/signing.sh import com.iainchesworthlabs.fieldtest
+
+      - name: Set up CMake
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+
+      - name: Set up Qt
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+
+      - name: Set up vcpkg
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+
+      - name: Configure
+        shell: bash
+        env:
+          IDENTITY: ${{ steps.signing.outputs.app-identity }}
+          PROFILE: ${{ steps.signing.outputs.profile }}
+        run: |
+          cmake --preset macos-app-store \
+            -DERROR_JOURNALING_MACOS_BUILD_NUMBER="$GITHUB_RUN_NUMBER" \
+            -DERROR_JOURNALING_MACOS_SIGNING_IDENTITY="$IDENTITY" \
+            -DERROR_JOURNALING_MACOS_PROVISIONING_PROFILE="$PROFILE"
+
+      - name: Build
+        run: cmake --build --preset macos-app-store
+
+      - name: Install the application into a folder, and sign it
+        run: cmake --install build/macos-app-store --prefix dist
+
+      # A signed store build does not start outside the store, so the start is tried in desktop-build.yml.
+      - name: Check the application
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^ *VERSION \([0-9.]*\)$/\1/p' CMakeLists.txt | head -n 1)"
+          python3 tools/ci/check_mac_app.py "dist/Field Test.app" --version "$version" --store
+
+      - name: Make the package
+        shell: bash
+        env:
+          IDENTITY: ${{ steps.signing.outputs.installer-identity }}
+        run: |
+          set -euo pipefail
+          productbuild --sign "$IDENTITY" --component "dist/Field Test.app" /Applications field-test-mac-appstore.pkg
+          pkgutil --check-signature field-test-mac-appstore.pkg
+
+      # altool looks for the key in this folder, by the name AuthKey_<Key ID>.p8, and nowhere else.
+      - name: Validate with Apple, and upload to TestFlight
+        shell: bash
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+          UPLOAD: ${{ github.ref_type == 'tag' || inputs.upload_testflight == true }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          key="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$PRIVATE_KEY" > "$key"
+          account=(--type macos --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID")
+          xcrun altool --validate-app --file field-test-mac-appstore.pkg "${account[@]}"
+          if [ "$UPLOAD" = true ]; then
+            xcrun altool --upload-app --file field-test-mac-appstore.pkg "${account[@]}"
+            echo "The Mac build $GITHUB_RUN_NUMBER is in TestFlight when Apple has processed it." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Apple validated the Mac build. It was not uploaded." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Remove the signing keychain and profile
+        if: always()
+        shell: bash
+        run: apps/app/packaging/macos/signing.sh remove
+
+      # Not release-*: only an artifact named release-* goes to the release.
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-appstore
+          retention-days: 7
+          path: field-test-mac-appstore.pkg
+          if-no-files-found: error
+
   publish:
     name: Publish
-    needs: [source, ios, desktop]
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.source.result == 'success' && (needs.ios.result == 'success' || needs.ios.result == 'skipped') && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped') }}
+    needs: [source, ios, desktop, mac]
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.source.result == 'success' && (needs.ios.result == 'success' || needs.ios.result == 'skipped') && (needs.desktop.result == 'success' || needs.desktop.result == 'skipped') && (needs.mac.result == 'success' || needs.mac.result == 'skipped') }}
     permissions:
       contents: write
       id-token: write

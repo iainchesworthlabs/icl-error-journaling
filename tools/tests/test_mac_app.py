@@ -123,6 +123,17 @@ class MacAppTest(unittest.TestCase):
         self.assertEqual(len(mac.check_entitlements({**wanted, "com.apple.security.network.client": True}, wanted)), 1)
         self.assertEqual(len(mac.check_entitlements({}, wanted)), len(wanted))
 
+    def test_a_store_build_names_the_application_and_its_team(self) -> None:
+        team, identifier = "com.apple.developer.team-identifier", "com.apple.application-identifier"
+        self.assertEqual(mac.check_store_entitlements({team: "T1", identifier: f"T1.{mac.APPLICATION_ID}"}), [])
+        self.assertEqual(len(mac.check_store_entitlements({team: "T2", identifier: f"T1.{mac.APPLICATION_ID}"})), 1)
+        self.assertEqual(len(mac.check_store_entitlements({})), 1)
+
+    def test_a_store_build_carries_its_profile(self) -> None:
+        names = ["Contents/embedded.provisionprofile"]
+        self.assertEqual(mac.check_names(names, mac.STORE_REQUIRED, mac.REFUSED), [])
+        self.assertEqual(len(mac.check_names([], mac.STORE_REQUIRED, mac.REFUSED)), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
