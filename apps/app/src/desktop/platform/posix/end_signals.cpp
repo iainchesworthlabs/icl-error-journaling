@@ -66,7 +66,7 @@ EndSignals::EndSignals(std::function<void()> ended)
     struct sigaction action{};
     action.sa_handler = &on_end_signal;
     action.sa_flags = SA_RESTART;
-    ::sigemptyset(&action.sa_mask);
+    sigemptyset(&action.sa_mask); // A macro on the Mac, so without the colons.
     for (std::size_t i = 0; i < SIGNALS.size(); ++i)
     {
         ::sigaction(SIGNALS[i], nullptr, &handlers->m_Before[i]);
