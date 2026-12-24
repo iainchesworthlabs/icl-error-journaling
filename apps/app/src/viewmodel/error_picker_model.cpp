@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/error_picker_model.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "viewmodel/log_document.hpp"
 
 #include <QList>
@@ -65,6 +66,7 @@ QHash<int, QByteArray> ErrorPickerModel::roleNames() const
 
 void ErrorPickerModel::set_filter(const QString& filter)
 {
+    EJ_PROFILE_ZONE("picker: search");
     if (filter == m_Filter)
     {
         return;
@@ -141,6 +143,7 @@ std::vector<ErrorPickerModel::Row> ErrorPickerModel::build() const
 
 void ErrorPickerModel::refresh()
 {
+    EJ_PROFILE_ZONE("picker: refresh");
     std::vector<Row> next = build();
 
     bool same_rows = next.size() == m_Rows.size();

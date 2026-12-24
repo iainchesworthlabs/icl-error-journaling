@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/lifecycle.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
+
 #include <utility>
 
 namespace ej::bridge
@@ -13,6 +15,7 @@ LifecycleCoordinator::LifecycleCoordinator(LifecycleActions actions, BackgroundT
 
 void LifecycleCoordinator::on_event(LifecycleEvent event)
 {
+    EJ_PROFILE_ZONE("app: lifecycle event");
     switch (event)
     {
     case LifecycleEvent::BECAME_INACTIVE:
@@ -61,6 +64,7 @@ void LifecycleCoordinator::storage_ready()
 
 void LifecycleCoordinator::flush_in_task()
 {
+    EJ_PROFILE_ZONE("app: flush in background task");
     // The expiry handler ends the task if the system's time runs out first; the normal path ends it after the flush.
     // Either way it ends once.
     const BackgroundTasks::Token token = m_Tasks.begin("flush on inactive",
@@ -86,6 +90,7 @@ void LifecycleCoordinator::flush_in_task()
 
 void LifecycleCoordinator::flush_now()
 {
+    EJ_PROFILE_ZONE("app: flush");
     call(m_Actions.flush_draft);
     call(m_Actions.drain);
 }

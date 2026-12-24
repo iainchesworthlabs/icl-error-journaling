@@ -2,6 +2,7 @@
 #include "error_journaling/journal_writer.hpp"
 
 #include "error_journaling/journal_reader.hpp"
+#include "error_journaling/profiling/zones.hpp"
 
 namespace ej
 {
@@ -9,6 +10,7 @@ namespace ej
 Result<std::unique_ptr<JournalWriter>, StorageError> JournalWriter::open(std::unique_ptr<JournalFile> file, LogId log,
                                                                          CrashHook hook)
 {
+    EJ_PROFILE_ZONE("journal: open file");
     auto content = file->read_all();
     if (!content)
     {

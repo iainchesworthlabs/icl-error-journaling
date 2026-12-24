@@ -12,7 +12,7 @@ Parses apps/app/packaging/ios/Info.plist.in with the CMake placeholders stubbed 
     opening the application from AirDrop);
   * a document type names the exported type (role Viewer, handler rank Owner) and one names public.json (rank Alternate);
   * LSSupportsOpeningDocumentsInPlace is false, UIFileSharingEnabled is absent or false;
-  * no usage-description key (the application asks for no permission);
+  * the usage-description keys of dictation and of the profiler's local network, and no others;
   * CADisableMinimumFrameDurationOnPhone is true, so that a ProMotion phone can run the application at 120 Hz;
   * the launch screen: UILaunchScreen names a colour and an image that exist in the asset catalogue, each with a light and
     a dark variant, the image ignores the safe area, the PNGs are 1206 x 2622 px (402 x 874 pt at 3x) and opaque, and the
@@ -140,7 +140,8 @@ def check(plist: dict, constants: dict[str, str]) -> list[str]:
     for key in sorted(plist):
         if key.endswith("UsageDescription") and key not in ALLOWED_USAGE_KEYS:
             problems.append(f"{key} is set: the application asks for no permission except {sorted(ALLOWED_USAGE_KEYS)}")
-    # Dictation (NOTE-05): the two permissions it asks for at the first tap, each with the text the system shows.
+    # Dictation (NOTE-05): the two permissions it asks for at the first tap. The profiler (docs/profiling.md): the local
+    # network. Each with the text the system shows.
     for key in sorted(ALLOWED_USAGE_KEYS):
         value = plist.get(key)
         if not isinstance(value, str) or not value.strip():
@@ -149,7 +150,9 @@ def check(plist: dict, constants: dict[str, str]) -> list[str]:
 
 
 # The only permissions the application asks for: the microphone and speech recognition, for dictation (PRD NOTE-05, NOTE-07).
-ALLOWED_USAGE_KEYS = frozenset({"NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"})
+ALLOWED_USAGE_KEYS = frozenset(
+    {"NSLocalNetworkUsageDescription", "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"}
+)
 
 
 def check_orientations(plist: dict) -> list[str]:

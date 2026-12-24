@@ -2,6 +2,7 @@
 #include "app_root.hpp"
 #include "build_info.hpp"
 #include "data_folder.hpp"
+#include "error_journaling/build_channel.hpp"
 #include "error_journaling/config_exporter.hpp"
 #include "error_journaling/config_importer.hpp"
 #include "error_journaling/launch_tracker.hpp"
@@ -9,13 +10,16 @@
 #include "error_journaling/lifecycle_adapter.hpp"
 #include "error_journaling/open_file_filter.hpp"
 #include "error_journaling/platform_services.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/qml_bridge.hpp"
 #include "error_journaling/setup_files.hpp"
 #include "error_journaling/storage.hpp"
 #include "error_journaling/version.hpp"
+#include "profiling/frame_profiler.hpp"
 #include "qt_clipboard.hpp"
 #include "viewmodel/about_model.hpp"
 #include "viewmodel/board_state.hpp"
+#include "viewmodel/developer_model.hpp"
 #include "viewmodel/export_preferences.hpp"
 #include "viewmodel/help_state.hpp"
 #include "viewmodel/people_model.hpp"
@@ -45,6 +49,9 @@ void name_the_program()
     QCoreApplication::setApplicationName(QStringLiteral("field-test"));
     QCoreApplication::setApplicationVersion(error_journaling::version_text());
 }
+
+/// Whether this is a Debug build, from CMake as a value (apps/app/CMakeLists.txt).
+constexpr bool DEBUG_BUILD = EJ_DEBUG_BUILD != 0;
 
 } // namespace
 
@@ -78,6 +85,21 @@ int main(int argc, char* argv[])
     parser.addOption(smoke_test);
     parser.addOption(data_dir);
     parser.parse(QCoreApplication::arguments());
+    const QString data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
+
+    // The profiler, before anything worth measuring (docs/profiling.md). Not in the smoke test, which opens no port.
+    const ej::bridge::BuildChannel channel =
+        DEBUG_BUILD ? ej::bridge::BuildChannel::DEBUG : ej::bridge::build_channel();
+    const ej::viewmodel::DeveloperSettings developer_settings(
+        QDir(data_path).filePath(QStringLiteral("developer.ini")));
+    if (!parser.isSet(smoke_test) &&
+        ej::viewmodel::start_profiler_at_launch(ej::viewmodel::program_profiler(), channel, developer_settings))
+    {
+        // The GPU's time of each frame: the scene graph reads this when it makes its first window.
+        qputenv("QSG_RHI_PROFILE", "1");
+    }
+    EJ_PROFILE_THREAD("main");
+    ej::viewmodel::DeveloperModel developer(channel, developer_settings);
 
     // What Qt does not cover on an iPhone: the share sheet and the haptics. The bridge owns them for QML (the Stage 0
     // spike controls); the services use the same two objects, which stay where they are when the bridge takes them.
@@ -109,7 +131,6 @@ int main(int argc, char* argv[])
     ej::app::ProductionEnvironment production;
     ej::app::StoreOptions store;
     store.m_Clock = &production.clock();
-    const QString data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
     store.m_Root = std::filesystem::path(data_path.toStdU16String());
     // How text that leaves the device is written: the level of a person's name and the label of an interaction line
     // (Stage 14, 3.6). Its own small file beside the data, outside the store. The list of people joins the environment
@@ -132,8 +153,11 @@ int main(int argc, char* argv[])
     lifecycle_actions.flush_draft = [&root] { root.session()->flushDraft(); };
     lifecycle_actions.drain = [&root] { root.drain(); };
     lifecycle_actions.check_day = [&root] { root.day()->check(); };
-    lifecycle_actions.set_application_active = [&platform_bridge](bool active)
-    { platform_bridge.setApplicationActive(active); };
+    lifecycle_actions.set_application_active = [&platform_bridge, &developer](bool active)
+    {
+        platform_bridge.setApplicationActive(active);
+        developer.set_application_active(active);
+    };
     lifecycle_actions.log = [&marks](std::string_view line) { marks.log(line); };
     ej::bridge::LifecycleCoordinator lifecycle(std::move(lifecycle_actions), background_tasks);
     ej::bridge::LifecycleAdapter lifecycle_adapter(
@@ -209,6 +233,7 @@ int main(int argc, char* argv[])
 
     QQmlApplicationEngine engine;
     QQmlEngine::setObjectOwnership(&about, QQmlEngine::CppOwnership);
+    QQmlEngine::setObjectOwnership(&developer, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&help, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&whats_new, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&boards, QQmlEngine::CppOwnership);
@@ -239,6 +264,7 @@ int main(int argc, char* argv[])
                                  {QStringLiteral("share"), QVariant::fromValue(root.share())},
                                  {QStringLiteral("appRoot"), QVariant::fromValue(&root)},
                                  {QStringLiteral("about"), QVariant::fromValue(&about)},
+                                 {QStringLiteral("developer"), QVariant::fromValue(&developer)},
                                  {QStringLiteral("help"), QVariant::fromValue(&help)},
                                  {QStringLiteral("whatsNew"), QVariant::fromValue(&whats_new)},
                                  {QStringLiteral("boards"), QVariant::fromValue(&boards)},
@@ -251,7 +277,10 @@ int main(int argc, char* argv[])
     // The shell says when the 12 tiles accept taps (the Log tab is shown and the session has loaded).
     QObject::connect(&platform_bridge, &ej::bridge::QmlBridge::boardEnabled, &platform_bridge,
                      [&launch] { launch.board_enabled(); });
-    engine.loadFromModule("ErrorJournalingApp", "Main");
+    {
+        EJ_PROFILE_ZONE("app: load qml");
+        engine.loadFromModule("ErrorJournalingApp", "Main");
+    }
     launch.qml_loaded();
     // The importer can take a file now; one that launched the application cold is delivered here.
     open_files.ready();
@@ -269,6 +298,7 @@ int main(int argc, char* argv[])
         const auto roots = engine.rootObjects();
         if (auto* window = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(roots.first()))
         {
+            ej::app::profile_frames(*window);
             QObject::connect(window, &QQuickWindow::frameSwapped, &platform_bridge,
                              [&launch] { launch.frame_swapped(); });
             // The window declares the smallest size it is laid out for (Main.qml); a desktop honours that itself, and
