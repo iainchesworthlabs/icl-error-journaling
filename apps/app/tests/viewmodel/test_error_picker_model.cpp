@@ -566,3 +566,32 @@ TEST_CASE("Only the open document gives the picker its counts", "[viewmodel][pic
     CHECK(spies.m_Data.size() == 1);
     CHECK(spies.m_Reset.isEmpty());
 }
+
+TEST_CASE("Other lists the types that are not on the board of the location", "[viewmodel][picker][location]")
+{
+    Configuration configuration = picker_configuration();
+    LocationBoard board;
+    board[0] = configuration.m_ErrorTypes.at(1).m_Id;
+    configuration.m_Locations.at(0).m_Board = board;
+    const std::string north = configuration.m_Locations.at(0).m_Id.format();
+    const std::string south = configuration.m_Locations.at(1).m_Id.format();
+    PickerFixture fixture(std::move(configuration));
+    const auto move_to = [&fixture](const std::string& place, std::int64_t minute, std::uint64_t entry)
+    {
+        REQUIRE(fixture.m_Rig.document->change_header(HeaderField::LOCATION, place, {sample_time(minute), "UTC"},
+                                                      sample_id<EntryId>(entry),
+                                                      fixture.m_Rig.keep(fixture.m_Results)));
+        fixture.m_Rig.gateway().run_all();
+    };
+    move_to(south, 20, 800);
+    const QStringList common = fixture.labels();
+
+    move_to(north, 30, 801);
+    CHECK(fixture.labels() != common);
+    // The one type of that board is the last of the list.
+    CHECK(fixture.value(fixture.m_Picker.rowCount() - 1, ErrorPickerModel::TYPE_ID).toString() ==
+          QString::fromStdString(fixture.type(1).format()));
+
+    move_to(south, 40, 802);
+    CHECK(fixture.labels() == common);
+}

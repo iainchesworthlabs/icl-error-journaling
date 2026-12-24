@@ -3,6 +3,7 @@
 
 #include "viewmodel/board_model.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <utility>
 #include <vector>
@@ -44,16 +45,18 @@ QHash<int, QByteArray> ErrorTypeListModel::roleNames() const
             {ON_BOARD, "onBoard"},       {COLOUR_NAME, "colourName"}};
 }
 
-void ErrorTypeListModel::refresh(const Configuration& configuration)
+void ErrorTypeListModel::refresh(const Configuration& configuration, const std::optional<LocationId>& at)
 {
+    const BoardLayout layout = board_layout(configuration, at);
     std::vector<ErrorTypeRow> rows;
     for (std::size_t i = 0; i < configuration.m_ErrorTypes.size(); ++i)
     {
         const ErrorType& type = configuration.m_ErrorTypes[i];
         if (!type.m_Retired)
         {
+            const auto place = std::ranges::find(layout, std::optional<std::size_t>(i));
             rows.push_back({type.m_Id, QString::fromStdString(type.m_Name), tile_colour_slot(i),
-                            type.m_BoardPosition.value_or(0)});
+                            place == layout.end() ? 0 : static_cast<int>(place - layout.begin()) + 1});
         }
     }
     replace_rows(std::move(rows));

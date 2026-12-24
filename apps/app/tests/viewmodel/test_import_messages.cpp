@@ -457,3 +457,24 @@ TEST_CASE("The structured fields of an error carry what the sentence needs", "[v
     CHECK(taken.m_Other == 1);
     CHECK(taken.m_Value == "North Site");
 }
+
+TEST_CASE("A board of a location is refused in a sentence about the board", "[viewmodel][import][unit]")
+{
+    const auto message_of = [](const QJsonValue& board)
+    {
+        QJsonObject root = sample_json();
+        set_item(root, "locations", 1, "board", board);
+        return messages_of(root);
+    };
+    const QString type = "00000000-0000-4000-8000-0000000000a1";
+    CHECK(message_of("nonsense") == QStringList{"Location 2: the board is not written as a list."});
+    QJsonArray long_board;
+    for (int i = 0; i < 12; ++i)
+    {
+        long_board.append(QJsonValue::Null);
+    }
+    CHECK(message_of(long_board) == QStringList{"Location 2: the board has more than 11 tiles."});
+    CHECK(message_of(QJsonArray{type, type}) == QStringList{"Location 2: the board has an error type more than once."});
+    CHECK(message_of(QJsonArray{"00000000-0000-4000-8000-0000000000ff"}) ==
+          QStringList{"Location 2: the board has an error type that is not in the file."});
+}

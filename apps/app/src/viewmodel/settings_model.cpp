@@ -278,10 +278,27 @@ bool is_complete(const Configuration& configuration)
     return !configuration.m_Tester.empty() && !configuration.m_UnitPrefix.empty();
 }
 
-/// Writes `layout` back: the types in it get their position, the other live types are off the board. A retired type
-/// keeps whatever value it had.
-void write_layout(Configuration& configuration, const BoardLayout& layout)
+/// Writes `layout` back as the board of the location `at`, or as the common one. In the common one the types in it get
+/// their position, the other live types are off the board, and a retired type keeps whatever value it had.
+void write_layout(Configuration& configuration, const BoardLayout& layout, const std::optional<LocationId>& at)
 {
+    if (at)
+    {
+        const auto location = std::ranges::find(configuration.m_Locations, *at, &Location::m_Id);
+        if (location != configuration.m_Locations.end())
+        {
+            LocationBoard board;
+            for (std::size_t position = 0; position < layout.size(); ++position)
+            {
+                if (layout[position])
+                {
+                    board[position] = configuration.m_ErrorTypes[*layout[position]].m_Id;
+                }
+            }
+            location->m_Board = board;
+            return;
+        }
+    }
     for (ErrorType& type : configuration.m_ErrorTypes)
     {
         if (!type.m_Retired)
@@ -296,6 +313,12 @@ void write_layout(Configuration& configuration, const BoardLayout& layout)
             configuration.m_ErrorTypes[*layout[position]].m_BoardPosition = static_cast<int>(position) + 1;
         }
     }
+}
+
+bool is_live_location(const Configuration& configuration, LocationId id)
+{
+    return std::ranges::any_of(configuration.m_Locations,
+                               [id](const Location& location) { return location.m_Id == id && !location.m_Retired; });
 }
 
 bool valid_position(int position)
@@ -490,6 +513,49 @@ QAbstractItemModel* SettingsModel::board_layout() const
     return m_BoardLayout;
 }
 
+QString SettingsModel::board_location() const
+{
+    return m_BoardLocation ? QString::fromStdString(m_BoardLocation->format()) : QString();
+}
+
+void SettingsModel::set_board_location(const QString& id)
+{
+    std::optional<LocationId> wanted = parse_id<LocationId>(id);
+    if (wanted && !is_live_location(view(), *wanted))
+    {
+        wanted.reset();
+    }
+    if (wanted == m_BoardLocation)
+    {
+        return;
+    }
+    m_BoardLocation = wanted;
+    m_ErrorTypes->refresh(view(), m_BoardLocation);
+    m_BoardLayout->refresh(view(), m_BoardLocation);
+    emit boardLocationChanged();
+}
+
+QString SettingsModel::board_location_name() const
+{
+    if (!m_BoardLocation)
+    {
+        return {};
+    }
+    const auto& locations = view().m_Locations;
+    const auto found = std::ranges::find(locations, *m_BoardLocation, &Location::m_Id);
+    return found == locations.end() ? QString() : QString::fromStdString(found->m_Name);
+}
+
+bool SettingsModel::has_locations() const
+{
+    return std::ranges::any_of(view().m_Locations, [](const Location& location) { return !location.m_Retired; });
+}
+
+bool SettingsModel::board_location_has_own() const
+{
+    return has_own_board(view(), m_BoardLocation);
+}
+
 QAbstractItemModel* SettingsModel::interaction_layout() const
 {
     return m_InteractionLayout;
@@ -507,7 +573,7 @@ QString SettingsModel::unit_prefix_hint() const
 
 int SettingsModel::first_empty_position() const
 {
-    const BoardLayout layout = viewmodel::board_layout(view());
+    const BoardLayout layout = viewmodel::board_layout(view(), m_BoardLocation);
     const auto empty = std::ranges::find(layout, std::optional<std::size_t>{});
     return empty == layout.end() ? 0 : static_cast<int>(empty - layout.begin()) + 1;
 }
@@ -684,10 +750,14 @@ void SettingsModel::publish(bool in_force_changed)
 {
     EJ_PROFILE_ZONE("settings: publish");
     const Configuration& shown = view();
-    m_ErrorTypes->refresh(shown);
+    if (m_BoardLocation && !is_live_location(shown, *m_BoardLocation))
+    {
+        m_BoardLocation.reset();
+    }
+    m_ErrorTypes->refresh(shown, m_BoardLocation);
     m_Locations->refresh(shown);
     m_Templates->refresh(shown);
-    m_BoardLayout->refresh(shown);
+    m_BoardLayout->refresh(shown, m_BoardLocation);
     m_InteractionLayout->refresh(shown);
     m_InteractionTypes->refresh(shown);
     if (in_force_changed)
@@ -695,6 +765,7 @@ void SettingsModel::publish(bool in_force_changed)
         m_Observers.notify([this](ConfigurationObserver& observer) { observer.on_configuration_changed(*this); });
     }
     emit configurationChanged();
+    emit boardLocationChanged(); // the name, or whether it has a board, can be another
     if (!(m_ShownTimeFormat == shown.m_TimeFormat))
     {
         m_ShownTimeFormat = shown.m_TimeFormat;
@@ -1060,7 +1131,7 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
     int placed = 0;
     const auto result = change(
         OP_ERROR_TYPE,
-        [value = *text, id, placement, position, phrase = std::move(phrase),
+        [value = *text, id, placement, position, phrase = std::move(phrase), at = m_BoardLocation,
          &placed](Configuration& configuration) -> EditResult
         {
             if (configuration.m_ErrorTypes.size() >= CONFIG_MAX_ENTRIES_PER_LIST)
@@ -1071,7 +1142,7 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
             {
                 return std::unexpected(name_taken(value, NameKind::ERROR_TYPE));
             }
-            BoardLayout layout = viewmodel::board_layout(configuration);
+            BoardLayout layout = viewmodel::board_layout(configuration, at);
             ErrorType type;
             type.m_Id = id;
             type.m_Name = value;
@@ -1092,7 +1163,9 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
                 // The type that held the position, if any, is left out of the layout and goes off the board. One
                 // change: the type and its place are saved together, or neither is.
                 layout[static_cast<std::size_t>(target - 1)] = configuration.m_ErrorTypes.size() - 1;
-                write_layout(configuration, layout);
+                // A type that is put on the board from the list of types does not give a location a board of its own.
+                const bool own = placement == Placement::AT_POSITION || has_own_board(configuration, at);
+                write_layout(configuration, layout, own ? at : std::nullopt);
             }
             placed = target;
             return true;
@@ -1287,9 +1360,9 @@ QString SettingsModel::moveBoardTile(int fromPosition, int toPosition)
     }
     return change_message(
         OP_BOARD,
-        [fromPosition, toPosition](Configuration& configuration) -> EditResult
+        [fromPosition, toPosition, at = m_BoardLocation](Configuration& configuration) -> EditResult
         {
-            BoardLayout layout = viewmodel::board_layout(configuration);
+            BoardLayout layout = viewmodel::board_layout(configuration, at);
             const auto from = static_cast<std::ptrdiff_t>(fromPosition - 1);
             const auto to = static_cast<std::ptrdiff_t>(toPosition - 1);
             if (!layout[static_cast<std::size_t>(from)])
@@ -1310,9 +1383,28 @@ QString SettingsModel::moveBoardTile(int fromPosition, int toPosition)
             {
                 std::rotate(layout.begin() + to, layout.begin() + from, layout.begin() + from + 1);
             }
-            write_layout(configuration, layout);
+            write_layout(configuration, layout, at);
             return true;
         });
+}
+
+bool SettingsModel::locationHasBoard(const QString& id) const
+{
+    return has_own_board(view(), parse_id<LocationId>(id));
+}
+
+QString SettingsModel::removeLocationBoard()
+{
+    return change_message(OP_BOARD,
+                          [at = m_BoardLocation](Configuration& configuration) -> EditResult
+                          {
+                              if (!has_own_board(configuration, at))
+                              {
+                                  return false;
+                              }
+                              std::ranges::find(configuration.m_Locations, *at, &Location::m_Id)->m_Board.reset();
+                              return true;
+                          });
 }
 
 QString SettingsModel::assignBoardTile(int position, const QString& errorTypeId)
@@ -1326,33 +1418,33 @@ QString SettingsModel::assignBoardTile(int position, const QString& errorTypeId)
     {
         return no_such_item();
     }
-    return change_message(OP_BOARD,
-                          [position, target = *type_id](Configuration& configuration) -> EditResult
-                          {
-                              const auto found =
-                                  std::ranges::find(configuration.m_ErrorTypes, target, &ErrorType::m_Id);
-                              if (found == configuration.m_ErrorTypes.end() || found->m_Retired)
-                              {
-                                  return std::unexpected(no_such_item());
-                              }
-                              const auto index = static_cast<std::size_t>(found - configuration.m_ErrorTypes.begin());
-                              BoardLayout layout = viewmodel::board_layout(configuration);
-                              auto& tile = layout[static_cast<std::size_t>(position - 1)];
-                              if (tile == index)
-                              {
-                                  return false;
-                              }
-                              const auto current = std::ranges::find(layout, std::optional<std::size_t>(index));
-                              if (current != layout.end())
-                              {
-                                  // On the board elsewhere: the two swap places (the tile's own type may be none).
-                                  *current = tile;
-                              }
-                              // Otherwise the tile's type is dropped from the layout, which sends it off the board.
-                              tile = index;
-                              write_layout(configuration, layout);
-                              return true;
-                          });
+    return change_message(
+        OP_BOARD,
+        [position, target = *type_id, at = m_BoardLocation](Configuration& configuration) -> EditResult
+        {
+            const auto found = std::ranges::find(configuration.m_ErrorTypes, target, &ErrorType::m_Id);
+            if (found == configuration.m_ErrorTypes.end() || found->m_Retired)
+            {
+                return std::unexpected(no_such_item());
+            }
+            const auto index = static_cast<std::size_t>(found - configuration.m_ErrorTypes.begin());
+            BoardLayout layout = viewmodel::board_layout(configuration, at);
+            auto& tile = layout[static_cast<std::size_t>(position - 1)];
+            if (tile == index)
+            {
+                return false;
+            }
+            const auto current = std::ranges::find(layout, std::optional<std::size_t>(index));
+            if (current != layout.end())
+            {
+                // On the board elsewhere: the two swap places (the tile's own type may be none).
+                *current = tile;
+            }
+            // Otherwise the tile's type is dropped from the layout, which sends it off the board.
+            tile = index;
+            write_layout(configuration, layout, at);
+            return true;
+        });
 }
 
 // ---------------------------------------------------------------------------------------------- interaction types
