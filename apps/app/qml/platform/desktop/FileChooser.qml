@@ -70,7 +70,7 @@ Item {
     FileDialog {
         id: openDialog
 
-        title: qsTr("Choose a setup file")
+        title: qsTr("Select a setup file")
         fileMode: FileDialog.OpenFile
         nameFilters: root.nameFilters
         currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)

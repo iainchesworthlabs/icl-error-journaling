@@ -137,7 +137,7 @@ public:
         const QString name = typed.simplified();
         if (name.isEmpty() || !matchFor(name).isEmpty())
         {
-            emit addFailed(QStringLiteral("That name is in the list already."));
+            emit addFailed(QStringLiteral("The name is in the list."));
             return false;
         }
         const QString id = QString::fromStdString(test::sample_id<PersonId>(100 + m_Rows.size()).format());
@@ -303,7 +303,7 @@ struct Editor : Screen
     }
 };
 
-}  // namespace
+} // namespace
 
 TEST_CASE("review.interaction_rows: wording equals the export at full names; swipe, copy, delete and undo",
           "[ui][review][interaction]")
@@ -312,17 +312,15 @@ TEST_CASE("review.interaction_rows: wording equals the export at full names; swi
     auto list = people_list();
     Editor e(&people, list.get());
 
-    const std::vector<QString> expected = {QStringLiteral("10:10 Paired with Alex Sample"),
-                                           QStringLiteral("10:20 Paired with (person not set)"),
-                                           QStringLiteral("10:25 Assigned a task – was pleased"),
-                                           QStringLiteral("10:40 Start task")};
+    const std::vector<QString> expected = {
+        QStringLiteral("10:10 Paired with Alex Sample"), QStringLiteral("10:20 Paired with (person not set)"),
+        QStringLiteral("10:25 Assigned a task – was pleased"), QStringLiteral("10:40 Start task")};
     CHECK(joined(e.lines()) == joined(expected));
 
     SECTION("Copy puts the line on the clipboard at the sharing level")
     {
         e.tap_action(0, "copyAction");
-        CHECK(QString::fromStdString(e.m_World.clipboard().text()) ==
-              QStringLiteral("10:10 Paired with A.S."));
+        CHECK(QString::fromStdString(e.m_World.clipboard().text()) == QStringLiteral("10:10 Paired with A.S."));
         e.commit();
         CHECK(joined(e.lines()) == joined(expected));
     }

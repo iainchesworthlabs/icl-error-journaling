@@ -80,25 +80,25 @@ TEST_CASE("editor.templates: an existing template shows its name, question and l
     CHECK(field_error(world, QStringLiteral("patternField")).isEmpty());
     // The model builds the note line as the Log screen shows it, with its own sample time and answer.
     CHECK(preview(world) == QStringLiteral("In the log: 10:30 Began task 1"));
-    CHECK(preview(world) == QStringLiteral("In the log: ") +
-                                world.model().previewTemplateLine(QStringLiteral("Began task {value}"), QString(), 37800));
+    CHECK(preview(world) ==
+          QStringLiteral("In the log: ") +
+              world.model().previewTemplateLine(QStringLiteral("Began task {value}"), QString(), 37800));
     CHECK(save_enabled(page));
 
     // One sentence says what a template is for, and each field says what it is.
     CHECK(shows_text(world,
-                     QStringLiteral("Templates are quick notes you log often. Tap one on the Log screen and answer one "
-                                    "question."),
+                     QStringLiteral("Templates are quick notes that you log frequently. Tap a template on the Log "
+                                    "screen and answer one question."),
                      page));
     CHECK(item(world, QStringLiteral("nameField"))->property("label").toString() == QStringLiteral("Name"));
     CHECK(item(world, QStringLiteral("promptField"))->property("label").toString() ==
           QStringLiteral("Question to ask"));
     CHECK(item(world, QStringLiteral("patternField"))->property("label").toString() ==
           QStringLiteral("Line in the log"));
-    CHECK(shows_text(world, QStringLiteral("This is what the chip on the Log screen says."), page));
-    CHECK(shows_text(world, QStringLiteral("This is what you are asked when you tap the chip."), page));
-    CHECK(shows_text(
-        world, QStringLiteral("This is what gets written. Tap Insert answer to put [answer] where the answer goes."),
-        page));
+    CHECK(shows_text(world, QStringLiteral("This text is on the chip on the Log screen."), page));
+    CHECK(shows_text(world, QStringLiteral("The app shows this question when you tap the chip."), page));
+    CHECK(shows_text(world, QStringLiteral("The app writes this text. Tap Insert answer to put [answer] in the line."),
+                     page));
     CHECK(shows_text(world, QStringLiteral("Insert answer"), page));
 
     // The old words and the raw braces are gone from everything the page shows.
@@ -127,7 +127,7 @@ TEST_CASE("editor.templates: a line the model refuses shows its message, no exam
     CHECK(field_error(world, QStringLiteral("patternField")) == refusal);
     CHECK(refusal.contains(QStringLiteral("Insert answer")));
     CHECK_FALSE(refusal.contains(QStringLiteral("{")));
-    CHECK(preview(world) == QStringLiteral("Fix the line to see an example."));
+    CHECK(preview(world) == QStringLiteral("Correct the line to see an example."));
     CHECK_FALSE(save_enabled(page));
 
     // Tapping the dimmed Save changes nothing.

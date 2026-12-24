@@ -32,63 +32,63 @@ QtObject {
         {
             "id": "logging",
             "title": qsTr("Logging an error"),
-            "paragraphs": [qsTr("<b>Double-tap</b> a tile to log that error. One tap logs nothing: it only shows a hint, so a touch by accident never makes an entry."), qsTr("A message with <b>Undo</b> shows for five seconds. Double-tap the same tile while it shows and the count goes up: ×2, ×3."), qsTr("<b>Hold</b> a tile to log it with a note. If you typed a note first, the entry takes it. If not, the entry opens so you can type one."), qsTr("Tap <b>Other…</b> for every error type, with a search field. To change or delete an entry later, use the Review tab.")],
+            "paragraphs": [qsTr("<b>Double-tap</b> a tile to log that error. One tap does not log an error. It only shows a hint. Thus, an accidental touch does not make an entry."), qsTr("A message with <b>Undo</b> shows for five seconds. If you double-tap the same tile during this time, the count increases: ×2, ×3."), qsTr("<b>Hold</b> a tile to log the error with a note. If you typed a note first, the app adds it to the entry. If not, the entry opens and you can type a note."), qsTr("Tap <b>Other…</b> to see all the error types and a search field. To change or delete an entry, use the Review tab.")],
             "page": "guide/logging/",
             "anchor": "log-an-error-double-tap"
         },
         {
             "id": "board",
             "title": qsTr("Setting up the board"),
-            "paragraphs": [qsTr("Your board has 11 tiles and the fixed <b>Other…</b> tile."), qsTr("<b>Hold and drag</b> a tile to move it."), qsTr("<b>Tap</b> a tile to change its error type. A type that is already on the board swaps places."), qsTr("Tap <b>+</b> on an empty place to fill it, or choose <b>New error type…</b> to make one."), qsTr("Types that are not on the board are under <b>Other…</b> on the Log screen.")],
+            "paragraphs": [qsTr("Your board has 11 tiles and the <b>Other…</b> tile. You cannot move the <b>Other…</b> tile."), qsTr("<b>Hold and drag</b> a tile to move it."), qsTr("<b>Tap</b> a tile to change its error type. If the type is on the board, the two tiles interchange positions."), qsTr("Tap <b>+</b> in an empty position to add a type. To make a type, select <b>New error type…</b>."), qsTr("Types that are not on the board are in <b>Other…</b> on the Log screen.")],
             "page": "guide/setup/",
             "anchor": "your-board"
         },
         {
             "id": "errorTypes",
             "title": qsTr("Error types"),
-            "paragraphs": [qsTr("<b>Error types</b> is the whole list of what you can log. Tap <b>Add an error type</b> to make a new one."), qsTr("The first 11 types on the list are the board, in the order shown. The rest are under <b>Other…</b> on the Log screen."), qsTr("Drag the handle, or use the arrows, to change the order. Tap a type to rename or recolour it."), qsTr("A type you retire leaves the board and Other. It stays on the entries already logged.")],
+            "paragraphs": [qsTr("<b>Error types</b> shows all the errors that you can log. Tap <b>Add an error type</b> to make a new one."), qsTr("The first 11 types in the list are on the board, in the same sequence. The other types are in <b>Other…</b> on the Log screen."), qsTr("To change the sequence, drag the handle or use the arrows. Tap a type to change its name or its colour."), qsTr("When you retire a type, the app removes it from the board and from Other. The type stays on the entries that you logged before.")],
             "page": "guide/setup/",
             "anchor": "error-types"
         },
         {
             "id": "templates",
             "title": qsTr("Note templates"),
-            "paragraphs": [qsTr("A template is a note you log often. Its chip is above the note field on the Log screen."), qsTr("<b>Name</b> is what the chip says. <b>Question to ask</b> is what you are asked when you tap it, for example “Which task?”."), qsTr("<b>Line in the log</b> is what gets written. Tap <b>Insert answer</b> to put the answer where you want it, for example “Began task [answer]”."), qsTr("The <b>Example</b> at the bottom shows the line as it will appear.")],
+            "paragraphs": [qsTr("A template is a note that you log frequently. Its chip is above the note field on the Log screen."), qsTr("<b>Name</b> is the text on the chip. <b>Question to ask</b> is the question that the app shows when you tap the chip, for example “Which task?”."), qsTr("<b>Line in the log</b> is the text that the app writes. Tap <b>Insert answer</b> to put the answer in the line, for example “Began task [answer]”."), qsTr("The <b>Example</b> at the bottom shows how the line will look.")],
             "page": "guide/setup/",
             "anchor": "note-templates"
         },
         {
             "id": "details",
             "title": qsTr("Today’s details"),
-            "paragraphs": [qsTr("The card at the top of the Log screen heads the log you share: the unit, the place, the software version, the date and your name. You can log before every field is filled in."), qsTr("<b>Unit number:</b> type the number only. The unit prefix from Settings is added for you."), qsTr("<b>Software version:</b> numbers only, such as 1.4.2. <b>Commit</b> is the short code of the exact build. Leave it empty if you can’t get it."), qsTr("If the version changes during the day, change it here and choose <b>It changed during the day</b>. The entries before the change keep the old version.")],
+            "paragraphs": [qsTr("The card at the top of the Log screen shows the header of the log. The header has the unit, the location, the software version, the date and your name. You can log an error when some fields are empty."), qsTr("<b>Unit number:</b> type only the number. The app adds the unit prefix from Settings."), qsTr("<b>Software version:</b> type only numbers and dots, for example 1.4.2. <b>Commit</b> is the short code that identifies the build. If you do not know the commit, keep this field empty."), qsTr("If the version changes during the day, change it here. Then select <b>It changed during the day</b>. The entries before the change keep the previous version.")],
             "page": "guide/todays-details/",
             "anchor": ""
         },
         {
             "id": "setupFile",
             "title": qsTr("Import or export a setup file"),
-            "paragraphs": [qsTr("A setup file holds your board, locations, note templates and preferences. It has no logs in it."), qsTr("<b>Export this setup…</b> makes a file to send to another phone or person. <b>Import a setup file…</b> reads one."), qsTr("Importing <b>replaces</b> your setup and can’t be undone. Export yours first if you want to keep it. Your logs are not touched."), qsTr("If a file has problems, the app lists every one, in the order they appear in the file, and changes nothing.")],
+            "paragraphs": [qsTr("A setup file contains your board, locations, note templates and preferences. It does not contain logs."), qsTr("<b>Export this setup…</b> makes a file that you can send to a different phone or person. <b>Import a setup file…</b> reads a file."), qsTr("When you import a file, it <b>replaces</b> your setup. You cannot undo this. To keep your setup, export it first. Your logs do not change."), qsTr("If a file has errors, the app shows all of them in the sequence of the file. The app does not change your setup.")],
             "page": "guide/setup/",
             "anchor": "importing-and-exporting-a-setup-file"
         },
         {
             "id": "review",
             "title": qsTr("Review and sharing"),
-            "paragraphs": [qsTr("<b>Review</b> is today’s log, in the words that you share. The magnifier opens <b>Filter</b>, which shows only some entries: Share log and Copy log always use the whole log."), qsTr("Tap an entry to edit it. Swipe an entry left for <b>Copy</b> and <b>Delete</b>."), qsTr("<b>Share log</b> opens the share sheet with the log as plain text. Only Share log marks the log as shared. <b>Copy log</b> does not."), qsTr("A past log is in History, where you can share it again."), qsTr("An observation is a line of its own, with no <b>T|</b>. A person’s name leaves the phone as initials unless you choose the full name or <b>someone</b> in Settings. Review always shows the full name.")],
+            "paragraphs": [qsTr("<b>Review</b> shows today’s log with the same words that you share. Tap the magnifier to open <b>Filter</b> and show only some entries. Share log and Copy log always use the full log."), qsTr("Tap an entry to edit it. Swipe an entry left to show <b>Copy</b> and <b>Delete</b>."), qsTr("<b>Share log</b> opens the share sheet with the log as plain text. Only Share log identifies the log as shared. <b>Copy log</b> does not."), qsTr("A past log is in History. You can share it again from there."), qsTr("An observation is on a different line, without <b>T|</b>. A shared log shows a person’s initials. In Settings, you can select the full name or <b>someone</b> as an alternative. Review always shows the full name.")],
             "page": "guide/sharing/",
             "anchor": "review"
         },
         {
             "id": "interactionTypes",
             "title": qsTr("Observation types"),
-            "paragraphs": [qsTr("<b>Observation types</b> are the tiles of the optional Observations board: what you did around the unit. Tap <b>Add an observation type</b> to make one."), qsTr("<b>Line in the log</b> is what gets written. Tap <b>Insert person</b> to put <b>[person]</b> where the people go, for example “Paired with [person]”. A type with <b>[person]</b> asks who after you log it. A type without it never asks."), qsTr("Tap <b>Insert answer</b> to put <b>[answer]</b> in the line, and you are asked for an answer after you log it. With no line, the log shows the name. The line is the template: “Paired with [person]” writes “Paired with Alex Sample” when you pick that person."), qsTr("The first 11 types fill the board in the order shown. The rest are under <b>Other…</b>. A type you retire stays on the entries already logged.")],
+            "paragraphs": [qsTr("<b>Observation types</b> are the tiles of the optional Observations board. Use them for the work that you did near the unit. Tap <b>Add an observation type</b> to make one."), qsTr("<b>Line in the log</b> is the text that the app writes. Tap <b>Insert person</b> to put <b>[person]</b> in the line, for example “Paired with [person]”. After you log a type with <b>[person]</b>, select the person."), qsTr("Tap <b>Insert answer</b> to put <b>[answer]</b> in the line. After you log the type, type the answer. If the line is empty, the log shows the name of the type. For example, “Paired with [person]” becomes “Paired with Alex Sample” when you select that person."), qsTr("The first 11 types are on the board, in the same sequence. The other types are in <b>Other…</b>. A retired type stays on the entries that you logged before.")],
             "page": "guide/setup/",
             "anchor": "the-second-board-observations-optional"
         },
         {
             "id": "people",
             "title": qsTr("People"),
-            "paragraphs": [qsTr("<b>People</b> are the names an observation such as “Paired with [person]” can use. They are optional: a tile with no <b>[person]</b> in its line never asks who."), qsTr("Type a name under <b>New person</b> and tap <b>Add person</b>. Choose a location if the person belongs to one, and <b>Everyone</b> in the picker ticks the people of the location in force."), qsTr("Tap a name to rename it (past entries follow), to change its location, to <b>Retire</b> it (it leaves the picker and stays on past entries), or to <b>Forget</b> it. Forget removes the name from this device for good, and the entries show “someone”."), qsTr("Names stay on this device. A log you share shows them as initials, in full or as “someone”, as you choose under <b>Names in shared logs</b>.")],
+            "paragraphs": [qsTr("<b>People</b> contains the names for an observation such as “Paired with [person]”. These names are optional. If a tile does not have <b>[person]</b> in its line, the app does not show the list of names."), qsTr("Type a name in <b>New person</b> and tap <b>Add person</b>. If the person is always at one location, select that location. <b>Everyone</b> selects all the people at the current location."), qsTr("Tap a name to change it or its location. Past entries show the new name. <b>Retire</b> removes the name from the picker, but the name stays on past entries. <b>Forget</b> permanently removes the name from this device, and the entries show “someone”."), qsTr("Names stay on this device. In <b>Names in shared logs</b>, select how a shared log shows them: as initials, in full or as “someone”.")],
             "page": "guide/setup/",
             "anchor": "people"
         }

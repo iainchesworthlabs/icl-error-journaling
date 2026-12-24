@@ -31,7 +31,7 @@ Item {
     // The explanation under it. Empty for a title-only banner.
     property string message
     property int tone: Banner.Information
-    // The text of the optional action, such as "Check the log in Review". Empty for none.
+    // The text of the optional action, such as "Look at the log in Review". Empty for none.
     property string actionText
     // Whether the close button is shown.
     property bool closable: true

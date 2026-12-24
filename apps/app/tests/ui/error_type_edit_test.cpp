@@ -56,7 +56,7 @@ TEST_CASE("editor.error_types: a sheet opened for a position puts the new type t
     world.m_Ui.layout();
 
     CHECK(in_sheet(world, QStringLiteral("colourGroup"))->property("footer").toString() ==
-          QStringLiteral("It goes on the board at position 3."));
+          QStringLiteral("The app puts it on the board at position 3."));
     enter_text(world, QStringLiteral("nameField"), QStringLiteral("Echo Delay"));
     tap_in_sheet(world, QStringLiteral("navTrailing"));
     world.settle();

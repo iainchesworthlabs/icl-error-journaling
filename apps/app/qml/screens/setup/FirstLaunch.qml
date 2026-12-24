@@ -87,7 +87,7 @@ Item {
                                 width: parent.width
                                 visible: root.settings.loadProblem.length > 0 && !root.problemDismissed
                                 tone: Banner.Warning
-                                title: qsTr("Your saved settings were not used")
+                                title: qsTr("The app did not use your saved settings")
                                 message: root.settings.loadProblem
                                 onCloseRequested: root.problemDismissed = true
                             }
@@ -143,7 +143,7 @@ Item {
                                     font: Theme.font.body.font
                                     lineHeightMode: Text.FixedHeight
                                     lineHeight: Theme.font.body.size * 1.45
-                                    text: qsTr("Log what goes wrong during a session, as it happens, and share the log at the end of the day.")
+                                    text: qsTr("Log the errors that occur during a session. Then share the log at the end of the day.")
                                     wrapMode: Text.WordWrap
                                 }
                             }
@@ -197,7 +197,7 @@ Item {
                                 font: Theme.font.footnote.font
                                 lineHeightMode: Text.FixedHeight
                                 lineHeight: Theme.font.footnote.linePitch
-                                text: qsTr("A setup file holds your error types, locations and note templates. You can import one later in Settings.")
+                                text: qsTr("A setup file contains your error types, locations and note templates. You can also import a file from Settings.")
                                 wrapMode: Text.WordWrap
                                 Accessible.role: Accessible.StaticText
                                 Accessible.name: text

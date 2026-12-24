@@ -168,7 +168,7 @@ Item {
         if (token.length === 0)
             return;
         root.deleteToken = token;
-        root.deleteMessage = qsTr("%1, %2, %3. It is removed from this phone and can’t be brought back.").arg(longDate).arg(root.placeSentence(unit, location)).arg(entries);
+        root.deleteMessage = qsTr("%1, %2, %3. The app removes it from this phone. You cannot get it back.").arg(longDate).arg(root.placeSentence(unit, location)).arg(entries);
         deleteAlert.open();
     }
 
@@ -202,12 +202,12 @@ Item {
 
         function onRefreshFailed(message: string): void {
             root.loadedOnce = false;
-            root.notify(qsTr("History could not be updated"), message);
+            root.notify(qsTr("The app could not update History"), message);
         }
 
         function onLogOpenFailed(message: string): void {
             root.opening = false;
-            root.notify(qsTr("The log could not be opened"), message);
+            root.notify(qsTr("The app could not open the log"), message);
         }
 
         function onDeleteFinished(logId: string, ok: bool): void {
@@ -216,7 +216,7 @@ Item {
                 Accessible.announce(message);
                 root.announced(message);
             } else {
-                root.notify(qsTr("The log was not deleted"), qsTr("Nothing was changed. It is still in History."));
+                root.notify(qsTr("The app did not delete the log"), qsTr("The log did not change. It stays in History."));
             }
         }
     }
@@ -229,7 +229,7 @@ Item {
                 return;
             root.shareStarted = false;
             if (outcome === "failed")
-                root.notify(qsTr("The log was not shared"), qsTr("Nothing was changed. Try again, or open the log and copy it into a message."));
+                root.notify(qsTr("The app did not share the log"), qsTr("The log did not change. Try again, or open the log and copy it into a message."));
         }
     }
 
@@ -271,7 +271,7 @@ Item {
                     const token = root.deleteToken;
                     root.deleteToken = "";
                     if (!root.history.confirmDelete(token))
-                        root.notify(qsTr("The log was not deleted"), qsTr("Nothing was changed. It is still in History."));
+                        root.notify(qsTr("The app did not delete the log"), qsTr("The log did not change. It stays in History."));
                 }
                 onCancelled: root.deleteToken = ""
             }
@@ -609,10 +609,10 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     color: Theme.colour.textPrimary
                     font: Theme.font.headerUnit.font
-                    text: root.empty ? qsTr("No past logs yet") : qsTr("Loading the logs…")
+                    text: root.empty ? qsTr("There are no past logs") : qsTr("Loading the logs…")
                     wrapMode: Text.WordWrap
                     Accessible.role: Accessible.StaticText
-                    Accessible.name: root.empty ? qsTr("No past logs yet. When you start a new day, yesterday’s log moves here, where you can open it, copy it or share it again.") : text
+                    Accessible.name: root.empty ? qsTr("There are no past logs. When you start a new day, yesterday’s log moves here. You can open it, copy it or share it again.") : text
                 }
 
                 Text {
@@ -624,7 +624,7 @@ Item {
                     font: Theme.font.alertMessage.font
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Theme.font.alertMessage.linePitch
-                    text: qsTr("When you start a new day, yesterday’s log moves here, where you can open it, copy it or share it again.")
+                    text: qsTr("When you start a new day, yesterday’s log moves here. You can open it, copy it or share it again.")
                     wrapMode: Text.WordWrap
                     Accessible.ignored: true
                 }

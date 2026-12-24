@@ -56,7 +56,7 @@ SettingsPage {
         label: qsTr("Prefix")
         text: root.draft
         placeholderText: qsTr("None")
-        hint: qsTr("The text before the error name on each error line of the log. Leave it empty for none. Up to 12 characters.")
+        hint: qsTr("The text before the error name on each error line of the log. For no prefix, keep this field empty. The maximum is 12 characters.")
         errorText: root.refusal
         onTextEdited: text => {
             root.refusal = "";
@@ -107,7 +107,7 @@ SettingsPage {
         font: Theme.font.footnote.font
         lineHeightMode: Text.FixedHeight
         lineHeight: Theme.font.footnote.linePitch
-        text: qsTr("Another tool that reads the shared log may expect the default, T|. Change it only if you are sure.")
+        text: qsTr("A different tool that reads the shared log can require the default, T|. Change the prefix only if you are sure.")
         wrapMode: Text.WordWrap
         Accessible.role: Accessible.StaticText
         Accessible.name: text

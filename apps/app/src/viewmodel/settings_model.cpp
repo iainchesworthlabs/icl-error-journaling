@@ -50,7 +50,7 @@ const QString OP_LOCATION = QStringLiteral("location");
 const QString OP_ENVIRONMENT = QStringLiteral("unit environment");
 const QString OP_ERROR_TYPE = QStringLiteral("error type");
 const QString OP_INTERACTION_TYPE = QStringLiteral("observation type");
-const QString OP_BOARD =QStringLiteral("board");
+const QString OP_BOARD = QStringLiteral("board");
 const QString OP_TEMPLATE = QStringLiteral("template");
 const QString OP_IMPORT = QStringLiteral("import");
 
@@ -64,7 +64,7 @@ std::expected<std::string, QString> checked_text(const QString& raw, int max_len
     }
     if (text.size() > max_length)
     {
-        return std::unexpected(SettingsModel::tr("Use %1 characters or fewer.").arg(max_length));
+        return std::unexpected(SettingsModel::tr("Use a maximum of %1 characters.").arg(max_length));
     }
     return text.toStdString();
 }
@@ -85,8 +85,8 @@ std::optional<Id> parse_id(const QString& text)
     return Id{*parsed};
 }
 
-/// An environment name as the view model takes it: spaces dropped, upper case lowered, and then judged by the core's own
-/// rule for the names of a setup file.
+/// An environment name as the view model takes it: spaces dropped, upper case lowered, and then judged by the core's
+/// own rule for the names of a setup file.
 std::expected<std::string, QString> checked_environment(const QString& raw)
 {
     const QString text = raw.trimmed().toLower();
@@ -96,30 +96,32 @@ std::expected<std::string, QString> checked_environment(const QString& raw)
     }
     if (static_cast<std::size_t>(text.size()) > UnitNumber::MAX_ENVIRONMENT_LENGTH)
     {
-        return std::unexpected(SettingsModel::tr("Use %1 characters or fewer.").arg(UnitNumber::MAX_ENVIRONMENT_LENGTH));
+        return std::unexpected(
+            SettingsModel::tr("Use a maximum of %1 characters.").arg(UnitNumber::MAX_ENVIRONMENT_LENGTH));
     }
     const std::string name = text.toStdString();
     if (!UnitNumber::is_valid_environment(name))
     {
-        return std::unexpected(SettingsModel::tr("Use lower-case letters, digits and dashes, for example prod. It cannot "
-                                                 "start or end with a dash."));
+        return std::unexpected(
+            SettingsModel::tr("Use lower-case letters, digits and dashes, for example prod. It cannot "
+                              "start or end with a dash."));
     }
     return name;
 }
 
 QString environment_taken(const std::string& name)
 {
-    return SettingsModel::tr("\xE2\x80\x9C%1\xE2\x80\x9D is already in the list.").arg(QString::fromStdString(name));
+    return SettingsModel::tr("\xE2\x80\x9C%1\xE2\x80\x9D is in the list.").arg(QString::fromStdString(name));
 }
 
 QString no_such_item()
 {
-    return SettingsModel::tr("That item is not in the list any more.");
+    return SettingsModel::tr("This item is not in the list now.");
 }
 
 QString list_full()
 {
-    return SettingsModel::tr("The list is full (%1 at most).").arg(CONFIG_MAX_ENTRIES_PER_LIST);
+    return SettingsModel::tr("The list is full. The maximum is %1.").arg(CONFIG_MAX_ENTRIES_PER_LIST);
 }
 
 /// True when another live item has the name, ignoring case: the core's rule (`import_configuration` refuses the file
@@ -161,18 +163,16 @@ QString name_taken(const std::string& name, NameKind kind)
     switch (kind)
     {
     case NameKind::ERROR_TYPE:
-        return SettingsModel::tr("There is already an error type called \xE2\x80\x9C%1\xE2\x80\x9D. Names must be "
-                                 "different.")
+        return SettingsModel::tr(
+                   "There is an error type with the name \xE2\x80\x9C%1\xE2\x80\x9D. Use a different name.")
             .arg(shown);
     case NameKind::LOCATION:
-        return SettingsModel::tr("There is already a location called \xE2\x80\x9C%1\xE2\x80\x9D. Names must be "
-                                 "different.")
+        return SettingsModel::tr("There is a location with the name \xE2\x80\x9C%1\xE2\x80\x9D. Use a different name.")
             .arg(shown);
     case NameKind::NOTE_TEMPLATE:
         break;
     }
-    return SettingsModel::tr("There is already a note template called \xE2\x80\x9C%1\xE2\x80\x9D. Names must be "
-                             "different.")
+    return SettingsModel::tr("There is a note template with the name \xE2\x80\x9C%1\xE2\x80\x9D. Use a different name.")
         .arg(shown);
 }
 
@@ -195,16 +195,17 @@ QString pattern_message(PatternError error)
     switch (error)
     {
     case PatternError::MISSING_PLACEHOLDER:
-        return SettingsModel::tr("The line needs the answer in it. Tap Insert answer to put it where it goes, for "
-                                 "example \xE2\x80\x9C" "Began task [answer]\xE2\x80\x9D.");
+        return SettingsModel::tr(
+            "The answer is missing from the line. Tap Insert answer to add it, for example \xE2\x80\x9C"
+            "Began task [answer]\xE2\x80\x9D.");
     case PatternError::UNBALANCED_BRACE:
-        return SettingsModel::tr("The line has a curly bracket on its own. Remove it, or type two in a row to show one "
-                                 "in the log. Tap Insert answer for the answer.");
+        return SettingsModel::tr("The line has one curly bracket without its pair. Remove it. To show one in the log, "
+                                 "type it two times. Tap Insert answer to add the answer.");
     case PatternError::UNKNOWN_PLACEHOLDER:
-        return SettingsModel::tr("Words between curly brackets, such as {name}, are not known. Remove them, and tap "
-                                 "Insert answer for the answer.");
+        return SettingsModel::tr("The app does not know the words in curly brackets, for example {name}. Remove them. "
+                                 "Then tap Insert answer to add the answer.");
     }
-    return SettingsModel::tr("The line cannot be used.");
+    return SettingsModel::tr("The app cannot use this line.");
 }
 
 std::expected<std::string, QString> checked_pattern(const QString& raw)
@@ -215,7 +216,7 @@ std::expected<std::string, QString> checked_pattern(const QString& raw)
     }
     if (raw.size() > MAX_PATTERN)
     {
-        return std::unexpected(SettingsModel::tr("The line can have up to %1 characters.").arg(MAX_PATTERN));
+        return std::unexpected(SettingsModel::tr("The line can have a maximum of %1 characters.").arg(MAX_PATTERN));
     }
     std::string pattern = raw.toStdString();
     if (const auto valid = validate_pattern(pattern); !valid)
@@ -231,17 +232,17 @@ QString plain_message(const StorageError& error)
     switch (error.m_Kind)
     {
     case StorageErrorKind::NOT_FOUND:
-        return SettingsModel::tr("That file could not be found.");
+        return SettingsModel::tr("The app could not find the file.");
     case StorageErrorKind::PERMISSION:
-        return SettingsModel::tr("The app is not allowed to use that file.");
+        return SettingsModel::tr("The app does not have permission to use this file.");
     case StorageErrorKind::LIMIT_EXCEEDED:
-        return SettingsModel::tr("That file is too large to be a settings file (the limit is 1 MiB).");
+        return SettingsModel::tr("This file is too large for a settings file. The maximum is 1 MiB.");
     case StorageErrorKind::DISK_FULL:
-        return SettingsModel::tr("There is no space left on this phone.");
+        return SettingsModel::tr("There is no space on this phone.");
     case StorageErrorKind::LOCKED:
         return SettingsModel::tr("The file is locked. Unlock the phone and try again.");
     default:
-        return SettingsModel::tr("The settings file could not be read or written.");
+        return SettingsModel::tr("The app could not read or write the settings file.");
     }
 }
 
@@ -423,7 +424,7 @@ QAbstractItemModel* SettingsModel::interaction_types() const
 
 QString SettingsModel::unit_prefix_hint() const
 {
-    return tr("Added in front of the number you type each day.");
+    return tr("The app adds this before the number that you type each day.");
 }
 
 int SettingsModel::first_empty_position() const
@@ -467,8 +468,8 @@ void SettingsModel::finish_load(Result<std::optional<std::string>, StorageError>
     m_Loading = false;
     if (!result)
     {
-        m_LoadProblem = tr("The saved settings could not be read. Set up the app again, or import a file; the saved "
-                           "file has not been changed.");
+        m_LoadProblem = tr("The app could not read the saved settings. Set up the app again, or import a file. The "
+                           "saved file did not change.");
         emit writeFailed(QStringLiteral("load"), plain_message(result.error()));
         publish(false);
         return;
@@ -483,7 +484,7 @@ void SettingsModel::finish_load(Result<std::optional<std::string>, StorageError>
     {
         // Setup starts again. The file stays as it is until the first save, which copies it aside first (the store).
         m_LoadProblem =
-            tr("The saved settings could not be used, so the app is asking for setup again. The saved file is kept. %1")
+            tr("The app could not use the saved settings. Set up the app again. The app keeps the saved file. %1")
                 .arg(QString::fromStdString(imported.error().front().m_Message));
         publish(false);
         return;
@@ -501,7 +502,8 @@ std::expected<void, ConfigEditError> SettingsModel::change(const QString& operat
     using Code = ConfigEditError::Code;
     if (m_Loading)
     {
-        return fail(ConfigEditError{Code::NOT_READY, tr("The settings are still loading.").toStdString()});
+        return fail(ConfigEditError{Code::NOT_READY,
+                                    tr("The app must load the settings first. Wait, then try again.").toStdString()});
     }
     if (needs_configured && !m_Configured)
     {
@@ -509,8 +511,8 @@ std::expected<void, ConfigEditError> SettingsModel::change(const QString& operat
     }
     if (m_Saving)
     {
-        return fail(ConfigEditError{Code::QUEUE_FULL,
-                                    tr("The last change is still being saved. Try again in a moment.").toStdString()});
+        return fail(ConfigEditError{
+            Code::QUEUE_FULL, tr("The app must save the last change first. Wait, then try again.").toStdString()});
     }
     Configuration candidate = view();
     const EditResult edited = edit(candidate);
@@ -549,7 +551,7 @@ std::expected<void, ConfigEditError> SettingsModel::commit(Configuration candida
     if (const auto readable = import_configuration(text); !readable)
     {
         return fail(refused(
-            tr("That change cannot be saved: %1").arg(QString::fromStdString(readable.error().front().m_Message))));
+            tr("The app cannot save the change: %1").arg(QString::fromStdString(readable.error().front().m_Message))));
     }
 
     set_saving(true);
@@ -645,7 +647,7 @@ QString SettingsModel::setUnitPrefix(const QString& prefix)
     }
     if (text->contains('-') || text->contains('#'))
     {
-        return tr("Use only the letters of the prefix, for example UNIT. The app adds the dash and the number itself.");
+        return tr("Use only the letters of the prefix, for example UNIT. The app adds the dash and the number.");
     }
     return change_message(OP_PREFIX,
                           [value = *text](Configuration& configuration) -> EditResult
@@ -669,7 +671,7 @@ QString SettingsModel::setTimeFormat(const QString& style, bool seconds, const Q
     }
     else
     {
-        return tr("Choose 24-hour or 12-hour time.");
+        return tr("Select 24-hour or 12-hour time.");
     }
     if (meridiem == QLatin1StringView("upper"))
     {
@@ -681,7 +683,7 @@ QString SettingsModel::setTimeFormat(const QString& style, bool seconds, const Q
     }
     else
     {
-        return tr("Choose AM and PM, or am and pm.");
+        return tr("Select AM and PM, or am and pm.");
     }
     format.m_Seconds = seconds;
     return change_message(OP_TIME_FORMAT,
@@ -712,7 +714,7 @@ QString SettingsModel::setErrorPrefix(const QString& prefix)
     case ErrorPrefixProblem::NONE:
         break;
     case ErrorPrefixProblem::TOO_LONG:
-        return tr("Use at most %1 characters.").arg(export_format::MAX_ERROR_PREFIX_CHARACTERS);
+        return tr("Use a maximum of %1 characters.").arg(export_format::MAX_ERROR_PREFIX_CHARACTERS);
     case ErrorPrefixProblem::CONTROL_CHARACTER:
         return tr("Write the prefix on one line, with no tab or line break.");
     }
@@ -807,7 +809,7 @@ QString SettingsModel::moveLocation(int from, int to)
                               const auto count = static_cast<int>(live.size());
                               if (from < 0 || from >= count || to < 0 || to >= count)
                               {
-                                  return std::unexpected(SettingsModel::tr("That place in the list does not exist."));
+                                  return std::unexpected(SettingsModel::tr("This position is not in the list."));
                               }
                               if (from == to)
                               {
@@ -917,7 +919,7 @@ QString SettingsModel::moveUnitEnvironment(int from, int to)
                               const auto count = static_cast<int>(list.size());
                               if (from < 0 || from >= count || to < 0 || to >= count)
                               {
-                                  return std::unexpected(SettingsModel::tr("That place in the list does not exist."));
+                                  return std::unexpected(SettingsModel::tr("This position is not in the list."));
                               }
                               if (from == to)
                               {
@@ -949,7 +951,7 @@ QString SettingsModel::removeUnitEnvironment(const QString& name)
                               }
                               if (list.size() == 1)
                               {
-                                  return std::unexpected(SettingsModel::tr("Keep at least one environment."));
+                                  return std::unexpected(SettingsModel::tr("Keep a minimum of one environment."));
                               }
                               list.erase(found);
                               return true;
@@ -968,7 +970,7 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
     }
     if (placement == Placement::AT_POSITION && !valid_position(position))
     {
-        return fail(refused(tr("That position is not on the board.")));
+        return fail(refused(tr("This position is not on the board.")));
     }
     const auto id = m_Ids.next_as<ErrorTypeId>();
     // Where the edit put the type, read after `change` has run it (it runs before `change` returns).
@@ -1119,43 +1121,43 @@ QString SettingsModel::moveBoardTile(int fromPosition, int toPosition)
 {
     if (!valid_position(fromPosition) || !valid_position(toPosition))
     {
-        return tr("That position is not on the board.");
+        return tr("This position is not on the board.");
     }
-    return change_message(OP_BOARD,
-                          [fromPosition, toPosition](Configuration& configuration) -> EditResult
-                          {
-                              BoardLayout layout = viewmodel::board_layout(configuration);
-                              const auto from = static_cast<std::ptrdiff_t>(fromPosition - 1);
-                              const auto to = static_cast<std::ptrdiff_t>(toPosition - 1);
-                              if (!layout[static_cast<std::size_t>(from)])
-                              {
-                                  return std::unexpected(SettingsModel::tr("There is no tile there to move."));
-                              }
-                              if (from == to)
-                              {
-                                  return false;
-                              }
-                              // A move of the tile within the row of positions, the others shifting by one; empty
-                              // positions move too.
-                              if (from < to)
-                              {
-                                  std::rotate(layout.begin() + from, layout.begin() + from + 1,
-                                              layout.begin() + to + 1);
-                              }
-                              else
-                              {
-                                  std::rotate(layout.begin() + to, layout.begin() + from, layout.begin() + from + 1);
-                              }
-                              write_layout(configuration, layout);
-                              return true;
-                          });
+    return change_message(
+        OP_BOARD,
+        [fromPosition, toPosition](Configuration& configuration) -> EditResult
+        {
+            BoardLayout layout = viewmodel::board_layout(configuration);
+            const auto from = static_cast<std::ptrdiff_t>(fromPosition - 1);
+            const auto to = static_cast<std::ptrdiff_t>(toPosition - 1);
+            if (!layout[static_cast<std::size_t>(from)])
+            {
+                return std::unexpected(SettingsModel::tr("There is no tile to move at this position."));
+            }
+            if (from == to)
+            {
+                return false;
+            }
+            // A move of the tile within the row of positions, the others shifting by one; empty
+            // positions move too.
+            if (from < to)
+            {
+                std::rotate(layout.begin() + from, layout.begin() + from + 1, layout.begin() + to + 1);
+            }
+            else
+            {
+                std::rotate(layout.begin() + to, layout.begin() + from, layout.begin() + from + 1);
+            }
+            write_layout(configuration, layout);
+            return true;
+        });
 }
 
 QString SettingsModel::assignBoardTile(int position, const QString& errorTypeId)
 {
     if (!valid_position(position))
     {
-        return tr("That position is not on the board.");
+        return tr("This position is not on the board.");
     }
     const auto type_id = parse_id<ErrorTypeId>(errorTypeId);
     if (!type_id)
@@ -1243,15 +1245,15 @@ QString interaction_line_message(InteractionPatternError error)
     case InteractionPatternError::EMPTY:
         return {};
     case InteractionPatternError::UNBALANCED_BRACE:
-        return SettingsModel::tr("The line has a curly bracket on its own. Remove it, or type two in a row to show one in "
-                                 "the log.");
+        return SettingsModel::tr(
+            "The line has one curly bracket without its pair. Remove it. To show one in the log, type it two times.");
     case InteractionPatternError::UNKNOWN_PLACEHOLDER:
-        return SettingsModel::tr("Words between curly brackets are not known. Use [person] for the person and [answer] "
-                                 "for the answer.");
+        return SettingsModel::tr("The app does not know the words in curly brackets. Use [person] for the person and "
+                                 "[answer] for the answer.");
     case InteractionPatternError::REPEATED_PLACEHOLDER:
-        return SettingsModel::tr("Use [person] once and [answer] once at most.");
+        return SettingsModel::tr("Use [person] and [answer] a maximum of one time each.");
     }
-    return SettingsModel::tr("The line cannot be used.");
+    return SettingsModel::tr("The app cannot use this line.");
 }
 
 /// The stored pattern for the field's text: none for an empty field.
@@ -1264,7 +1266,7 @@ std::expected<std::optional<std::string>, QString> checked_interaction_line(cons
     }
     if (trimmed.size() > MAX_PATTERN)
     {
-        return std::unexpected(SettingsModel::tr("The line can have up to %1 characters.").arg(MAX_PATTERN));
+        return std::unexpected(SettingsModel::tr("The line can have a maximum of %1 characters.").arg(MAX_PATTERN));
     }
     const std::string stored = InteractionTypeListModel::pattern_from_field(trimmed).toStdString();
     if (const auto valid = validate_interaction_pattern(stored); !valid)
@@ -1277,8 +1279,8 @@ std::expected<std::optional<std::string>, QString> checked_interaction_line(cons
 QString interaction_name_taken(const std::string& name)
 {
     // The quotes are typographic (U+201C, U+201D), as in the designs.
-    return SettingsModel::tr("There is already an observation type called \xE2\x80\x9C%1\xE2\x80\x9D. Names must be "
-                             "different.")
+    return SettingsModel::tr(
+               "There is an observation type with the name \xE2\x80\x9C%1\xE2\x80\x9D. Use a different name.")
         .arg(QString::fromStdString(name));
 }
 
@@ -1295,13 +1297,12 @@ QString SettingsModel::previewInteractionLine(const QString& name, const QString
     const auto checked = checked_interaction_line(line);
     if (!checked)
     {
-        return tr("Fix the line to see an example.");
+        return tr("Correct the line to see an example.");
     }
     const QString label = name.trimmed().isEmpty() ? tr("Observation") : name.trimmed();
     const QString value = tr("1");
     const std::optional<std::string> answer = std::string(value.toStdString());
-    return QString::fromStdString(
-        render_interaction_text(*checked, label.toStdString(), "Alex Sample", answer));
+    return QString::fromStdString(render_interaction_text(*checked, label.toStdString(), "Alex Sample", answer));
 }
 
 QString SettingsModel::addInteractionType(const QString& name, const QString& line)
@@ -1317,33 +1318,33 @@ QString SettingsModel::addInteractionType(const QString& name, const QString& li
         return pattern.error();
     }
     const auto id = m_Ids.next_as<InteractionTypeId>();
-    return change_message(OP_INTERACTION_TYPE,
-                          [value = *text, pattern = *pattern, id](Configuration& configuration) -> EditResult
-                          {
-                              if (configuration.m_InteractionTypes.size() >= CONFIG_MAX_ENTRIES_PER_LIST)
-                              {
-                                  return std::unexpected(list_full());
-                              }
-                              if (name_in_use(configuration.m_InteractionTypes, value,
-                                              std::optional<InteractionTypeId>{}))
-                              {
-                                  return std::unexpected(interaction_name_taken(value));
-                              }
-                              TypeLayout layout = type_layout(configuration);
-                              InteractionType type;
-                              type.m_Id = id;
-                              type.m_Name = value;
-                              type.m_LinePattern = pattern;
-                              type.m_Asks = interaction_asks_for(pattern);
-                              configuration.m_InteractionTypes.push_back(std::move(type));
-                              const auto empty = std::ranges::find(layout, std::optional<std::size_t>{});
-                              if (empty != layout.end())
-                              {
-                                  *empty = configuration.m_InteractionTypes.size() - 1;
-                                  write_type_layout(configuration, layout);
-                              }
-                              return true;
-                          });
+    return change_message(
+        OP_INTERACTION_TYPE,
+        [value = *text, pattern = *pattern, id](Configuration& configuration) -> EditResult
+        {
+            if (configuration.m_InteractionTypes.size() >= CONFIG_MAX_ENTRIES_PER_LIST)
+            {
+                return std::unexpected(list_full());
+            }
+            if (name_in_use(configuration.m_InteractionTypes, value, std::optional<InteractionTypeId>{}))
+            {
+                return std::unexpected(interaction_name_taken(value));
+            }
+            TypeLayout layout = type_layout(configuration);
+            InteractionType type;
+            type.m_Id = id;
+            type.m_Name = value;
+            type.m_LinePattern = pattern;
+            type.m_Asks = interaction_asks_for(pattern);
+            configuration.m_InteractionTypes.push_back(std::move(type));
+            const auto empty = std::ranges::find(layout, std::optional<std::size_t>{});
+            if (empty != layout.end())
+            {
+                *empty = configuration.m_InteractionTypes.size() - 1;
+                write_type_layout(configuration, layout);
+            }
+            return true;
+        });
 }
 
 QString SettingsModel::updateInteractionType(const QString& id, const QString& name, const QString& line)
@@ -1363,26 +1364,25 @@ QString SettingsModel::updateInteractionType(const QString& id, const QString& n
     {
         return no_such_item();
     }
-    return change_message(OP_INTERACTION_TYPE,
-                          [value = *text, pattern = *pattern, target = *type_id](Configuration& configuration) -> EditResult
-                          {
-                              const auto found =
-                                  std::ranges::find(configuration.m_InteractionTypes, target, &InteractionType::m_Id);
-                              if (found == configuration.m_InteractionTypes.end() || found->m_Retired)
-                              {
-                                  return std::unexpected(no_such_item());
-                              }
-                              if (name_in_use(configuration.m_InteractionTypes, value,
-                                              std::optional<InteractionTypeId>(target)))
-                              {
-                                  return std::unexpected(interaction_name_taken(value));
-                              }
-                              const bool changed = found->m_Name != value || found->m_LinePattern != pattern;
-                              found->m_Name = value;
-                              found->m_LinePattern = pattern;
-                              found->m_Asks = interaction_asks_for(pattern);
-                              return changed;
-                          });
+    return change_message(
+        OP_INTERACTION_TYPE,
+        [value = *text, pattern = *pattern, target = *type_id](Configuration& configuration) -> EditResult
+        {
+            const auto found = std::ranges::find(configuration.m_InteractionTypes, target, &InteractionType::m_Id);
+            if (found == configuration.m_InteractionTypes.end() || found->m_Retired)
+            {
+                return std::unexpected(no_such_item());
+            }
+            if (name_in_use(configuration.m_InteractionTypes, value, std::optional<InteractionTypeId>(target)))
+            {
+                return std::unexpected(interaction_name_taken(value));
+            }
+            const bool changed = found->m_Name != value || found->m_LinePattern != pattern;
+            found->m_Name = value;
+            found->m_LinePattern = pattern;
+            found->m_Asks = interaction_asks_for(pattern);
+            return changed;
+        });
 }
 
 QString SettingsModel::retireInteractionType(const QString& id)
@@ -1410,40 +1410,41 @@ QString SettingsModel::moveInteractionTile(int fromPosition, int toPosition)
 {
     if (!valid_position(fromPosition) || !valid_position(toPosition))
     {
-        return tr("That position is not on the board.");
+        return tr("This position is not on the board.");
     }
-    return change_message(OP_INTERACTION_TYPE,
-                          [fromPosition, toPosition](Configuration& configuration) -> EditResult
-                          {
-                              TypeLayout layout = type_layout(configuration);
-                              const auto from = static_cast<std::ptrdiff_t>(fromPosition - 1);
-                              const auto to = static_cast<std::ptrdiff_t>(toPosition - 1);
-                              if (!layout[static_cast<std::size_t>(from)])
-                              {
-                                  return std::unexpected(SettingsModel::tr("There is no tile there to move."));
-                              }
-                              if (from == to)
-                              {
-                                  return false;
-                              }
-                              if (from < to)
-                              {
-                                  std::rotate(layout.begin() + from, layout.begin() + from + 1, layout.begin() + to + 1);
-                              }
-                              else
-                              {
-                                  std::rotate(layout.begin() + to, layout.begin() + from, layout.begin() + from + 1);
-                              }
-                              write_type_layout(configuration, layout);
-                              return true;
-                          });
+    return change_message(
+        OP_INTERACTION_TYPE,
+        [fromPosition, toPosition](Configuration& configuration) -> EditResult
+        {
+            TypeLayout layout = type_layout(configuration);
+            const auto from = static_cast<std::ptrdiff_t>(fromPosition - 1);
+            const auto to = static_cast<std::ptrdiff_t>(toPosition - 1);
+            if (!layout[static_cast<std::size_t>(from)])
+            {
+                return std::unexpected(SettingsModel::tr("There is no tile to move at this position."));
+            }
+            if (from == to)
+            {
+                return false;
+            }
+            if (from < to)
+            {
+                std::rotate(layout.begin() + from, layout.begin() + from + 1, layout.begin() + to + 1);
+            }
+            else
+            {
+                std::rotate(layout.begin() + to, layout.begin() + from, layout.begin() + from + 1);
+            }
+            write_type_layout(configuration, layout);
+            return true;
+        });
 }
 
 QString SettingsModel::assignInteractionTile(int position, const QString& interactionTypeId)
 {
     if (!valid_position(position))
     {
-        return tr("That position is not on the board.");
+        return tr("This position is not on the board.");
     }
     const auto type_id = parse_id<InteractionTypeId>(interactionTypeId);
     if (!type_id)
@@ -1520,7 +1521,7 @@ QString SettingsModel::previewTemplateLine(const QString& pattern, const QString
     const auto checked = checked_pattern(pattern);
     if (!checked)
     {
-        return tr("Fix the line to see an example.");
+        return tr("Correct the line to see an example.");
     }
 
     // The instant: now, or today's date at the seconds the caller names, in the zone the device is in.
@@ -1625,8 +1626,7 @@ QString SettingsModel::addTemplate(const QString& name, const QString& prompt, c
     {
         return template_name.error();
     }
-    const auto template_prompt =
-        checked_text(prompt, MAX_NAME, tr("Enter the question to ask, for example \"Which task?\"."));
+    const auto template_prompt = checked_text(prompt, MAX_NAME, tr("Enter the question, for example \"Which task?\"."));
     if (!template_prompt)
     {
         return template_prompt.error();
@@ -1698,8 +1698,7 @@ QString SettingsModel::updateTemplate(const QString& id, const QString& name, co
     {
         return template_name.error();
     }
-    const auto template_prompt =
-        checked_text(prompt, MAX_NAME, tr("Enter the question to ask, for example \"Which task?\"."));
+    const auto template_prompt = checked_text(prompt, MAX_NAME, tr("Enter the question, for example \"Which task?\"."));
     if (!template_prompt)
     {
         return template_prompt.error();
@@ -1803,13 +1802,13 @@ void SettingsModel::applyImport()
 {
     if (!m_PreparedImport)
     {
-        emit writeFailed(OP_IMPORT, tr("There is no file ready to import."));
+        emit writeFailed(OP_IMPORT, tr("There is no file to import."));
         return;
     }
     if (m_Loading || m_Saving)
     {
-        emit writeFailed(OP_IMPORT, m_Loading ? tr("The settings are still loading.")
-                                              : tr("The last change is still being saved. Try again in a moment."));
+        emit writeFailed(OP_IMPORT, m_Loading ? tr("The app must load the settings first. Wait, then try again.")
+                                              : tr("The app must save the last change first. Wait, then try again."));
         return;
     }
     if (const auto result = commit(*m_PreparedImport, OP_IMPORT); !result)
@@ -1828,7 +1827,7 @@ void SettingsModel::exportTo(const QString& path)
 {
     if (!m_Configured)
     {
-        const QString message = tr("There is nothing to export yet. Set up the app first.");
+        const QString message = tr("There is no setup to export. Set up the app first.");
         emit exportResult(false, tr("Export failed"), QString(), message);
         emit exportFinished(false, message);
         return;
@@ -1845,7 +1844,7 @@ void SettingsModel::exportTo(const QString& path)
                       }
                       if (result)
                       {
-                          const QString message = tr("%1 is ready to send.").arg(file_name);
+                          const QString message = tr("You can send %1 now.").arg(file_name);
                           emit model->exportResult(true, tr("Exported to Files"), file_name, message);
                           emit model->exportFinished(true, message);
                       }

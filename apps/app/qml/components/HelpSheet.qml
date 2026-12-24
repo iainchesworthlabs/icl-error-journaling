@@ -156,7 +156,7 @@ Sheet {
                 wrapMode: Text.WordWrap
                 color: Theme.colour.textSecondary
                 font: Theme.font.footnote.font
-                text: qsTr("The guide opens in your browser. This help works without a connection.")
+                text: qsTr("The guide opens in your browser. You can read this help without a connection.")
             }
 
             Item {

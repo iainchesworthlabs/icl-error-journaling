@@ -37,22 +37,20 @@ QString recovery_notice(const RecoveryReport& report)
         return {};
     case RecoveryOutcome::REPLAYED:
         return counted(report.m_ReplayedRecords,
-                       "The app did not close properly last time, so 1 change was recovered and your log is up to "
-                       "date.",
-                       "The app did not close properly last time, so %1 changes were recovered and your log is up "
-                       "to date.");
+                       "The app stopped incorrectly the last time. It got 1 change back. Your log is up to date.",
+                       "The app stopped incorrectly the last time. It got %1 changes back. Your log is up to date.");
     case RecoveryOutcome::REBUILT:
         return counted(report.m_RebuiltRecords,
-                       "The app did not close properly last time, so your log was rebuilt from 1 saved record.",
-                       "The app did not close properly last time, so your log was rebuilt from %1 saved records.");
+                       "The app stopped incorrectly the last time. It made your log again from 1 saved record.",
+                       "The app stopped incorrectly the last time. It made your log again from %1 saved records.");
     case RecoveryOutcome::PARTIAL_LOSS:
         return counted(report.m_DiscardedRecords,
-                       "Your log was recovered, but 1 saved record could not be read and was left out. Please check "
-                       "today's entries.",
-                       "Your log was recovered, but %1 saved records could not be read and were left out. Please "
-                       "check today's entries.");
+                       "The app repaired your log, but it could not read 1 saved record. That record is not in the "
+                       "log. Make sure that today's entries are correct.",
+                       "The app repaired your log, but it could not read %1 saved records. Those records are not in "
+                       "the log. Make sure that today's entries are correct.");
     case RecoveryOutcome::UNRECOVERABLE:
-        return text("Today's log could not be recovered, so the app has started a new, empty one.");
+        return text("The app could not repair today's log. It started a new, empty log.");
     }
     return {};
 }

@@ -2975,9 +2975,10 @@ TEST_CASE("help.entry_points: every screen of the entry point table has its help
     close_help(app);
 }
 
-TEST_CASE("help.import_errors: a refused file has a help button and the \"How to fix a setup file\" row, which opens "
-          "the guide",
-          "[ui][help]")
+TEST_CASE(
+    "help.import_errors: a refused file has a help button and the \"How to correct a setup file\" row, which opens "
+    "the guide",
+    "[ui][help]")
 {
     App app;
     app.add_file("broken.json", "{ this is not a setup file");
@@ -3000,7 +3001,7 @@ TEST_CASE("help.import_errors: a refused file has a help button and the \"How to
 
     QQuickItem* row = app.ui.find_item(QStringLiteral("fixGuideRow"), errors);
     REQUIRE(row != nullptr);
-    CHECK(row->property("text").toString() == QStringLiteral("How to fix a setup file"));
+    CHECK(row->property("text").toString() == QStringLiteral("How to correct a setup file"));
     CHECK(app.url_opener->property("opened").toList().isEmpty());
     REQUIRE(QMetaObject::invokeMethod(row, "activated"));
     const QVariantList opened = app.url_opener->property("opened").toList();
@@ -3028,7 +3029,7 @@ TEST_CASE("help.sheet: a topic reads in order, \"Read more\" asks for its guide 
     CHECK(read_more_tree.front().m_Name == QStringLiteral("Read more in the guide"));
     CHECK(read_more_tree.front().m_InAccessibleTree);
     CHECK(app.need(QStringLiteral("helpOfflineNote"))->property("text").toString() ==
-          QStringLiteral("The guide opens in your browser. This help works without a connection."));
+          QStringLiteral("The guide opens in your browser. You can read this help without a connection."));
 
     // Nothing is opened until "Read more" is asked for, and then the opener gets the topic's address, once.
     CHECK(app.url_opener->property("opened").toList().isEmpty());

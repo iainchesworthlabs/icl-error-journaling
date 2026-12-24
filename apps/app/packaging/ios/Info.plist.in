@@ -43,9 +43,9 @@
          never at launch. Recognition is on the phone: no audio and no text are sent anywhere. The only usage texts the
          application has; tools/ci/check_ios_plist.py allows no others. -->
     <key>NSMicrophoneUsageDescription</key>
-    <string>Field Test listens while you dictate a note. The audio is turned into text on this phone and is not kept or sent anywhere.</string>
+    <string>Field Test uses the microphone when you dictate a note. The phone changes the audio into text. The app does not keep the audio or send it.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Field Test turns what you say into the text of a note, on this phone. Nothing is sent to Apple or anyone else.</string>
+    <string>Field Test changes your speech into the text of a note on this phone. The app does not send data to Apple or to other companies.</string>
     <key>NSHumanReadableCopyright</key>
     <string>${MACOSX_BUNDLE_COPYRIGHT}</string>
 

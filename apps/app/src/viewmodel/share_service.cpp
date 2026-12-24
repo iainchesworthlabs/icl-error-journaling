@@ -219,8 +219,9 @@ void ShareService::forget(const LogDocument* document)
 
 void ShareService::recording_failed()
 {
-    emit writeFailed(QStringLiteral("markShared"),
-                     tr("The log was shared, but the share could not be saved. Share again to save it."));
+    emit writeFailed(
+        QStringLiteral("markShared"),
+        tr("You shared the log, but the app could not save this information. Share the log again to save it."));
 }
 
 void ShareService::end(LogId id, const QString& outcome)

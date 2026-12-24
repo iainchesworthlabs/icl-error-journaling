@@ -92,7 +92,7 @@ Item {
     // The line under a past log's title, as PastLogReview has it: "12 entries · Shared 5 Nov at 16:58", or the entries alone
     // when the log was never shared. A log that has changed since its share does not read as fully shared: "12 entries ·
     // Changed since sharing on 5 Nov at 16:58".
-    readonly property string pastSubtitle: !hasShared ? entriesText : changedSinceShare ? qsTr("%1 · Changed since sharing on %2 at %3").arg(entriesText).arg(sharedDateText).arg(sharedTimeText) : qsTr("%1 · Shared %2 at %3").arg(entriesText).arg(sharedDateText).arg(sharedTimeText)
+    readonly property string pastSubtitle: !hasShared ? entriesText : changedSinceShare ? qsTr("%1 · Changed after you shared it on %2 at %3").arg(entriesText).arg(sharedDateText).arg(sharedTimeText) : qsTr("%1 · Shared %2 at %3").arg(entriesText).arg(sharedDateText).arg(sharedTimeText)
     // The cards of the header block and the rows have a hairline in dark mode and on a past log (PastLogReview), and none on
     // the open log in light mode (Review).
     readonly property bool outlined: Theme.dark || pastLog
@@ -133,7 +133,7 @@ Item {
 
     function copyAll(): void {
         if (!empty && timeline.copyAll())
-            confirmCopied(qsTr("Copied the whole log"));
+            confirmCopied(qsTr("The app copied the full log"));
     }
 
     // `row` is a row of the list, which may be the filtered one: Copy line takes the row of the whole log.
@@ -261,7 +261,7 @@ Item {
         target: root.timeline
 
         function onWriteFailed(operation: string, message: string): void {
-            root.noticeTitle = qsTr("The change was not saved");
+            root.noticeTitle = qsTr("The app did not save the change");
             root.noticeMessage = message;
         }
     }
@@ -274,8 +274,8 @@ Item {
                 return;
             root.shareStarted = false;
             if (outcome === "failed") {
-                root.noticeTitle = qsTr("The log was not shared");
-                root.noticeMessage = qsTr("Nothing was changed. Try again, or copy the log and paste it into a message.");
+                root.noticeTitle = qsTr("The app did not share the log");
+                root.noticeMessage = qsTr("The log did not change. Try again, or copy the log and paste it into a message.");
             }
         }
     }
@@ -455,7 +455,7 @@ Item {
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Copy log")
-                    Accessible.description: qsTr("Copies the whole log")
+                    Accessible.description: qsTr("Copies the full log")
                     Accessible.focusable: true
                     Accessible.onPressAction: root.copyAll()
 
@@ -787,7 +787,7 @@ Item {
                             width: parent.width
                             color: Theme.colour.reviewTextSecondary
                             font: Theme.font.footnote.font
-                            text: qsTr("Share and Copy log still use the whole log.")
+                            text: qsTr("Share log and Copy log use the full log.")
                             wrapMode: Text.WordWrap
                             Accessible.role: Accessible.StaticText
                             Accessible.name: text
@@ -816,7 +816,7 @@ Item {
                         border.width: root.outlined ? Theme.border.hairline : 0
                         border.color: Theme.colour.reviewDivider
                         Accessible.role: Accessible.StaticText
-                        Accessible.name: qsTr("No entries match. Try other words, or clear the filter.")
+                        Accessible.name: qsTr("No entries agree with the filter. Use different words, or clear the filter.")
 
                         Column {
                             id: noMatchColumn
@@ -838,7 +838,7 @@ Item {
                                 width: parent.width
                                 color: Theme.colour.reviewTextSecondary
                                 font: Theme.font.bodySmall.font
-                                text: qsTr("Try other words, or clear the filter.")
+                                text: qsTr("Use different words, or clear the filter.")
                                 wrapMode: Text.WordWrap
                                 Accessible.ignored: true
                             }
@@ -864,7 +864,7 @@ Item {
                         font: Theme.font.footnote.font
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Theme.font.footnote.linePitch
-                        text: qsTr("Tap a line to edit it. Swipe left for Copy and Delete.")
+                        text: qsTr("Tap a line to edit it. Swipe left to show Copy and Delete.")
                         wrapMode: Text.WordWrap
                         // For a finger: a screen reader has each row as a button, and Copy and Delete as buttons under it.
                         Accessible.ignored: true
@@ -883,7 +883,7 @@ Item {
                         border.width: root.outlined ? Theme.border.hairline : 0
                         border.color: Theme.colour.reviewDivider
                         Accessible.role: Accessible.StaticText
-                        Accessible.name: qsTr("No entries yet. The errors you log are listed here.")
+                        Accessible.name: qsTr("There are no entries. This list shows the errors that you log.")
 
                         Column {
                             id: emptyColumn
@@ -905,7 +905,7 @@ Item {
                                 width: parent.width
                                 color: Theme.colour.reviewTextSecondary
                                 font: Theme.font.bodySmall.font
-                                text: qsTr("The errors you log are listed here.")
+                                text: qsTr("This list shows the errors that you log.")
                                 wrapMode: Text.WordWrap
                                 Accessible.ignored: true
                             }

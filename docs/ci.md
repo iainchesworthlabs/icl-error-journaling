@@ -22,6 +22,7 @@ commit SHA. Dependabot proposes the SHA bump; the pull request also needs
 | Weekly | Workflow analysis with zizmor (`zizmor.yml`, Mondays); Dependabot's updates of the actions, vcpkg, Ruby and Python packages (`.github/dependabot.yml`), with `dependabot-auto-merge.yml` turning on auto-merge |
 | Hourly | The Actions cache prune (`cache-prune.yml`, below) |
 | Every 15 minutes | Cancel the runs of merge-queue entries that are gone (`cancel-orphan-queue-runs.yml`, below) |
+| Pull request opened, edited, reopened or marked ready | Remove the attribution footer from its description (`strip-pr-footer.yml`, not required, below) |
 | Manual run of the Stage 2 exit gate | The kill harness at 10,000 random kills on Linux and macOS (`kill-gate.yml`) |
 | Tag `v*` | Release: the source archive, and the signed iOS build for TestFlight |
 | Manual run of Store metadata | `store-metadata.yml` uploads the listing in `store/` to App Store Connect or the Play Console with fastlane (`fastlane/Fastfile`, pinned in `Gemfile.lock`). It never uploads a build, submits for review, releases or starts a rollout; `tools/tests/test_store_upload_guard.py` fails if it would. Given `build`, the number of a build that is already processed in TestFlight, it attaches that build to the version and reads it back (deliver would do that only when it submits); `inspect` prints each version's build and the latest builds with their processing state. With `screenshots_run` (a push-to-`develop` `ci.yml` run) it downloads that run's `screenshots` artifact and stages the iPhone and iPad sets for deliver (`tools/store/stage_appstore_screenshots.py`); the job has `actions: read` for that. Only from `develop` or a tag (Stage 11, 11.7) |
@@ -30,6 +31,10 @@ commit SHA. Dependabot proposes the SHA bump; the pull request also needs
 fragment and the licence data. `tools/ci/precheck.py` runs the same checks before a push. The job reads the pull request text
 from the event that started the run. An edit to the title or the description starts no run, and a re-run of the job reads the
 old text, so a corrected description is checked at the next push.
+
+`strip-pr-footer.yml` removes the attribution footer that a web session adds to a description, which Policy refuses. The
+Policy run that starts with the pull request still reads the footer and fails. Open the pull request as a draft and mark it
+ready after the footer is gone: that starts the checks with the clean description.
 
 The Plan job reads `.github/ci/plan.json`. A change to documentation only builds nothing. A path
 the plan does not recognise builds everything.
@@ -179,9 +184,9 @@ filter keeps from running never reports. It installs Qt's iOS kit and the macOS 
 looks inside the device bundle (`apps/app/packaging/ios/verify_app.sh`); it needs no secret. The signed build and the TestFlight upload are the `ios` job of `release.yml`
 (`docs/releasing.md`).
 
-`desktop-build.yml` builds the Windows installer and the Linux packages, unsigned. It looks inside them
-(`tools/ci/check_desktop_package.py`), installs them on the runner, starts the installed program, and uploads the packages as
-artifacts for 14 days. It also runs the tests on Windows. It has the path filters of `ios-build.yml` for the same reason: a
+`desktop-build.yml` builds the Windows installer, the Linux packages and the Mac application, with no certificate. It looks
+inside them (`tools/ci/check_desktop_package.py`, `tools/ci/check_mac_app.py`), installs them on the runner, starts the
+installed program, and uploads them as artifacts for 14 days. It also runs the tests on Windows. It has the path filters of `ios-build.yml` for the same reason: a
 pull request runs it only when it touches the packaging or the Windows code, and a push to `develop` runs it for every change
 to the app. `ci.yml` has no Windows leg. Android is built and smoke-tested, and not released. Run every leg on a
 branch with `gh workflow run ci.yml --ref <branch>`, the iOS build with `gh workflow run ios-build.yml --ref <branch>`, and the
@@ -505,7 +510,7 @@ The **Confidentiality** job of `ci.yml` is part of CI Status. It runs the unit t
   `apps/app/qml/components/HelpTopics.qml` and the pages of `docs/`: the app's `siteUrl` is not `site_url` of `mkdocs.yml`; a
   topic has fewer than two or more than five paragraphs, or names a page that is not a file of the guide, or a heading
   (`anchor`) that the page does not have (the anchor is the one MkDocs makes of the heading); the pages of the Help group
-  (guide, support, privacy) or the heading that "How to fix a setup file" opens are missing; or a screen asks for a topic
+  (guide, support, privacy) or the heading that "How to correct a setup file" opens are missing; or a screen asks for a topic
   id that does not exist. So a heading of the guide cannot be renamed, or a page moved, without the app's links changing in
   the same pull request. It needs no build. `tools/ci/precheck.py` runs it too. When the site moves to a custom domain,
   change `site_url` and `siteUrl` together (the check fails until they match) and the host allowed in
