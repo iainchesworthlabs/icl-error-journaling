@@ -71,10 +71,10 @@ jobs:
       # The vcpkg toolchain is the toolchain file of every preset, iOS's included (it chains to Qt's). The manifest has no
       # dependency for a device (the tests are not built there).
       - name: Set up vcpkg
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Set up CMake
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       # Qt's iOS kit, and the macOS kit that aqtinstall's --autodesktop installs beside it for the host tools a cross build
       # runs (moc, rcc, qmlcachegen, qsb). The version is the `qt` key of .github/toolchain-versions.json, as for every
@@ -91,9 +91,9 @@ jobs:
           version: ${{ steps.qt.outputs.version }}
           host: mac
           target: ios
-          arch: ios
+          arch: ios_device
           dir: ${{ runner.temp }}
-          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
           cache: false
 
       - name: Name the Qt kits
@@ -101,7 +101,7 @@ jobs:
         env:
           QT_VERSION: ${{ steps.qt.outputs.version }}
         run: |
-          echo "QT_ROOT_DIR=$RUNNER_TEMP/Qt/$QT_VERSION/ios" >> "$GITHUB_ENV"
+          echo "QT_ROOT_DIR=$RUNNER_TEMP/Qt/$QT_VERSION/ios_device" >> "$GITHUB_ENV"
           echo "QT_HOST_PATH=$RUNNER_TEMP/Qt/$QT_VERSION/macos" >> "$GITHUB_ENV"
 
       # The build must be made with the iOS 27 SDK (Xcode 27). The runner label is what chooses it, so a runner that falls back

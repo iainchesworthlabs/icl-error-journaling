@@ -40,6 +40,12 @@ include(IclCoverage)
 include(IclPlatform)
 include(IclQtApp)
 
+# MSVC 14.52 reports C4864 (a missing 'template' keyword) in the code that qmlcachegen of Qt 6.12 writes. The flag goes only on
+# generated files: icl_relax_generated_warnings() reads this variable at the end of each directory.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    list(APPEND ICL_WARNINGS_OFF_FLAG "/wd4864")
+endif()
+
 option(ERROR_JOURNALING_BUILD_TESTS "Build the tests" ON)
 option(ERROR_JOURNALING_BUILD_APP "Build the Qt Quick application (the iPhone application on iOS, a desktop program elsewhere)" ON)
 
@@ -49,6 +55,13 @@ if(ERROR_JOURNALING_BUILD_TESTS)
     include(Catch)
     # Puts the Qt DLLs on PATH for the tests on Windows; see the file.
     include(EjQtTestEnvironment)
+endif()
+
+# Qt writes the support files of its deploy step once, for the first directory that finds Qt. The libraries find Qt Core
+# only, and the installed tree of the desktop program then stops at "Unknown CMake command qt6_deploy_qml_imports". So the
+# desktop finds the modules of the application here, before the libraries. A phone has no install step.
+if(ERROR_JOURNALING_BUILD_APP AND NOT IOS AND NOT ANDROID)
+    find_package(Qt6 6.9 REQUIRED COMPONENTS Core Quick Sql)
 endif()
 
 add_subdirectory(libs/core)
