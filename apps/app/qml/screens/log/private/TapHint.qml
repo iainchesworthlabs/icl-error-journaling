@@ -78,6 +78,7 @@ Item {
         Text {
             id: label
 
+            textFormat: Text.PlainText
             objectName: "tapHintText"
             anchors.left: parent.left
             anchors.right: parent.right

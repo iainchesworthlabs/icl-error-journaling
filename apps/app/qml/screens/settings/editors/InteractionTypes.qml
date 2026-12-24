@@ -133,6 +133,7 @@ SheetHost {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     x: Theme.space.tileGap / 2
                     width: parent.width - 2 * x
                     color: Theme.colour.textSecondary
@@ -166,6 +167,7 @@ SheetHost {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "introText"
                     x: Theme.space.tileGap / 2
                     width: parent.width - 2 * x
@@ -286,6 +288,7 @@ SheetHost {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     x: Theme.space.tileGap / 2
                     width: parent.width - 2 * x
                     color: Theme.colour.textSecondary

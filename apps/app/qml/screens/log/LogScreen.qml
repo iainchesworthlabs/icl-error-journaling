@@ -963,8 +963,9 @@ Item {
             onTileHeld: row => root.holdInteractionTile(row)
             onTileSingleTapped: root.showTapHint()
             onTileTapped: (row, typeId, isOther) => {
-                if (isOther)
-                    otherInteractionsLoader.active = true;
+                if (!isOther)
+                    return;
+                otherInteractionsLoader.active = true;
                 (otherInteractionsLoader.item as InteractionOtherSheet).begin();
             }
             onEmptyTapped: position => root.interactionSetupRequested()

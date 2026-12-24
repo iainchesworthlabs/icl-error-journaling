@@ -1,0 +1,1 @@
+**The recovery message no longer misses a lost change.** When the first change after the last save could not be read back at launch, the app did not tell you that a change was lost. It now does. The app also stops with an error, and changes nothing, when it cannot list its journal folder.

@@ -98,6 +98,7 @@ Item {
         Text {
             id: labelText
 
+            textFormat: Text.PlainText
             objectName: "swipeActionLabel"
 
             // Centred in the row, but never more than a touch target down: a tall row (large text) is partly under a

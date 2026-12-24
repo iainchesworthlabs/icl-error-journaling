@@ -37,6 +37,7 @@ Item {
     Text {
         id: label
 
+        textFormat: Text.PlainText
         width: parent.width
         height: implicitHeight + Theme.space.tileGap / 2
         horizontalAlignment: Text.AlignHCenter
@@ -80,6 +81,7 @@ Item {
             required property var modelData
             required property int index
 
+            textFormat: Text.PlainText
             // The row in the band: the current index, which the Tumbler moves as the column turns.
             readonly property bool selected: index === tumbler.currentIndex
 

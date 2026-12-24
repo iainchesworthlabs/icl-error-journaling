@@ -354,6 +354,7 @@ Sheet {
             }
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "pickerEmpty"
                 width: parent.width
                 visible: offRepeater.count + onRepeater.count === 0

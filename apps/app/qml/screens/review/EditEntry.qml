@@ -364,6 +364,7 @@ Sheet {
                     visible: root.showsAnswer
 
                     Text {
+                        textFormat: Text.PlainText
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
                         height: implicitHeight + Theme.space.tileGap
@@ -434,6 +435,7 @@ Sheet {
                     width: parent.width
 
                     Text {
+                        textFormat: Text.PlainText
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
                         height: implicitHeight + Theme.space.tileGap
@@ -487,6 +489,7 @@ Sheet {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         objectName: "editRefusal"
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
@@ -506,6 +509,7 @@ Sheet {
                     width: parent.width
 
                     Text {
+                        textFormat: Text.PlainText
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
                         height: implicitHeight + Theme.space.tileGap
@@ -527,6 +531,7 @@ Sheet {
                         Text {
                             id: previewText
 
+                            textFormat: Text.PlainText
                             objectName: "editPreview"
                             x: Theme.space.rowPadding
                             y: Theme.space.rowPadding
@@ -543,6 +548,7 @@ Sheet {
 
                     // Where and when it was logged, under the line: 10 pt below it and 4 pt in.
                     Text {
+                        textFormat: Text.PlainText
                         objectName: "editFootnote"
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
