@@ -74,4 +74,5 @@ TEST_CASE("a build without Tracy has nothing to start", "[profiling]")
     }
     ej::profiling::start();
     CHECK_FALSE(ej::profiling::started());
+    CHECK(ej::profiling::addresses().empty());
 }
