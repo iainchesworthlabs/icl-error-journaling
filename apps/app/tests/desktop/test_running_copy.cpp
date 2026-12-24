@@ -19,9 +19,21 @@ using namespace std::chrono_literals;
 namespace
 {
 
-QString request_in(const QTemporaryDir& folder)
+QStringList requests_in(const QTemporaryDir& folder)
 {
-    return folder.filePath(QStringLiteral("requests/come-forward"));
+    return QDir(folder.filePath(QStringLiteral("requests"))).entryList(QDir::Files);
+}
+
+/// What a copy started with `file` does, on a thread of its own as if it were another process.
+std::thread later_copy(const QTemporaryDir& folder, const QString& file, std::atomic<int>& outcome)
+{
+    return std::thread(
+        [path = folder.path(), file, &outcome]
+        {
+            RunningCopy copy(path);
+            copy.set_file(file);
+            outcome = static_cast<int>(copy.claim(20s));
+        });
 }
 
 } // namespace
@@ -43,16 +55,62 @@ TEST_CASE("A second copy hands over, and the window of the first comes back", "[
     first.listen(window);
     const QSignalSpy requested(&first, &RunningCopy::requested);
 
-    // The second copy is another process: it waits on a thread of its own while this one runs its event loop.
     std::atomic<int> outcome{-1};
-    std::thread second([&] { outcome = static_cast<int>(RunningCopy(folder.path()).claim(20s)); });
+    std::thread second = later_copy(folder, QString(), outcome);
     CHECK(QTest::qWaitFor([&] { return outcome != -1; }, 20'000));
     second.join();
 
     CHECK(outcome == static_cast<int>(Claim::HANDED_OVER));
-    CHECK(requested.count() == 1);
+    REQUIRE(requested.count() == 1);
+    CHECK(requested.at(0).at(0).toString().isEmpty());
     CHECK_FALSE(window.windowStates().testFlag(Qt::WindowMinimized));
-    CHECK_FALSE(QFile::exists(request_in(folder)));
+    CHECK(requests_in(folder).isEmpty());
+}
+
+TEST_CASE("Two setup files opened at once both reach the running copy", "[running-copy]")
+{
+    const QTemporaryDir folder;
+    RunningCopy first(folder.path());
+    REQUIRE(first.claim() == Claim::FIRST);
+
+    const QString one = folder.filePath(QStringLiteral("one.ejconfig"));
+    const QString two = folder.filePath(QStringLiteral("caf\u00e9 two.ejconfig"));
+    std::atomic<int> outcome_one{-1};
+    std::atomic<int> outcome_two{-1};
+    std::thread second = later_copy(folder, one, outcome_one);
+    std::thread third = later_copy(folder, two, outcome_two);
+    // Both are waiting before the first has a window.
+    CHECK(QTest::qWaitFor([&] { return requests_in(folder).size() == 2; }, 20'000));
+
+    const QSignalSpy requested(&first, &RunningCopy::requested);
+    QWindow window;
+    first.listen(window);
+    second.join();
+    third.join();
+
+    CHECK(outcome_one == static_cast<int>(Claim::HANDED_OVER));
+    CHECK(outcome_two == static_cast<int>(Claim::HANDED_OVER));
+    REQUIRE(requested.count() == 2);
+    const QStringList files{requested.at(0).at(0).toString(), requested.at(1).at(0).toString()};
+    CHECK(files.contains(one));
+    CHECK(files.contains(two));
+}
+
+TEST_CASE("The running copy is given the full path, because it has a folder of its own", "[running-copy]")
+{
+    const QTemporaryDir folder;
+    RunningCopy first(folder.path());
+    REQUIRE(first.claim() == Claim::FIRST);
+    QWindow window;
+    first.listen(window);
+    const QSignalSpy requested(&first, &RunningCopy::requested);
+
+    std::atomic<int> outcome{-1};
+    std::thread second = later_copy(folder, QStringLiteral("here.ejconfig"), outcome);
+    CHECK(QTest::qWaitFor([&] { return outcome != -1; }, 20'000));
+    second.join();
+    REQUIRE(requested.count() == 1);
+    CHECK(requested.at(0).at(0).toString() == QDir::current().absoluteFilePath(QStringLiteral("here.ejconfig")));
 }
 
 TEST_CASE("A second copy gives up when the first does not answer, and leaves no request behind", "[running-copy]")
@@ -62,7 +120,7 @@ TEST_CASE("A second copy gives up when the first does not answer, and leaves no 
     REQUIRE(first.claim() == Claim::FIRST);
 
     CHECK(RunningCopy(folder.path()).claim(200ms) == Claim::NO_ANSWER);
-    CHECK_FALSE(QFile::exists(request_in(folder)));
+    CHECK(requests_in(folder).isEmpty());
 }
 
 TEST_CASE("A copy started while the last one is ending takes its place", "[running-copy]")
@@ -72,13 +130,13 @@ TEST_CASE("A copy started while the last one is ending takes its place", "[runni
     REQUIRE(ending->claim() == Claim::FIRST);
 
     std::atomic<int> outcome{-1};
-    std::thread next([&] { outcome = static_cast<int>(RunningCopy(folder.path()).claim(20s)); });
-    CHECK(QTest::qWaitFor([&] { return QFile::exists(request_in(folder)); }, 20'000));
+    std::thread next = later_copy(folder, QString(), outcome);
+    CHECK(QTest::qWaitFor([&] { return !requests_in(folder).isEmpty(); }, 20'000));
     ending.reset();
     next.join();
 
     CHECK(outcome == static_cast<int>(Claim::FIRST));
-    CHECK_FALSE(QFile::exists(request_in(folder)));
+    CHECK(requests_in(folder).isEmpty());
 }
 
 TEST_CASE("A request made while the first copy was starting is taken when its window is there", "[running-copy]")
@@ -87,7 +145,7 @@ TEST_CASE("A request made while the first copy was starting is taken when its wi
     RunningCopy first(folder.path());
     REQUIRE(first.claim() == Claim::FIRST);
     REQUIRE(QDir(folder.path()).mkpath(QStringLiteral("requests")));
-    QFile request(request_in(folder));
+    QFile request(folder.filePath(QStringLiteral("requests/one.json")));
     REQUIRE(request.open(QIODevice::WriteOnly));
     request.close();
 
@@ -95,7 +153,7 @@ TEST_CASE("A request made while the first copy was starting is taken when its wi
     const QSignalSpy requested(&first, &RunningCopy::requested);
     first.listen(window);
     CHECK(requested.count() == 1);
-    CHECK_FALSE(QFile::exists(request_in(folder)));
+    CHECK(requests_in(folder).isEmpty());
 }
 
 TEST_CASE("A folder that cannot be used does not stop the application, which says why itself", "[running-copy]")

@@ -7,6 +7,7 @@
 #include "desktop/window_memory.hpp"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QTextStream>
 #include <cstdio>
 
@@ -19,10 +20,12 @@ namespace
 class DesktopShellBehaviour final : public ShellBehaviour
 {
 public:
-    std::optional<int> claim(const QString& folder) override
+    std::optional<int> claim(const QString& folder, const QString& file) override
     {
         m_Folder = folder;
+        m_File = file.isEmpty() ? QString() : QFileInfo(file).absoluteFilePath();
         m_Copy = std::make_unique<desktop::RunningCopy>(folder);
+        m_Copy->set_file(m_File);
         switch (m_Copy->claim())
         {
         case desktop::Claim::FIRST:
@@ -41,14 +44,28 @@ public:
         return false;
     }
 
-    QVariantMap window_properties() override
+    QVariantMap window_properties(QObject& setup_files) override
     {
         m_Memory = std::make_unique<desktop::WindowMemory>(QDir(m_Folder).filePath(QStringLiteral("window-state.ini")));
-        return m_Memory->properties();
+        QVariantMap properties = m_Memory->properties();
+        properties.insert(QStringLiteral("openedFiles"), QVariant::fromValue(&setup_files));
+        return properties;
     }
 
     void attach(QWindow& window, ShellActions actions) override
     {
+        QObject::connect(m_Copy.get(), &desktop::RunningCopy::requested, m_Copy.get(),
+                         [open_file = actions.open_file](const QString& file)
+                         {
+                             if (!file.isEmpty())
+                             {
+                                 open_file(file);
+                             }
+                         });
+        if (!m_File.isEmpty())
+        {
+            actions.open_file(m_File);
+        }
         m_Copy->listen(window);
         if (m_Memory)
         {
@@ -60,6 +77,7 @@ public:
 
 private:
     QString m_Folder;
+    QString m_File;
     std::unique_ptr<desktop::RunningCopy> m_Copy;
     std::unique_ptr<desktop::WindowMemory> m_Memory;
     std::unique_ptr<desktop::DayTurn> m_DayTurn;

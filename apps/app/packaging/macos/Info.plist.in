@@ -34,6 +34,43 @@
     <!-- The journal allows one writer, so a second copy must not start. -->
     <key>LSMultipleInstancesProhibited</key>
     <true/>
+    <!-- The setup file, the same type as on an iPhone (packaging/ios/Info.plist.in), so that a file opens in the application. -->
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.iainchesworthlabs.fieldtest.config</string>
+            <key>UTTypeDescription</key>
+            <string>Field Test setup</string>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.data</string>
+                <string>public.content</string>
+            </array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>ejconfig</string>
+                </array>
+            </dict>
+        </dict>
+    </array>
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Field Test setup</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Owner</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.iainchesworthlabs.fieldtest.config</string>
+            </array>
+        </dict>
+    </array>
     <!-- The application uses no encryption of its own. Without the key App Store Connect asks for every build. -->
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>

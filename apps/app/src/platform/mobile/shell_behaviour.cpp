@@ -12,7 +12,7 @@ namespace
 class MobileShellBehaviour final : public ShellBehaviour
 {
 public:
-    std::optional<int> claim(const QString& /*folder*/) override
+    std::optional<int> claim(const QString& /*folder*/, const QString& /*file*/) override
     {
         return std::nullopt;
     }
@@ -20,7 +20,7 @@ public:
     {
         return true;
     }
-    QVariantMap window_properties() override
+    QVariantMap window_properties(QObject& /*setup_files*/) override
     {
         return {};
     }

@@ -74,10 +74,14 @@ int main(int argc, char* argv[])
         parser.addVersionOption();
         parser.addOption(smoke_test);
         parser.addOption(data_dir);
+        // Windows and Linux start the program with the setup file that the person opened; a Mac and a phone send an
+        // event.
+        parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("A setup file to import."),
+                                     QStringLiteral("[file]"));
         parser.process(core);
         data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
         // Before anything touches the data or the temporary files, which a copy that is running may be using.
-        if (const auto exit_code = shell->claim(data_path))
+        if (const auto exit_code = shell->claim(data_path, parser.positionalArguments().value(0)))
         {
             return *exit_code;
         }
@@ -242,7 +246,7 @@ int main(int argc, char* argv[])
         Qt::QueuedConnection);
     // The window reads the models as required properties (Stage 4, decision 3), and the root itself for its one
     // write-failed signal, which the shell shows as a banner.
-    QVariantMap properties = shell->window_properties();
+    QVariantMap properties = shell->window_properties(setup_files);
     properties.insert({{QStringLiteral("bridge"), QVariant::fromValue(&platform_bridge)},
                        {QStringLiteral("session"), QVariant::fromValue(root.session())},
                        {QStringLiteral("undo"), QVariant::fromValue(root.undo())},
@@ -308,6 +312,7 @@ int main(int argc, char* argv[])
                                     static_cast<int>(static_cast<unsigned>(date->day())))
                             : QDate();
             };
+            shell_actions.open_file = [&importer](const QString& path) { importer.import_file(path); };
             shell->attach(*window, std::move(shell_actions));
             QObject::connect(&app, &QGuiApplication::applicationStateChanged, window,
                              [forward_minimum](Qt::ApplicationState state)

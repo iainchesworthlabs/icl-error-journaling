@@ -38,6 +38,8 @@ Window {
     property QtObject peopleAdmin: null
     // How shared text is written (ExportPreferences): the level of a name (nameExport) and the label of an interaction line.
     property QtObject exportPreferences: null
+    // The setup files that the system opens in the application (SetupFiles). Null on a phone: its file chooser has them.
+    property QtObject openedFiles: null
     required property var bridge
 
     width: Theme.frame.width
@@ -80,6 +82,7 @@ Window {
         boards: root.boards
         interactionBoard: root.interactionBoard
         exportPreferences: root.exportPreferences
+        openedFiles: root.openedFiles
         people: root.people
         peopleAdmin: root.peopleAdmin
     }

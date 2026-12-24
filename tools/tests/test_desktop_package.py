@@ -24,6 +24,7 @@ LINUX = [
     "usr/lib/field-test/plugins/platforms/libqxcb.so",
     "usr/share/applications/com.iainchesworthlabs.fieldtest.desktop",
     "usr/share/metainfo/com.iainchesworthlabs.fieldtest.metainfo.xml",
+    "usr/share/mime/packages/com.iainchesworthlabs.fieldtest.xml",
     "usr/share/icons/hicolor/256x256/apps/com.iainchesworthlabs.fieldtest.png",
     "usr/share/doc/field-test/LICENSE",
     "usr/share/doc/field-test/THIRD-PARTY-NOTICES.txt",

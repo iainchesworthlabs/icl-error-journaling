@@ -163,8 +163,8 @@ python3 tools/ci/check_desktop_package.py dist/*.deb dist/*.rpm
 
 | System | Package | Needs | Installs |
 |---|---|---|---|
-| Windows | `FieldTest-<version>-windows-x64.exe` (NSIS) | [NSIS](https://nsis.sourceforge.io/) on `PATH` | `C:\Program Files\Field Test`, a Start menu entry and an uninstaller |
-| Linux | `.deb`, `.rpm` and `.tar.gz` of the same name | `dpkg-deb`; `rpmbuild` for the `.rpm` | The program and its Qt in `/usr/lib/field-test`, a link in `/usr/bin`, the desktop entry, metadata, icons and licences in `/usr/share` |
+| Windows | `FieldTest-<version>-windows-x64.exe` (NSIS) | [NSIS](https://nsis.sourceforge.io/) on `PATH` | `C:\Program Files\Field Test`, a Start menu entry, the file type `.ejconfig` and an uninstaller |
+| Linux | `.deb`, `.rpm` and `.tar.gz` of the same name | `dpkg-deb`; `rpmbuild` for the `.rpm` | The program and its Qt in `/usr/lib/field-test`, a link in `/usr/bin`, the desktop entry, the file type `.ejconfig`, metadata, icons and licences in `/usr/share` |
 
 The packages are unsigned. Build a Linux package on the oldest system it is for (Ubuntu 24.04): a newer one links against a
 newer glibc. The program is `field-test` in the packages and `error-journaling` elsewhere. The icons come from
