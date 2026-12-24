@@ -88,20 +88,20 @@ struct Fixture
             const Configuration sample = sample_configuration();
             REQUIRE(document->add_entry(error_at(1, 10, 5, type_named(sample, "Wrong Response"), "Wrong Response"),
                                         Origin::USER, {}));
-            REQUIRE(document->add_entry(error_at(2, 10, 20, type_named(sample, "Stopped Responding"), "Stopped Responding"),
-                                        Origin::USER, {}));
+            REQUIRE(document->add_entry(
+                error_at(2, 10, 20, type_named(sample, "Stopped Responding"), "Stopped Responding"), Origin::USER, {}));
             Entry note;
             note.m_Id = sample_id<EntryId>(3);
             note.m_Captured = on_day(10, 30);
             note.m_Body = NoteEntry{std::nullopt, "Began task 1"};
             REQUIRE(document->add_entry(std::move(note), Origin::USER, {}));
-            REQUIRE(document->add_entry(error_at(4, 11, 2, type_named(sample, "Incorrect Action"),
-                                                 "Incorrect Action", "asked for task 2"),
-                                        Origin::USER, {}));
+            REQUIRE(document->add_entry(
+                error_at(4, 11, 2, type_named(sample, "Incorrect Action"), "Incorrect Action", "asked for task 2"),
+                Origin::USER, {}));
             REQUIRE(document->change_header(HeaderField::SOFTWARE_VERSION, "1.5.0", on_day(13, 15),
                                             sample_id<EntryId>(5), {}));
-            REQUIRE(document->add_entry(error_at(6, 13, 40, type_named(sample, "Timed Out"), "Timed Out"),
-                                        Origin::USER, {}));
+            REQUIRE(document->add_entry(error_at(6, 13, 40, type_named(sample, "Timed Out"), "Timed Out"), Origin::USER,
+                                        {}));
             m_Rig.gateway().run_all();
         }
         m_Rig.events().clear();
@@ -181,6 +181,8 @@ TEST_CASE("The text on the sheet is the PRD example, byte for byte", "[viewmodel
     REQUIRE(fixture.m_Platform.sheets_presented() == 1);
     check_golden("prd-example", fixture.m_Platform.shared_texts()[0]);
     CHECK(fixture.m_Platform.shared_texts()[0] == fixture.expected_text());
+    // The date of the log, for a text that is saved as a file.
+    CHECK(fixture.m_Platform.file_names()[0] == "field-test-2026-11-07.txt");
     REQUIRE(finished.count() == 1);
     CHECK(text_of(finished.at(0).at(0)) == Fixture::day_text());
     CHECK(text_of(finished.at(0).at(1)) == "shared");
@@ -244,8 +246,7 @@ TEST_CASE("The text on the sheet writes a name at the chosen level, and the re-s
     preferences.set_name_export("full");
     REQUIRE(fixture.service->shareOpenLog());
     REQUIRE(fixture.m_Platform.sheets_presented() == 2);
-    CHECK(fixture.m_Platform.shared_texts()[1].find("\n14:03 Paired with Alex Sample") !=
-          std::string::npos);
+    CHECK(fixture.m_Platform.shared_texts()[1].find("\n14:03 Paired with Alex Sample") != std::string::npos);
 }
 
 // -------------------------------------------------------------------------------------------- what counts as shared

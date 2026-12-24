@@ -323,12 +323,16 @@ ones once after an update, when the board can be used and no prompt or import is
 row of About, shows them all. `WhatsNewState` keeps the version seen last in `whats-new.ini` beside the data; without that file
 the version is taken to be 1.0.1, and a first launch marks the current version as seen.
 
-**What differs by platform.** `qml/platform/desktop/FileChooser.qml` (Qt's file dialogs, the one place they are used) and
+**What differs by platform.** `qml/platform/desktop/FileChooser.qml` (Qt's file dialogs) and
 `qml/platform/ios/FileChooser.qml` (the document picker and the share sheet, through `SetupFiles`) have the same type name. The
 build takes `ios/` for an iOS build and `desktop/` for every other, Android included (`qml_files.cmake`), so no screen asks which
 platform it is on. Import and export rows emit `importRequested()` and `exportRequested()`, and the shell answers them with the
 chooser. A chosen file goes to `ImportFlow.begin(path, name)`. An export goes to `settings.exportTo(path)` on a desktop; on iOS
 `SetupFiles.exportSetup()` writes a temporary file and opens the share sheet.
+
+Windows and Linux have no share sheet for a desktop program. There `ShareDesk` (`src/desktop/`) takes the place of the bridge's
+`Share`, and `qml/platform/desktop/SharePanel.qml` asks: copy the text, or save it as a file. Both count as shared, so the screens and
+`ShareService` are the same everywhere.
 
 ## Platform code
 

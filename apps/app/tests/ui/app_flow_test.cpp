@@ -176,6 +176,31 @@ signals:
     void failed(const QString& message);
 };
 
+/// The calls of `ShareDesk` that the share sheet of a computer makes.
+class FakeDesk : public QObject
+{
+    Q_OBJECT
+
+public:
+    Q_INVOKABLE void copy()
+    {
+        m_Calls.append(QStringLiteral("copy"));
+    }
+    Q_INVOKABLE void saveTo(const QUrl& place)
+    {
+        m_Calls.append(QStringLiteral("save ") + place.fileName());
+    }
+    Q_INVOKABLE void cancel()
+    {
+        m_Calls.append(QStringLiteral("cancel"));
+    }
+
+    QStringList m_Calls;
+
+signals:
+    void asked(bool isText, const QString& fileName);
+};
+
 QVariant role_of(const QAbstractItemModel& model, int row, const char* role)
 {
     const QHash<int, QByteArray> names = model.roleNames();
@@ -592,6 +617,32 @@ TEST_CASE("app.opened_file: a setup file that the system opens on a computer is 
     CHECK(app.need(QStringLiteral("writeFailedBanner"))->property("message").toString() ==
           QStringLiteral("The file could not be read."));
     CHECK(app.shown(QStringLiteral("writeFailedBanner")));
+}
+
+TEST_CASE(
+    "app.share_sheet: on a computer without a share sheet a text can be copied, and a sheet that is closed cancels",
+    "[ui][app]")
+{
+    App app;
+    FakeDesk desk;
+    REQUIRE(app.shell->setProperty("shareDesk", QVariant::fromValue<QObject*>(&desk)));
+    CHECK_FALSE(app.shown(QStringLiteral("shareSheetCopy")));
+
+    emit desk.asked(true, QStringLiteral("field-test-2026-11-07.txt"));
+    app.play();
+    CHECK(app.shown(QStringLiteral("shareSheetCopy")));
+    CHECK(app.shown(QStringLiteral("shareSheetSave")));
+    CHECK(desk.m_Calls.isEmpty());
+    app.tap(QStringLiteral("shareSheetCopy"));
+    app.play();
+    CHECK(desk.m_Calls == QStringList{QStringLiteral("copy")});
+    CHECK_FALSE(app.shown(QStringLiteral("shareSheetCopy")));
+
+    emit desk.asked(true, QStringLiteral("field-test-2026-11-07.txt"));
+    app.play();
+    REQUIRE(QMetaObject::invokeMethod(app.need(QStringLiteral("shareSheet")), "close"));
+    app.play();
+    CHECK(desk.m_Calls == QStringList{QStringLiteral("copy"), QStringLiteral("cancel")});
 }
 
 TEST_CASE("app.navigation: each tab shows its screen, a tab that is tapped again goes back to its first page, and the "

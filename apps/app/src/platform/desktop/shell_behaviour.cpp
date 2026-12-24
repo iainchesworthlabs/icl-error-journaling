@@ -4,12 +4,16 @@
 #include "desktop/day_turn.hpp"
 #include "desktop/running_copy.hpp"
 #include "desktop/session_end.hpp"
+#include "desktop/share_desk.hpp"
 #include "desktop/window_memory.hpp"
+#include "error_journaling/platform_services.hpp"
 
 #include <QDir>
 #include <QFileInfo>
+#include <QQmlEngine>
 #include <QTextStream>
 #include <cstdio>
+#include <utility>
 
 namespace ej::app
 {
@@ -44,11 +48,20 @@ public:
         return false;
     }
 
+    void adapt(ej::bridge::PlatformServices& services) override
+    {
+        auto desk = std::make_unique<desktop::ShareDesk>();
+        m_ShareDesk = desk.get();
+        services.m_Share = std::move(desk);
+    }
+
     QVariantMap window_properties(QObject& setup_files) override
     {
         m_Memory = std::make_unique<desktop::WindowMemory>(QDir(m_Folder).filePath(QStringLiteral("window-state.ini")));
         QVariantMap properties = m_Memory->properties();
         properties.insert(QStringLiteral("openedFiles"), QVariant::fromValue(&setup_files));
+        QQmlEngine::setObjectOwnership(m_ShareDesk, QQmlEngine::CppOwnership);
+        properties.insert(QStringLiteral("shareDesk"), QVariant::fromValue(m_ShareDesk));
         return properties;
     }
 
@@ -78,6 +91,7 @@ public:
 private:
     QString m_Folder;
     QString m_File;
+    desktop::ShareDesk* m_ShareDesk = nullptr; // owned by the bridge, which outlives the window
     std::unique_ptr<desktop::RunningCopy> m_Copy;
     std::unique_ptr<desktop::WindowMemory> m_Memory;
     std::unique_ptr<desktop::DayTurn> m_DayTurn;

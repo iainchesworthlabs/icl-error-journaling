@@ -20,6 +20,7 @@ public:
     {
         return true;
     }
+    void adapt(ej::bridge::PlatformServices& /*services*/) override {}
     QVariantMap window_properties(QObject& /*setup_files*/) override
     {
         return {};

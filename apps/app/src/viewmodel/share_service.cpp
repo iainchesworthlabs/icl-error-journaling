@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/share_service.hpp"
 
+#include "error_journaling/iso_date.hpp"
 #include "viewmodel/export_context_builder.hpp"
 
 #include <QPointer>
@@ -127,6 +128,8 @@ void ShareService::acquired(LogId id, Loaded loaded)
     // The completion may run before this call returns (the desktop stub) or later (a phone): the state is set above.
     bridge::ShareRequest request;
     request.m_Text = *text;
+    request.m_FileName =
+        "field-test-" + format_iso_date(m_Shown->log().initial_header().m_LocalDate).value_or("log") + ".txt";
     request.m_Anchor = std::exchange(m_RequestAnchor, std::nullopt);
     m_Share.present(std::move(request),
                     [self = QPointer<ShareService>(this), id](const bridge::ShareResult& result)

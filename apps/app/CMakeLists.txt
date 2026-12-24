@@ -54,7 +54,7 @@ if(NOT IOS AND NOT ANDROID)
     target_include_directories(ej_desktop PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>")
     target_compile_features(ej_desktop PUBLIC cxx_std_23)
     target_link_libraries(ej_desktop
-        PUBLIC ej_storage Qt6::Gui
+        PUBLIC ej_storage ej_ios_bridge Qt6::Gui
         PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
     icl_relax_generated_warnings(ej_desktop)
 endif()
