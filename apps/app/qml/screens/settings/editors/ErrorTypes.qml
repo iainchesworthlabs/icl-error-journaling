@@ -132,6 +132,7 @@ SheetHost {
 
                 // Which types are on the board, in one line (Stage 10, 10.6; the mock-up ErrorTypesHelp).
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "boardLine"
                     x: Theme.space.tileGap / 2
                     width: parent.width - 2 * x
