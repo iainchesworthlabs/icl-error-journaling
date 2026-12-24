@@ -63,7 +63,7 @@ JournalRecord interaction_record(std::uint64_t seq, Entry entry)
     return JournalRecord{journal_version_for(body), seq, sample_id<LogId>(100), std::move(body)};
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("interaction.name_rules: a name is trimmed, collapsed and bounded", "[interaction][name]")
 {
@@ -106,8 +106,7 @@ TEST_CASE("interaction.name_rules: names match without regard to case, spacing o
 
 TEST_CASE("interaction.line_render: a type with no pattern reads as its name", "[interaction][line]")
 {
-    CHECK(render_interaction_text(std::nullopt, "Entered room 1", "someone", std::nullopt) ==
-          "Entered room 1");
+    CHECK(render_interaction_text(std::nullopt, "Entered room 1", "someone", std::nullopt) == "Entered room 1");
 }
 
 TEST_CASE("interaction.line_render: one slot, both slots and none", "[interaction][line]")
@@ -118,8 +117,7 @@ TEST_CASE("interaction.line_render: one slot, both slots and none", "[interactio
     const std::optional<std::string> none = "Start task";
 
     CHECK(render_interaction_text(person_only, "Paired with", ALEX, std::nullopt) == "Paired with Alex Sample");
-    CHECK(render_interaction_text(value_only, "Began task", PERSON_NOT_SET, "  1 \n") ==
-          "Began task 1");
+    CHECK(render_interaction_text(value_only, "Began task", PERSON_NOT_SET, "  1 \n") == "Began task 1");
     CHECK(render_interaction_text(both, "Assigned", ALEX, "a card") == "Assigned Alex Sample a card");
     CHECK(render_interaction_text(none, "Start task", ALEX, "ignored") == "Start task");
     CHECK(render_interaction_text(value_only, "Began task", ALEX, std::nullopt) == "Began task ");
@@ -434,9 +432,9 @@ TEST_CASE("journal.v2_roundtrip: the version must fit the record", "[interaction
     v3_interaction.replace(v3_interaction.find("observation"), 11, "interaction");
     CHECK(decode_record(with_crc(v3_interaction)).error() == DecodeError::MALFORMED);
 
-    // Version 4 is from a newer build and is not damage.
+    // Version 5 is from a newer build and is not damage.
     const std::string future =
-        with_crc("{\"v\":4,\"seq\":2,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}");
+        with_crc("{\"v\":5,\"seq\":2,\"op\":\"archive\",\"log\":\"00000000-0000-4000-8000-000000000064\",\"body\":{}}");
     CHECK(decode_record(future).error() == DecodeError::UNSUPPORTED_VERSION);
 }
 
@@ -533,20 +531,19 @@ TEST_CASE("export.interaction_lines: an interaction renders at the name level of
         return render_entry_line(log, sample_id<EntryId>(1), context);
     };
     // The note is the attached one, and there is no ticket marker and, by default, no label.
-    CHECK(
-        line_at(NameLevel::FULL).value() ==
-        "00:05 Paired with Alex Sample and Jordan Placeholder \xE2\x80\x93 asked about \"the schedule\"");
+    CHECK(line_at(NameLevel::FULL).value() ==
+          "00:05 Paired with Alex Sample and Jordan Placeholder \xE2\x80\x93 asked about \"the schedule\"");
     CHECK(line_at(NameLevel::INITIALS).value() ==
           "00:05 Paired with A.S. and J.P. \xE2\x80\x93 asked about \"the schedule\"");
-    CHECK(line_at(NameLevel::HIDDEN).value() ==
-          "00:05 Paired with someone \xE2\x80\x93 asked about \"the schedule\"");
+    CHECK(line_at(NameLevel::HIDDEN).value() == "00:05 Paired with someone \xE2\x80\x93 asked about \"the schedule\"");
     // A label the tester has set follows the time.
     context.m_InteractionMarker = "(Observation)";
     CHECK(line_at(NameLevel::INITIALS).value() ==
           "00:05 (Observation) Paired with A.S. and J.P. \xE2\x80\x93 asked about \"the schedule\"");
 }
 
-TEST_CASE("export.interaction_lines: the type is looked up only when the entry has no snapshot", "[interaction][export]")
+TEST_CASE("export.interaction_lines: the type is looked up only when the entry has no snapshot",
+          "[interaction][export]")
 {
     Log log(sample_header());
     Entry entry = sample_interaction(1, 5);

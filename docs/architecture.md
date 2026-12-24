@@ -8,7 +8,8 @@ libs/core/            ej_core: QtCore only; the domain model (Stage 1), namespac
                              the only file that includes QTimeZone), time_format.hpp, day_prompt.hpp,
                              configuration.hpp (the configuration file: schema, import, export)
                              error_phrase.hpp (the phrase of an error type, with {unit}), csv_export.hpp (one CSV row for
-                             each entry, from the same words as the log), error_counts.hpp (errors by type over days)
+                             each entry, from the same words as the log), error_counts.hpp (errors by type over days),
+                             error_details.hpp (the answers an error entry keeps, and the one text that stores them)
                              The optional interactions board: interaction.hpp
                              (`InteractionType`, the line patterns with {person} and {value}, the 20-person pick rule),
                              person.hpp (`Person`, the name rules, the name levels full, initials and hidden, and the
@@ -43,10 +44,11 @@ libs/storage/         ej_storage: the repositories behind `LogRepository` and th
                              (`CrashPoint` and `CrashHook`, the places the kill harness ends the process),
                              draft_store.hpp (`DraftStore` and the `DraftTimer` interface under it: the note draft,
                              written at most 300 ms after it changes), migrator.hpp (`Migrator`: schema migrations with a
-                             backup copy and a marker; the product's steps take version 1 to 5: `day_log.changed_since_share`,
+                             backup copy and a marker; the product's steps take version 1 to 6: `day_log.changed_since_share`,
                              `day_log.extra_versions`, and the interaction entries with the `person` cache, which rebuilds
                              `entry` so that its kind may be `interaction`, and the rename of Interactions to Observations in
-                             version 5, which rebuilds `entry` again and renames the three tables), people_journal.hpp (the records of
+                             version 5, which rebuilds `entry` again and renames the three tables, and
+                             `error_entry.details` in version 6), people_journal.hpp (the records of
                              `people.jsonl`: add, rename, retire, touch, move (`set_person_location`) and forget a person, their CRC and the state they
                              fold to) and people_store.hpp (`PeopleStore`: the list of people, a journal of its own with
                              its own sequence numbers and lock, and `PeopleCache`, which the SQLite repository implements for
@@ -235,7 +237,7 @@ main.cpp                                   Rig (tests)
 **Observations and people in the store**. An observation is an entry kind
 in the same `entry` table and the same log journal as an error or a note: tables `observation_entry` and
 `observation_entry_person` (the people of an entry by id and position, never a name), and the record, kind `observation`, is
-written at journal version 3 (`journal_version_for`; every other record stays at 1). The board was called Interactions
+written at journal version 3 (`journal_version_for`; an error with details is at 4, every other record stays at 1). The board was called Interactions
 before 1.0, and what that build stored stays readable for ever: a record at version 2 with kind `interaction` decodes to the
 same entry and encodes back to the same bytes, the database step from 4 to 5 (`rename_interactions_to_observations`)
 rebuilds `entry` with the new kind and copies the three `interaction_*` tables into `observation_*`, the setup file reads
@@ -250,7 +252,7 @@ a new file that replaces the old by a rename) and blanks the table's row; entrie
 that shipped before interactions does with a `"v":2` line is what it does with any version it does not know: it counts the
 line as unsupported and bad, the accepted run ends before it, and the records after it are kept aside and not applied
 (`test_journal_reader.cpp`, T-I2-9). A build that old would therefore read a log only as far as its first interaction, which
-is why a downgrade is not supported. The same holds for a `"v":4` line, which this build does not know.
+is why a downgrade is not supported. The same holds for a `"v":5` line, which this build does not know.
 
 **The store.** `start_sqlite_storage` starts the `ThreadedStorageGateway`. Its factory runs on the storage thread: it makes
 the folders, runs `Recovery::run`, opens the `FileJournal`, the `SqliteLogRepository` and the `FileConfigStore`, and hands the
@@ -266,6 +268,11 @@ open log), `ShareService`, `DayWatcher`, `HistoryModel`, `ErrorCountsModel` and 
 **Boards for each location.** `board_layout(configuration, location)` is the one place that decides which types are on the board: a
 location in use with a `Location::m_Board` has its own, and every other one has the common board of `ErrorType::m_BoardPosition`.
 The Log screen and Other ask for the location of the open log (`location_of`), and Settings for `SettingsModel::boardLocation`.
+
+**Details of an error.** `ErrorType::m_Details` names what to ask for and `ErrorEntry::m_Details` holds the answers, each with a
+snapshot of its name, as the entry holds the name of its type. The error is logged first, as every tap is; the sheet of the Log
+screen then puts the answers on it with `LogSession::setErrorDetails`, which is an edit. `stored_error_details` makes the one text
+that both the journal and `error_entry.details` hold, and an entry with no details is written as it was before version 1.1.
 
 **Counts and CSV.** `ErrorCountsModel` and `CsvExportModel` read a range of dates through `LogRangeReader`, which loads one log
 for each storage job, so a tap that is logged during a long read waits for one log at most. The CSV goes to the export folder as a

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/configuration.hpp"
 
+#include "error_journaling/error_details.hpp"
 #include "error_journaling/error_phrase.hpp"
 #include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/unit_number.hpp"
@@ -675,6 +676,69 @@ void report_error_phrase(Reader& r, const std::string& path, const QString& phra
     }
 }
 
+/// The optional `details` of an error type: the names of what the app asks for after a tap.
+std::vector<std::string> read_details(Reader& r, const QJsonObject& type, const std::string& path)
+{
+    const auto value = r.field(type, "details", path, false);
+    if (!value)
+    {
+        return {};
+    }
+    const auto here = child(path, "details");
+    if (!value->isArray())
+    {
+        r.add(Code::WRONG_TYPE, here, "this must be a list of names, such as [\"Expected\", \"Actual\"].");
+        return {};
+    }
+    const auto array = value->toArray();
+    if (static_cast<std::size_t>(array.size()) > MAX_ERROR_DETAILS)
+    {
+        r.add(Code::OUT_OF_RANGE, here,
+              "this has more than " + std::to_string(MAX_ERROR_DETAILS) + " entries. An error type asks for at most " +
+                  std::to_string(MAX_ERROR_DETAILS) + " details.");
+        return {};
+    }
+    std::vector<std::string> names;
+    for (int i = 0; i < array.size(); ++i)
+    {
+        const auto place = child(here, static_cast<std::size_t>(i));
+        const QJsonValue entry = array.at(i);
+        if (!entry.isString())
+        {
+            r.add(Code::WRONG_TYPE, place, "this must be text.");
+            continue;
+        }
+        std::string name = entry.toString().trimmed().toStdString();
+        if (const auto checked = validate_detail_name(name); !checked)
+        {
+            if (checked.error() == ErrorDetailsProblem::EMPTY)
+            {
+                r.add(Code::OUT_OF_RANGE, place, "this is empty. Enter some text.", empty_detail());
+            }
+            else if (checked.error() == ErrorDetailsProblem::TOO_LONG)
+            {
+                Detail detail = problem_detail(ConfigError::Problem::TOO_LONG);
+                detail.m_Limit = static_cast<int>(MAX_DETAIL_NAME_CODE_POINTS);
+                r.add(Code::OUT_OF_RANGE, place,
+                      "this is longer than " + std::to_string(MAX_DETAIL_NAME_CODE_POINTS) + " characters. Shorten it.",
+                      std::move(detail));
+            }
+            else
+            {
+                r.add(Code::OUT_OF_RANGE, place, "this has a line break or a tab in it. Write it on one line.");
+            }
+            continue;
+        }
+        if (std::ranges::find(names, name) != names.end())
+        {
+            r.add(Code::DUPLICATE, place, "this detail is already in the list above. Use each name once.");
+            continue;
+        }
+        names.push_back(std::move(name));
+    }
+    return names;
+}
+
 void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
 {
     const auto array = r.list(root, "error_types");
@@ -735,6 +799,7 @@ void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
                 report_error_phrase(r, child(path, "export_phrase"), *phrase, checked.error());
             }
         }
+        entry.m_Details = read_details(r, *object, path);
         if (name)
         {
             r.check_name_unique(names, *name, entry.m_Retired, path, index, "error type");
@@ -753,7 +818,7 @@ void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
                       std::move(detail));
             }
         }
-        r.reject_unknown(*object, path, {"id", "name", "retired", "board_position", "export_phrase"});
+        r.reject_unknown(*object, path, {"id", "name", "retired", "board_position", "export_phrase", "details"});
         if (usable)
         {
             out.m_ErrorTypes.push_back(std::move(entry));
@@ -1315,6 +1380,16 @@ std::string export_configuration(const Configuration& configuration)
         {
             out += ",\n      \"export_phrase\": ";
             write_string(out, *e.m_ExportPhrase);
+        }
+        if (!e.m_Details.empty())
+        {
+            out += ",\n      \"details\": [";
+            for (std::size_t detail = 0; detail < e.m_Details.size(); ++detail)
+            {
+                out += detail == 0 ? "" : ", ";
+                write_string(out, e.m_Details[detail]);
+            }
+            out += "]";
         }
         out += "\n    }";
     }

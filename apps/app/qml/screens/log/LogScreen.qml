@@ -234,7 +234,19 @@ Item {
         if (isOther)
             return;
         bridge.hapticImpact();
-        pressedEntries[row] = session.recordErrorEntry(typeId);
+        const entryId = session.recordErrorEntry(typeId);
+        pressedEntries[row] = entryId;
+        askForDetails(entryId, typeId);
+    }
+
+    // The details of an error are asked for when it has been committed (`entryRecorded`), so it is in the log whatever happens to
+    // the sheet. Also for a type that the Other picker logged, which the shell tells this screen.
+    function askForDetails(entryId: string, typeId: string): void {
+        if (entryId.length === 0 || session.detailsFor(typeId).length === 0)
+            return;
+        askEntry = entryId;
+        askType = typeId;
+        askLeft = "details";
     }
 
     // The impact, then the entry, when a tile of the Interactions board asks for it. The sheets that ask about it open when the
@@ -261,6 +273,15 @@ Item {
     function askNext(): void {
         if (askEntry.length === 0)
             return;
+        if (askLeft === "details") {
+            const entry = timeline.entryForEdit(askEntry);
+            detailsSheetLoader.active = true;
+            const sheet = detailsSheetLoader.item as ErrorDetailsSheet;
+            sheet.typeName = entry.errorTypeName ?? "";
+            sheet.timeText = entry.timeText ?? "";
+            sheet.begin(session.detailsFor(askType));
+            return;
+        }
         if (askLeft === "person" && people !== null) {
             personPickerLoader.active = true;
             const picker = personPickerLoader.item as PersonPicker;
@@ -317,6 +338,11 @@ Item {
         if (entryId.length === 0)
             return;
         const how = hasDraft ? "draft" : "sheet";
+        // The Edit entry sheet has the details too.
+        if (how === "sheet") {
+            askEntry = "";
+            askLeft = "";
+        }
         if (timeline.rowOf(entryId) >= 0)
             finishHold(entryId, how);
         else
@@ -439,6 +465,8 @@ Item {
                     (personPickerLoader.item as PersonPicker).close();
                 if (answerSheetLoader.isOpen)
                     (answerSheetLoader.item as TemplateValueSheet).close();
+                if (detailsSheetLoader.isOpen)
+                    (detailsSheetLoader.item as ErrorDetailsSheet).close();
             }
         }
 
@@ -1098,6 +1126,33 @@ Item {
                 } else {
                     answerSheet.errorText = value.trim().length === 0 ? qsTr("Type the text to add.") : qsTr("The app could not add the answer.");
                 }
+            }
+            onClosed: {
+                root.askEntry = "";
+                root.askLeft = "";
+            }
+        }
+    }
+
+    // The details of an error whose type asks for some.
+    Loader {
+        id: detailsSheetLoader
+
+        objectName: "logErrorDetailsLoader"
+        parent: root.sheetLayer
+        anchors.fill: parent
+        active: false
+        readonly property bool isOpen: (item as ErrorDetailsSheet)?.isOpen ?? false
+        sourceComponent: ErrorDetailsSheet {
+            id: detailsSheet
+
+            objectName: "logErrorDetails"
+            typeName: ""
+            onDoneRequested: values => {
+                if (root.session.setErrorDetails(root.askEntry, detailsSheet.names, values))
+                    detailsSheet.close();
+                else
+                    detailsSheet.errorText = qsTr("The details could not be added. Use up to 200 characters for each.");
             }
             onClosed: {
                 root.askEntry = "";

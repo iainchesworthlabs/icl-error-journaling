@@ -64,6 +64,10 @@ Sheet {
     property var chosenPeople: []
     property var personNames: ({})
     property string answerValue
+    // An error: its details as {name, value}, for the type that is chosen. `detailRows` makes the fields and changes with
+    // the type only, so that a field keeps its cursor while the person types.
+    property var details: []
+    property var detailRows: []
     // The interaction types the entry can be changed to ({typeId, name}).
     property var interactionTypes: []
     // The last Save or Delete was refused by the model.
@@ -138,6 +142,7 @@ Sheet {
         };
         if (kind === "error") {
             edit.errorTypeId = chosenTypeId;
+            edit.details = details;
             edit.attachedNote = noteValue;
         } else if (kind === "note") {
             edit.noteText = noteValue;
@@ -196,6 +201,7 @@ Sheet {
             answerValue = "";
             interactionTypes = [];
         }
+        showDetails(data.details ?? []);
         localSeconds = data.localSeconds;
         noteValue = data.attachedNote ?? data.noteText ?? data.newValue ?? "";
         saveFailed = false;
@@ -203,6 +209,21 @@ Sheet {
         page = "main";
         timeOpen = false;
         open();
+    }
+
+    function showDetails(list: var): void {
+        details = list;
+        detailRows = list;
+    }
+
+    function setDetail(index: int, value: string): void {
+        const next = details.slice();
+        next[index] = {
+            "name": next[index].name,
+            "value": value
+        };
+        details = next;
+        saveFailed = false;
     }
 
     // Opens the sheet on `id` with the cursor in the note.
@@ -229,6 +250,8 @@ Sheet {
     }
 
     function chooseType(id: string, name: string, slot: int): void {
+        if (kind === "error" && id !== chosenTypeId)
+            showDetails(timeline.detailsForType(entryId, id));
         chosenTypeId = id;
         chosenTypeName = name;
         chosenSlot = slot;
@@ -387,6 +410,23 @@ Sheet {
                                 }
                             }
                         }
+                    }
+                }
+
+                // The details of an error that has some, or whose type asks for some.
+                Repeater {
+                    model: root.detailRows
+
+                    delegate: FormField {
+                        required property int index
+                        required property var modelData
+
+                        objectName: "editDetail"
+                        width: column.width
+                        surface: Theme.colour.surfaceRaised
+                        label: modelData.name
+                        text: modelData.value
+                        onTextEdited: text => root.setDetail(index, text)
                     }
                 }
 

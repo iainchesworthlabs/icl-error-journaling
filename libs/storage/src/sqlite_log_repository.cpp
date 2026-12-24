@@ -159,7 +159,10 @@ struct FileIdentity
     std::int64_t m_UserVersion = 0;
     std::int64_t m_Tables = 0;
 
-    [[nodiscard]] bool blank() const { return m_ApplicationId == 0 && m_UserVersion == 0 && m_Tables == 0; }
+    [[nodiscard]] bool blank() const
+    {
+        return m_ApplicationId == 0 && m_UserVersion == 0 && m_Tables == 0;
+    }
 };
 
 /// Reads who a database file belongs to on a read-only connection of its own, so that a file that is not ours, is newer
@@ -170,7 +173,7 @@ Result<FileIdentity, StorageError> probe_file(const std::filesystem::path& path,
     std::error_code ignored;
     if (!std::filesystem::exists(path, ignored) || std::filesystem::file_size(path, ignored) == 0)
     {
-        return FileIdentity{};  // a new store
+        return FileIdentity{}; // a new store
     }
     const std::u8string text = path.generic_u8string();
     const QString name = QStringLiteral("ej-probe-%1").arg(++g_ConnectionCounter);
@@ -223,7 +226,7 @@ Result<FileIdentity, StorageError> probe_file(const std::filesystem::path& path,
 // ---------------------------------------------------------------------------------------------------------------------
 // The schema (section 2.3): version 1, version 2 which adds `day_log.changed_since_share`, version 3 which adds
 // `day_log.extra_versions` and version 4 which adds the interaction tables and lets `entry.kind` be `interaction`
-// (renamed to observation in version 5)
+// (renamed to observation in version 5) and version 6 which adds `error_entry.details`
 // (`schema_v5.hpp`). A new database is made at the current version in one go; an older database gets its steps from
 // `migrator.cpp`.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -245,8 +248,8 @@ constexpr const char* SCHEMA[] = {
     // Shared, and changed since (`LogMeta::m_ChangedSinceShare`). Last, as the migration adds it. A row from before the
     // column existed holds 0: a log that was shared reads as shared.
     " changed_since_share INTEGER NOT NULL DEFAULT 0 CHECK (changed_since_share IN (0, 1)),"
-    // The other software versions (HDR-10) as `stored_extra_versions` writes them; NULL for none. Last, as the migration
-    // adds it.
+    // The other software versions (HDR-10) as `stored_extra_versions` writes them; NULL for none. Last, as the
+    // migration adds it.
     " extra_versions TEXT)",
     "CREATE INDEX day_log_archived ON day_log(archived)",
     // At most one log is open, enforced by the database and not only by the code (DS-05).
@@ -257,7 +260,9 @@ constexpr const char* SCHEMA[] = {
     " entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entry(id) ON DELETE RESTRICT,"
     " error_type_id TEXT NOT NULL,"
     " error_type_label TEXT NOT NULL,"
-    " attached_note TEXT)",
+    " attached_note TEXT,"
+    // As `stored_error_details` writes them; NULL for none. Last, as the migration adds it.
+    " details TEXT)",
     "CREATE TABLE note_entry ("
     " entry_id TEXT PRIMARY KEY NOT NULL REFERENCES entry(id) ON DELETE RESTRICT,"
     " template_id TEXT,"
@@ -283,7 +288,7 @@ constexpr const char* SCHEMA[] = {
 constexpr const char* HEADER_COLUMNS =
     "local_date, facilitator, unit_number, location_id, location_text, software_version";
 
-}  // namespace
+} // namespace
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Impl
@@ -465,7 +470,7 @@ Result<void, StorageError> SqliteLogRepository::Impl::open_database(const std::f
     {
         return settings;
     }
-    protect_database_files(path);  // the database, and the -wal and -shm files SQLite has made by now
+    protect_database_files(path); // the database, and the -wal and -shm files SQLite has made by now
     return identity->blank() ? initialise_schema() : Result<void, StorageError>{};
 }
 
@@ -625,7 +630,8 @@ Result<HeaderValues, StorageError> read_header(const QSqlQuery& query, int first
 /// The column of the other versions: NULL for none, otherwise the stored text.
 QVariant extra_versions_value(const HeaderValues& header)
 {
-    return header.m_ExtraVersions.empty() ? null_text() : QVariant(to_qt(stored_extra_versions(header.m_ExtraVersions)));
+    return header.m_ExtraVersions.empty() ? null_text()
+                                          : QVariant(to_qt(stored_extra_versions(header.m_ExtraVersions)));
 }
 
 /// Reads the column of the other versions into `header`.
@@ -668,7 +674,7 @@ std::string_view kind_name(const EntryBody& body)
     return std::holds_alternative<NoteEntry>(body) ? "note" : "header_change";
 }
 
-}  // namespace
+} // namespace
 
 Result<SqliteLogRepository::Impl::Loaded, StorageError> SqliteLogRepository::Impl::load(LogId id) const
 {
@@ -740,7 +746,8 @@ Result<SqliteLogRepository::Impl::Loaded, StorageError> SqliteLogRepository::Imp
     auto entries = run(QStringLiteral("SELECT e.id, e.kind, e.captured_utc, e.captured_tz, e.edited_utc, e.deleted,"
                                       " x.error_type_id, x.error_type_label, x.attached_note,"
                                       " n.template_id, n.value_text, h.field, h.new_value,"
-                                      " i.observation_type_id, i.observation_type_label, i.value_text, i.attached_note "
+                                      " i.observation_type_id, i.observation_type_label, i.value_text, i.attached_note,"
+                                      " x.details "
                                       "FROM entry e"
                                       " LEFT JOIN error_entry x ON x.entry_id = e.id"
                                       " LEFT JOIN note_entry n ON n.entry_id = e.id"
@@ -776,8 +783,18 @@ Result<SqliteLogRepository::Impl::Loaded, StorageError> SqliteLogRepository::Imp
             {
                 return Failure(corrupt("a stored error entry is not valid"));
             }
-            entry.m_Body =
-                ErrorEntry{ErrorTypeId{*type}, optional_text(entries->value(8)), to_std(entries->value(7).toString())};
+            ErrorEntry error{ErrorTypeId{*type}, optional_text(entries->value(8)),
+                             to_std(entries->value(7).toString())};
+            if (const auto stored = optional_text(entries->value(17)))
+            {
+                auto details = parse_error_details(*stored);
+                if (!details)
+                {
+                    return Failure(corrupt("the stored details of an error entry are not valid"));
+                }
+                error.m_Details = std::move(*details);
+            }
+            entry.m_Body = std::move(error);
         }
         else if (kind == "note")
         {
@@ -1005,10 +1022,11 @@ Result<void, StorageError> SqliteLogRepository::Impl::insert_kind(const Entry& e
     const QString id = to_qt(entry.m_Id.format());
     if (const auto* error = std::get_if<ErrorEntry>(&entry.m_Body))
     {
-        return exec(QStringLiteral("INSERT INTO error_entry (entry_id, error_type_id, error_type_label, attached_note) "
-                                   "VALUES (?, ?, ?, ?)"),
+        return exec(QStringLiteral("INSERT INTO error_entry (entry_id, error_type_id, error_type_label, attached_note, "
+                                   "details) VALUES (?, ?, ?, ?, ?)"),
                     {id, to_qt(error->m_ErrorType.format()), to_qt(error->m_ErrorTypeLabel),
-                     text_or_null(error->m_AttachedNote)});
+                     text_or_null(error->m_AttachedNote),
+                     error->m_Details.empty() ? null_text() : QVariant(to_qt(stored_error_details(error->m_Details)))});
     }
     if (const auto* note = std::get_if<NoteEntry>(&entry.m_Body))
     {
@@ -1075,10 +1093,12 @@ Result<void, StorageError> SqliteLogRepository::Impl::insert_log(const StoredLog
            << (meta.m_Previous ? QVariant(to_qt(meta.m_Previous->format())) : null_text())
            << static_cast<qulonglong>(applied_seq) << (meta.m_ChangedSinceShare ? 1 : 0)
            << extra_versions_value(log.m_Log.initial_header());
-    return exec(QStringLiteral("INSERT INTO day_log (id, %1, created_utc, last_shared_utc, archived, previous_log_id,"
-                               " applied_seq, changed_since_share, extra_versions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-                    .arg(QLatin1String(HEADER_COLUMNS)),
-                values);
+    return exec(
+        QStringLiteral(
+            "INSERT INTO day_log (id, %1, created_utc, last_shared_utc, archived, previous_log_id,"
+            " applied_seq, changed_since_share, extra_versions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .arg(QLatin1String(HEADER_COLUMNS)),
+        values);
 }
 
 Result<void, StorageError> SqliteLogRepository::Impl::persist(const JournalRecord& record, const Loaded& before,
@@ -1095,7 +1115,10 @@ Result<void, StorageError> SqliteLogRepository::Impl::persist(const JournalRecor
         const StoredLog& m_After;
         const HeaderHistory& m_History;
 
-        Result<void, StorageError> operator()(const CreateLogBody&) const { return {}; }
+        Result<void, StorageError> operator()(const CreateLogBody&) const
+        {
+            return {};
+        }
         Result<void, StorageError> operator()(const AddEntryBody& body) const
         {
             return m_Impl.insert_entry(m_Record.m_Log.format(), *m_After.m_Log.find(body.m_Entry.m_Id), m_Record.m_Seq,
@@ -1168,7 +1191,10 @@ Result<void, StorageError> SqliteLogRepository::Impl::persist(const JournalRecor
             return m_Impl.exec(QStringLiteral("UPDATE day_log SET archived = 1 WHERE id = ?"),
                                {to_qt(m_Record.m_Log.format())});
         }
-        Result<void, StorageError> operator()(const VoidBody&) const { return {}; }
+        Result<void, StorageError> operator()(const VoidBody&) const
+        {
+            return {};
+        }
     };
     if (auto done = std::visit(Visitor{*this, record, before, after, history}, record.m_Body); !done)
     {
@@ -1906,9 +1932,9 @@ Result<ReplayCounts, StorageError> SqliteLogRepository::replay(const std::vector
                 if (add != nullptr && std::holds_alternative<NoteEntry>(add->m_Entry.m_Body))
                 {
                     // The commit of this note never reached the database, and the same transaction would have taken out
-                    // the draft it was made from (NOTE-01, W5): a kill between the journal and the commit must not leave
-                    // both the note and its draft. A draft written after the note was captured is the next note's, and
-                    // stays. The draft is not journalled, so the times are what tell them apart.
+                    // the draft it was made from (NOTE-01, W5): a kill between the journal and the commit must not
+                    // leave both the note and its draft. A draft written after the note was captured is the next
+                    // note's, and stays. The draft is not journalled, so the times are what tell them apart.
                     if (auto cleared = m_Impl->exec(QStringLiteral("DELETE FROM draft WHERE updated_utc <= ?"),
                                                     {millis_value(add->m_Entry.m_Captured.m_Utc)});
                         !cleared)
@@ -2022,4 +2048,4 @@ std::optional<Draft> SqliteLogRepository::salvage_draft(const std::filesystem::p
     return draft;
 }
 
-}  // namespace ej
+} // namespace ej

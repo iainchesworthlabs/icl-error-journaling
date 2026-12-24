@@ -662,6 +662,23 @@ TEST_CASE("app.sheets: Today's details covers the tab bar and closes on \"Start 
     app.play();
     CHECK(app.need(QStringLiteral("shellTabs"))->isEnabled());
 
+    // A type picked there that asks for a detail has the Log screen ask for it once the entry is in the log.
+    const QString asking = role_of(*app.services.root().board(), 0, "typeId").toString();
+    REQUIRE(
+        app.services.settings().updateErrorType(asking, QStringLiteral("Wrong Response"), {}, {"Expected"}).isEmpty());
+    app.services.settle();
+    app.tap(QStringLiteral("tile11"));
+    app.play();
+    REQUIRE(QMetaObject::invokeMethod(picker, "pick", Q_ARG(QString, asking)));
+    app.services.settle();
+    app.play();
+    CHECK_FALSE(picker->property("isOpen").toBool());
+    QQuickItem* details = app.need(QStringLiteral("logErrorDetails"));
+    CHECK(details->property("isOpen").toBool());
+    CHECK(app.services.session().live_entry_count() == 1);
+    REQUIRE(QMetaObject::invokeMethod(details, "close"));
+    app.play();
+
     // A row of Review opens Edit, a sheet of the window's layer.
     app.fill_header();
     REQUIRE(app.services.tap(role_of(*app.services.root().board(), 0, "typeId").toString()));

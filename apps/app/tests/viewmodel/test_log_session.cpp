@@ -2217,3 +2217,44 @@ TEST_CASE("session.new_log_no_names: a log with no other versions starts one wit
     rig.gateway.run_all();
     CHECK(rig.session->extra_versions().isEmpty());
 }
+
+// ------------------------------------------------------------------------------- the details of an error (v1.1)
+
+TEST_CASE("The answers to the details go on the error that was logged", "[viewmodel][session][details]")
+{
+    SessionRig rig;
+    Configuration configuration = sample_configuration();
+    configuration.m_ErrorTypes.front().m_Details = {"Expected", "Actual"};
+    rig.config.set(configuration);
+    const QString type = QString::fromStdString(configuration.m_ErrorTypes.front().m_Id.format());
+    const QStringList names{"Expected", "Actual"};
+    CHECK(rig.session->detailsFor(type) == names);
+    CHECK(rig.session->detailsFor(QString::fromStdString(configuration.m_ErrorTypes.back().m_Id.format())).isEmpty());
+    CHECK(rig.session->detailsFor("not an id").isEmpty());
+
+    const QString id = rig.session->recordErrorEntry(type);
+    // Not in the log until it has been committed.
+    CHECK_FALSE(rig.session->setErrorDetails(id, names, {"task 2", "task 3"}));
+    rig.gateway.run_all();
+    const auto details = [&rig] { return std::get<ErrorEntry>(rig.entries().front().m_Body).m_Details; };
+    CHECK(details().empty());
+
+    // All blank is a skip: accepted, and nothing is written.
+    const auto posted = rig.gateway.posted();
+    CHECK(rig.session->setErrorDetails(id, names, {" ", ""}));
+    CHECK(rig.gateway.posted() == posted);
+    CHECK_FALSE(rig.session->setErrorDetails(id, names, {"task 2"}));
+    CHECK_FALSE(rig.session->setErrorDetails(id, names, {QString(201, 'x'), ""}));
+    CHECK_FALSE(rig.session->setErrorDetails("not an id", names, {"task 2", ""}));
+    CHECK(rig.gateway.posted() == posted);
+
+    // A blank one is left out, and a pasted line break becomes a space. A draft that is attached at the same time
+    // stays.
+    rig.session->set_draft(DEVICE_NOTE);
+    REQUIRE(rig.session->attachDraft(id));
+    REQUIRE(rig.session->setErrorDetails(id, names, {"  ", " task\n3 "}));
+    rig.gateway.run_all();
+    CHECK(details() == ErrorDetails{{"Actual", "task 3"}});
+    CHECK(attached_note_of(rig.entries().front()) == DEVICE_NOTE.toStdString());
+    CHECK(rig.session->pending_writes() == 0);
+}

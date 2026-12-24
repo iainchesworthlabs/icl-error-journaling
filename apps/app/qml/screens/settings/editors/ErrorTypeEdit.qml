@@ -12,6 +12,8 @@ import ErrorJournalingApp
 //   Phrase   optional: what a shared log writes in place of the name (docs/plan/v1.1.md, item 3; ErrorTypeDetails.dc.html).
 //            "Insert unit" puts [unit] at the cursor. The view model checks the phrase while the person types, and the example
 //            under it is a line that the renderer made.
+//   Details  optional: the names of up to two answers that the app asks for after it has logged the error (item 7). A blank one
+//            is left out. The example has them with sample answers.
 //   Colour   the swatch the type keeps. It is not chosen: the colour follows from the type's place in the master list. A
 //            new type shows the colour it will get (`settings.nextColourSlot`) and, under it, where it goes on the board:
 //            the position it was opened for (`addErrorTypeAt`), else the first empty one (`addErrorType` puts it there),
@@ -35,12 +37,19 @@ Sheet {
     // What the field shows, and why the view model refused it.
     property string draftName: ""
     property string draftPhrase: ""
+    property string draftDetail1: ""
+    property string draftDetail2: ""
     property string refusal: ""
     property string retireRefusal: ""
 
     readonly property string unitToken: "[unit]"
     // What is wrong with the phrase, shown under the field; empty for one that can be saved.
     readonly property string phraseMessage: root.settings.validateErrorPhrase(root.draftPhrase)
+
+    readonly property var draftDetails: [root.draftDetail1, root.draftDetail2]
+    readonly property string detail1Message: root.settings.validateErrorDetail(root.draftDetails, 0)
+    readonly property string detail2Message: root.settings.validateErrorDetail(root.draftDetails, 1)
+    readonly property bool canSave: root.refusal.length === 0 && root.phraseMessage.length === 0 && root.detail1Message.length === 0 && root.detail2Message.length === 0
 
     readonly property bool adding: typeId.length === 0
     // The name of the colour the type keeps, such as "Periwinkle".
@@ -77,6 +86,9 @@ Sheet {
     function start(): void {
         root.draftName = root.typeName;
         root.draftPhrase = root.adding ? "" : root.settings.errorPhrase(root.typeId);
+        const details = root.adding ? [] : root.settings.errorDetails(root.typeId);
+        root.draftDetail1 = details[0] ?? "";
+        root.draftDetail2 = details[1] ?? "";
         root.refusal = "";
         root.retireRefusal = "";
         root.open();
@@ -84,15 +96,15 @@ Sheet {
     }
 
     function save(): void {
-        if (root.refusal.length > 0 || root.phraseMessage.length > 0)
+        if (!root.canSave)
             return;
         let message = "";
         if (!root.adding)
-            message = root.settings.updateErrorType(root.typeId, root.draftName, root.draftPhrase);
+            message = root.settings.updateErrorType(root.typeId, root.draftName, root.draftPhrase, root.draftDetails);
         else if (root.boardPosition > 0)
-            message = root.settings.addErrorTypeAt(root.draftName, root.boardPosition, root.draftPhrase);
+            message = root.settings.addErrorTypeAt(root.draftName, root.boardPosition, root.draftPhrase, root.draftDetails);
         else
-            message = root.settings.addErrorType(root.draftName, root.draftPhrase);
+            message = root.settings.addErrorType(root.draftName, root.draftPhrase, root.draftDetails);
         if (message.length === 0)
             root.close();
         else
@@ -122,7 +134,7 @@ Sheet {
         title: root.adding ? qsTr("New error type") : qsTr("Error type")
         leadingText: qsTr("Cancel")
         trailingText: qsTr("Save")
-        trailingEnabled: root.refusal.length === 0 && root.phraseMessage.length === 0
+        trailingEnabled: root.canSave
         onLeadingTriggered: root.close()
         onTrailingTriggered: root.save()
     }
@@ -216,6 +228,44 @@ Sheet {
                 height: Theme.space.sectionGap * 5 / 3
             }
 
+            FormField {
+                id: detail1Field
+
+                objectName: "detailField1"
+                compact: true
+                surface: Theme.colour.surfaceRaised
+                label: qsTr("Details to ask for (optional)")
+                accessibleName: qsTr("First detail to ask for (optional)")
+                text: root.draftDetail1
+                errorText: root.detail1Message
+                onTextEdited: text => root.draftDetail1 = text
+                onAccepted: detail2Field.focusField()
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.space.tileGap
+            }
+
+            FormField {
+                id: detail2Field
+
+                objectName: "detailField2"
+                compact: true
+                labelVisible: false
+                surface: Theme.colour.surfaceRaised
+                label: qsTr("Second detail to ask for (optional)")
+                hint: qsTr("The app logs the error first, then asks for these.")
+                text: root.draftDetail2
+                errorText: root.detail2Message
+                onTextEdited: text => root.draftDetail2 = text
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.space.sectionGap * 5 / 3
+            }
+
             GroupedList {
                 objectName: "phraseExample"
                 width: parent.width
@@ -237,7 +287,7 @@ Sheet {
                         width: parent.width - 2 * x
                         color: root.phraseMessage.length > 0 ? Theme.colour.textSecondary : Theme.colour.textPrimary
                         font: Theme.font.messageText.font
-                        text: root.settings.previewErrorLine(root.draftName, root.draftPhrase)
+                        text: root.settings.previewErrorLine(root.draftName, root.draftPhrase, root.draftDetails)
                         textFormat: Text.PlainText
                         wrapMode: Text.WordWrap
                         Accessible.ignored: true

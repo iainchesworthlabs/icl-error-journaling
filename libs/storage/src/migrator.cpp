@@ -556,6 +556,7 @@ std::vector<MigrationStep> product_migration_steps()
     // version stays the main one and nothing is rewritten.
     // 3 to 4: the interaction entries and the person cache; `entry` is rebuilt (`add_interactions`).
     // 4 to 5: Interactions become Observations in the stored names (`rename_interactions_to_observations`).
+    // 5 to 6: the details of an error. Every entry that exists gets NULL, which reads as none.
     return {MigrationStep{1, "add day_log.changed_since_share",
                           [](MigrationConnection& sql) -> Result<void, StorageError>
                           {
@@ -566,7 +567,9 @@ std::vector<MigrationStep> product_migration_steps()
             MigrationStep{2, "add day_log.extra_versions", [](MigrationConnection& sql) -> Result<void, StorageError>
                           { return sql.exec("ALTER TABLE day_log ADD COLUMN extra_versions TEXT"); }},
             MigrationStep{3, "add interaction entries and people", &add_interactions},
-            MigrationStep{4, "rename interactions to observations", &rename_interactions_to_observations}};
+            MigrationStep{4, "rename interactions to observations", &rename_interactions_to_observations},
+            MigrationStep{5, "add error_entry.details", [](MigrationConnection& sql) -> Result<void, StorageError>
+                          { return sql.exec("ALTER TABLE error_entry ADD COLUMN details TEXT"); }}};
 }
 
 std::string_view migration_outcome_name(MigrationOutcome outcome)

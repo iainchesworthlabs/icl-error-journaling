@@ -1207,6 +1207,63 @@ void scene_error_type_edit(Phone& phone)
     phone.play();
 }
 
+/// Wrong Response with the phrase and the two details of the mock-ups.
+void set_details(Phone& phone)
+{
+    const auto& types = phone.services.settings().configuration().m_ErrorTypes;
+    const auto type = std::ranges::find(types, "Wrong Response", &ErrorType::m_Name);
+    REQUIRE(type != types.end());
+    REQUIRE(phone.services.settings()
+                .updateErrorType(QString::fromStdString(type->m_Id.format()), QStringLiteral("Wrong Response"),
+                                 QStringLiteral("[unit] gave a wrong response"), {"Expected", "Actual"})
+                .isEmpty());
+    phone.services.settle();
+}
+
+void scene_error_type_details(Phone& phone)
+{
+    set_details(phone);
+    open_settings_page(phone, QStringLiteral("settingsErrorTypes"));
+    phone.tap_item(phone.nth(QStringLiteral("typeRow"), 0));
+    phone.play();
+}
+
+void scene_entry_details(Phone& phone)
+{
+    set_details(phone);
+    log_with_day(phone);
+    phone.services.go_to(7, 10, 30);
+    phone.services.advance(6s);
+    phone.ui.advance(300ms);
+    phone.ui.steady_time(true);
+    phone.tap(QStringLiteral("tile0"));
+    phone.ui.advance(100ms);
+    phone.tap(QStringLiteral("tile0"));
+    phone.ui.steady_time(false);
+    phone.services.settle();
+    phone.play();
+    for (std::size_t index = 0; index < 2; ++index)
+    {
+        QQuickItem* field = phone.nth(QStringLiteral("errorDetailField"), index);
+        phone.ui.tap(phone.ui.find_item(QStringLiteral("formInput"), field));
+        phone.ui.type(index == 0 ? QStringLiteral("task 2") : QStringLiteral("task 3"));
+    }
+    phone.play();
+}
+
+void scene_review_details(Phone& phone)
+{
+    set_details(phone);
+    fill_header(phone);
+    review_day(phone);
+    REQUIRE(phone.services.session().setErrorDetails(role_of(phone.services.timeline(), 1, "entryId").toString(),
+                                                     {"Expected", "Actual"}, {"task 2", "task 3"}));
+    phone.services.settle();
+    phone.services.advance(6s);
+    phone.choose_tab(REVIEW_TAB);
+    phone.play();
+}
+
 void scene_locations(Phone& phone)
 {
     open_settings_page(phone, QStringLiteral("settingsLocations"));
@@ -1529,6 +1586,12 @@ std::vector<Scene> extra_scenes()
          QStringLiteral("History, Export a CSV file, as it opens.")},
         {QStringLiteral("BoardForLocation"), TODAY, scene_board_for_location,
          QStringLiteral("Settings with the board of North Site, which has its own.")},
+        {QStringLiteral("ErrorTypeDetails"), TODAY, scene_error_type_details,
+         QStringLiteral("Wrong Response with a phrase and two details to ask for.")},
+        {QStringLiteral("EntryDetails"), TODAY, scene_entry_details,
+         QStringLiteral("The sheet after Wrong Response is logged; there is no keyboard in the capture.")},
+        {QStringLiteral("ReviewDetails"), TODAY, scene_review_details,
+         QStringLiteral("Review with the phrase, and the details of one error.")},
         {QStringLiteral("BoardLocations"), TODAY, scene_board_locations,
          QStringLiteral("The Board for sheet; North Site has its own board.")},
     };

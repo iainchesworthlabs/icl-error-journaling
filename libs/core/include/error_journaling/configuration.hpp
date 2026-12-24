@@ -34,6 +34,8 @@ struct ErrorType
     std::optional<int> m_BoardPosition;
     /// What the log writes after the prefix in place of the name, or none for the name (`error_phrase.hpp`).
     std::optional<std::string> m_ExportPhrase = std::nullopt;
+    /// The names of the details that the app asks for after a tap, in order, at most `MAX_ERROR_DETAILS`.
+    std::vector<std::string> m_Details = {};
 
     friend bool operator==(const ErrorType&, const ErrorType&) = default;
 };

@@ -170,6 +170,44 @@ TEST_CASE("editor.error_types: a phrase for the log has the unit put in it, an e
     CHECK(sheet->property("draftPhrase").toString().isEmpty());
 }
 
+TEST_CASE("editor.error_types: two details to ask for are shown in the example and saved", "[ui][editor][details]")
+{
+    World world;
+    QQuickItem* sheet = world.load("ErrorTypeEdit");
+    const QString id = id_of_row(world, 0);
+    const QString name = QString::fromStdString(world.model().configuration().m_ErrorTypes.at(0).m_Name);
+    open_for(sheet, id, name, 1);
+    world.play(400);
+    world.m_Ui.layout();
+    const QString first = QStringLiteral("detailField1");
+    const QString second = QStringLiteral("detailField2");
+    CHECK(field_text(world, first).isEmpty());
+
+    enter_text(world, first, QStringLiteral("Expected"));
+    enter_text(world, second, QStringLiteral("Expected"));
+    CHECK_FALSE(field_error(world, second).isEmpty());
+    CHECK(field_error(world, first).isEmpty());
+    tap_in_sheet(world, QStringLiteral("navTrailing"));
+    CHECK(sheet_is_open(world));
+
+    enter_text(world, second, QStringLiteral("Actual"));
+    CHECK(in_sheet(world, QStringLiteral("phraseExampleText"))
+              ->property("text")
+              .toString()
+              .endsWith(name + QStringLiteral(" (Expected: task 2, Actual: task 3)")));
+    tap_in_sheet(world, QStringLiteral("navTrailing"));
+    world.settle();
+    world.play(400);
+    CHECK_FALSE(sheet->property("isOpen").toBool());
+    CHECK(world.model().configuration().m_ErrorTypes.at(0).m_Details == std::vector<std::string>{"Expected", "Actual"});
+
+    // Opened again, the fields show them; for a new type they are empty.
+    open_for(sheet, id, name, 1);
+    CHECK(field_text(world, second) == QStringLiteral("Actual"));
+    REQUIRE(QMetaObject::invokeMethod(sheet, "openForNew"));
+    CHECK(field_text(world, second).isEmpty());
+}
+
 TEST_CASE("editor.voiceover: the type sheet is a dialog with a named field and buttons", "[ui][editor]")
 {
     World world;
