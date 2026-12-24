@@ -611,6 +611,8 @@ Item {
             objectName: "firstLaunch"
             anchors.fill: parent
             active: root.firstLaunchShown
+            // As for the tabs. Without this a tap on "Use this setup" also reaches the import card under it.
+            enabled: !importFlow.active
 
             sourceComponent: FirstLaunch {
                 settings: root.settings
