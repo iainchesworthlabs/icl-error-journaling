@@ -545,6 +545,8 @@ TEST_CASE("app.first_launch: with no setup the first-launch screen covers the ta
     CHECK(app.services.root().settings()->configured());
     CHECK_FALSE(app.shown(QStringLiteral("importConfirm")));
     CHECK_FALSE(app.shown(QStringLiteral("importCard")));
+    // The tap on the confirmation did not reach the import card, which is in the same place under it.
+    CHECK(app.stub().property("opens").toInt() == 1);
     CHECK(app.shown(QStringLiteral("shellTabBar")));
     CHECK(app.shown(QStringLiteral("logScreen")));
     // The board shows the imported setup.

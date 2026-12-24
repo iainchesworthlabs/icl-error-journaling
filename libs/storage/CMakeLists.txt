@@ -23,7 +23,8 @@ add_library(ej_storage
     src/recovery.cpp
     src/sqlite_log_repository.cpp
     src/storage.cpp
-    src/storage_location.cpp)
+    src/storage_location.cpp
+    src/store_lock.cpp)
 # The pieces that differ by operating system (durable sync, the file lock, file protection): the files of
 # src/platform/<os>/ are compiled and no others. Every directory defines the same functions from the same headers.
 icl_platform_sources(ej_storage)
