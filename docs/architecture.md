@@ -147,7 +147,8 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
                       shell_behaviour.cpp, what the application does itself on a computer: desktop/, and mobile/ (nothing)
   src/desktop/        ej_desktop, not built for a phone: running_copy.* (one copy for each data folder), day_turn.* (the day
                       check in a window that stays open), session_end.* (the draft is kept at sign-out), window_memory.*
-                      (the size and place). platform/<posix|windows>/ holds the signals and the right to come to the front
+                      (the size and place). platform/<system>/ holds the signals, the right to come to the
+                      front and the Mac's share menu (share_menu.mm); posix/ is for the Mac and Linux
   src/                main.cpp (builds the root and hands the models to QML), app_root.* (`ej_app_root`: the composition root,
                       the product's environment and the opening of the store), qt_clipboard.* (the QtGui clipboard)
   src/viewmodel/      ej_viewmodel: the thin QObject layer between the core and storage and QML (Stage 3), namespace
@@ -340,7 +341,8 @@ chooser. A chosen file goes to `ImportFlow.begin(path, name)`. An export goes to
 
 Windows and Linux have no share sheet for a desktop program. There `ShareDesk` (`src/desktop/`) takes the place of the bridge's
 `Share`, and `qml/platform/desktop/SharePanel.qml` asks: copy the text, or save it as a file. Both count as shared, so the screens and
-`ShareService` are the same everywhere.
+`ShareService` are the same everywhere. A Mac shows the system's share menu (`make_share_menu`), with the same two entries added,
+because the menu has none that saves a file.
 
 ## Platform code
 

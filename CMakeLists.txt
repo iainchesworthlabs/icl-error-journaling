@@ -21,8 +21,9 @@ set(ICL_PROJECT_PREFIX ERROR_JOURNALING)
 set(ERROR_JOURNALING_APPLICATION_ID "com.iainchesworthlabs.fieldtest")
 set(ERROR_JOURNALING_DISPLAY_NAME "Field Test")
 
-# The iOS bridge is Objective-C++ (libs/ios_bridge/src/platform/ios).
-if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+# The iOS bridge (libs/ios_bridge/src/platform/ios) and the Mac's share menu (apps/app/src/desktop/platform/macos) are
+# Objective-C++.
+if(APPLE)
     enable_language(OBJCXX)
 endif()
 

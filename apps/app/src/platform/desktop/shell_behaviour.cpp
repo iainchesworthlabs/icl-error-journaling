@@ -5,6 +5,7 @@
 #include "desktop/running_copy.hpp"
 #include "desktop/session_end.hpp"
 #include "desktop/share_desk.hpp"
+#include "desktop/share_menu.hpp"
 #include "desktop/window_memory.hpp"
 #include "error_journaling/platform_services.hpp"
 
@@ -50,6 +51,11 @@ public:
 
     void adapt(ej::bridge::PlatformServices& services) override
     {
+        services.m_Share = desktop::make_share_menu();
+        if (services.m_Share)
+        {
+            return;
+        }
         auto desk = std::make_unique<desktop::ShareDesk>();
         m_ShareDesk = desk.get();
         services.m_Share = std::move(desk);
@@ -60,8 +66,11 @@ public:
         m_Memory = std::make_unique<desktop::WindowMemory>(QDir(m_Folder).filePath(QStringLiteral("window-state.ini")));
         QVariantMap properties = m_Memory->properties();
         properties.insert(QStringLiteral("openedFiles"), QVariant::fromValue(&setup_files));
-        QQmlEngine::setObjectOwnership(m_ShareDesk, QQmlEngine::CppOwnership);
-        properties.insert(QStringLiteral("shareDesk"), QVariant::fromValue(m_ShareDesk));
+        if (m_ShareDesk != nullptr)
+        {
+            QQmlEngine::setObjectOwnership(m_ShareDesk, QQmlEngine::CppOwnership);
+            properties.insert(QStringLiteral("shareDesk"), QVariant::fromValue(m_ShareDesk));
+        }
         return properties;
     }
 
@@ -91,7 +100,7 @@ public:
 private:
     QString m_Folder;
     QString m_File;
-    desktop::ShareDesk* m_ShareDesk = nullptr; // owned by the bridge, which outlives the window
+    desktop::ShareDesk* m_ShareDesk = nullptr; // owned by the bridge, which outlives the window; null on a Mac
     std::unique_ptr<desktop::RunningCopy> m_Copy;
     std::unique_ptr<desktop::WindowMemory> m_Memory;
     std::unique_ptr<desktop::DayTurn> m_DayTurn;

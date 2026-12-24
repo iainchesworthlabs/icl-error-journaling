@@ -33,6 +33,9 @@ public:
     Q_INVOKABLE void saveTo(const QUrl& place);
     Q_INVOKABLE void cancel();
 
+    /// Writes the text, or a copy of the file, at `path`. False when it cannot.
+    [[nodiscard]] static bool save(const bridge::ShareRequest& request, const QString& path);
+
 signals:
     /// There is something to share. `isText` is false for a file, which can only be saved. `fileName` is the name to
     /// offer.
@@ -45,7 +48,6 @@ private:
         bridge::ShareCallback m_Done;
     };
 
-    [[nodiscard]] static bool save(const bridge::ShareRequest& request, const QString& path);
     void finish(bridge::ShareOutcome outcome);
 
     std::optional<Asked> m_Asked;
