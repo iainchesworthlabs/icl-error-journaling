@@ -3,6 +3,7 @@
 
 #include "error_journaling/android_import_plan.hpp"
 #include "error_journaling/document_types.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/share_presenter.hpp"
 
 #include <QDir>
@@ -70,6 +71,7 @@ void ConfigImporter::load_finished()
 
 void ConfigImporter::next()
 {
+    EJ_PROFILE_ZONE("setup: import file");
     while (!m_Busy && !m_Waiting.isEmpty())
     {
         const QString path = m_Waiting.takeFirst();
@@ -110,6 +112,7 @@ QString import_directory(const QString& temporary_directory)
 
 std::size_t purge_import_leftovers(const QString& documents_directory, const QString& temporary_directory)
 {
+    EJ_PROFILE_ZONE("setup: delete old imports");
     std::size_t removed = 0;
     if (!documents_directory.isEmpty())
     {

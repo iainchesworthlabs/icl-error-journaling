@@ -2,6 +2,7 @@
 #include "viewmodel/file_config_store.hpp"
 
 #include "error_journaling/configuration.hpp"
+#include "error_journaling/profiling/zones.hpp"
 
 #include <QByteArray>
 #include <QDir>
@@ -127,6 +128,7 @@ FileConfigStore::FileConfigStore(std::filesystem::path file, BeforeCommit before
 
 Result<std::optional<std::string>, StorageError> FileConfigStore::load()
 {
+    EJ_PROFILE_ZONE("setup: load file");
     const QString path = to_qstring(m_File);
     if (!QFileInfo::exists(path))
     {
@@ -144,6 +146,7 @@ Result<std::optional<std::string>, StorageError> FileConfigStore::load()
 
 Result<void, StorageError> FileConfigStore::save(std::string_view text)
 {
+    EJ_PROFILE_ZONE("setup: save file");
     const QString path = to_qstring(m_File);
     const QString folder = QFileInfo(path).absolutePath();
     if (!QDir().mkpath(folder))
@@ -182,11 +185,13 @@ Result<void, StorageError> FileConfigStore::save(std::string_view text)
 
 Result<std::string, StorageError> FileConfigStore::read_file(std::string_view path, std::size_t max_bytes)
 {
+    EJ_PROFILE_ZONE("setup: read other file");
     return read_up_to(from_utf8(path), max_bytes, true);
 }
 
 Result<void, StorageError> FileConfigStore::write_file(std::string_view path, std::string_view text)
 {
+    EJ_PROFILE_ZONE("setup: write other file");
     return replace_file(from_utf8(path), text, []() -> std::optional<StorageError> { return std::nullopt; });
 }
 

@@ -24,6 +24,8 @@ Window {
     required property QtObject appRoot
     // The model of the About pages: the build's commit and date, the licence and the open-source components.
     required property QtObject about
+    // The profiler's switches (DeveloperModel). Null: no Developer page.
+    property QtObject developer: null
     // What the in-app help remembers (HelpState): the first-run tip. Without it the tip is not shown.
     property QtObject help: null
     // Which version's What's New the person has seen (WhatsNewState). Without it What's New is not shown.
@@ -80,6 +82,7 @@ Window {
         appRoot: root.appRoot
         bridge: root.bridge
         about: root.about
+        developer: root.developer
         help: root.help
         whatsNew: root.whatsNew
         boards: root.boards

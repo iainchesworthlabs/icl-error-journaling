@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/journal_reader.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
+
 #include <algorithm>
 #include <array>
 #include <fstream>
@@ -194,6 +196,7 @@ std::unique_ptr<ByteSource> make_string_source(std::string_view bytes)
 
 Result<JournalScan, StorageError> scan_journal(ByteSource& source, std::optional<LogId> expected_log)
 {
+    EJ_PROFILE_ZONE("journal: scan");
     Scanner scanner(expected_log);
     std::array<char, 64 * 1024> chunk;
     for (;;)

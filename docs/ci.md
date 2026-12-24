@@ -462,6 +462,9 @@ Both run in the **Confidentiality** job of `ci.yml` (the page check installs `re
 `tools/ci/precheck.py` runs them (the page check is skipped there when `mkdocs-material` is not installed). Their tests are
 `tools/tests/test_check_site.py`.
 
+A leg whose preset has Tracy ([Profiling](profiling.md)) names `"vcpkg_features": "profiling"`, which also goes into the key
+of its vcpkg cache, so it never restores a cache that was saved without Tracy.
+
 ## iOS property list check
 
 The **Plan** job of `ci.yml` runs `tools/ci/check_ios_plist.py` on `apps/app/packaging/ios/Info.plist.in` (with the CMake
@@ -470,14 +473,15 @@ in `libs/ios_bridge/include/error_journaling/document_types.hpp`, when the expor
 `public.data` or does conform to `public.json` (the system would preview an AirDropped file), when the document types do not name the exported
 type (role Viewer, rank Owner) and `public.json` (rank Alternate), when `LSSupportsOpeningDocumentsInPlace` is not
 false, when `UIFileSharingEnabled` is on, when `CADisableMinimumFrameDurationOnPhone` is not true (a ProMotion phone
-would run the app at 60 Hz, U7), or when a usage-description key appears other than the two that dictation needs (microphone and
-speech recognition). It also reads the privacy manifest,
+would run the app at 60 Hz, U7), or when a usage-description key is missing or is
+not one of three: dictation's two, and the local network's for the profiler. It also reads the privacy manifest,
 `apps/app/packaging/ios/PrivacyInfo.xcprivacy`, and fails unless tracking is false, the tracking domains and collected
 data types are empty, and each accessed API category is one of Apple's with an application's reason code for it. Its unit
 tests are in `tools/tests/test_ios_plist.py`. On the built bundle `verify_app.sh` checks that the manifest is there and
-declares each required-reason category the executable calls and carries no Tracy profiler, and reports the network code
+declares each required-reason category the executable calls, that the executable has the Tracy profiler and the text for the
+local network, and reports the network code
 that Qt QML links (Qt Network) without refusing it. The **Plan** job also runs `tools/ci/check_no_network.py`, which fails
-when the application's code in `apps/` or `libs/` (tests aside) uses a network API (Qt Network, `NSURLSession`,
+when the application's code in `apps/` or `libs/` (tests and `libs/profiling` aside) uses a network API (Qt Network, `NSURLSession`,
 `CFNetwork`, `Network.framework`, BSD sockets), links `Qt6::Network`, or names a remote URL other than the project's own
 pages, which only ever open in the browser. It also fails a QML `Text` that shows a value and sets no `textFormat`: Qt would
 read markup in the value, and an `<img>` in it would load a remote picture. Its unit tests are in `tools/tests/test_no_network.py` (Stage 11, 11.2). `verify_app.sh` repeats the type, the document type, the two flags and the 120 Hz key on the built

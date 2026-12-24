@@ -1,0 +1,49 @@
+diff --git a/public/client/TracyProfiler.cpp b/public/client/TracyProfiler.cpp
+index 90ff8ea..d706154 100644
+--- a/public/client/TracyProfiler.cpp
++++ b/public/client/TracyProfiler.cpp
+@@ -1262,6 +1262,8 @@ thread_local bool RpThreadShutdown = false;
+ ProfilerData* s_profilerData = nullptr;
+ static ProfilerThreadData& GetProfilerThreadData();
+ static std::atomic<bool> s_isProfilerStarted { false };
++static std::atomic<bool> s_listenAgain { false };
++TRACY_API void ListenAgain() { s_listenAgain.store( true, std::memory_order_release ); }
+ TRACY_API void StartupProfiler()
+ {
+     s_profilerData = (ProfilerData*)tracy_malloc( sizeof( ProfilerData ) );
+@@ -1956,6 +1958,23 @@ void Profiler::Worker()
+                 m_shutdownFinished.store( true, std::memory_order_relaxed );
+                 return;
+             }
++#endif
++#ifdef TRACY_MANUAL_LIFETIME
++            // The system may have taken the port while the program was suspended. Open it again when asked to.
++            if( s_listenAgain.exchange( false, std::memory_order_acq_rel ) && isListening )
++            {
++                listen.Close();
++                isListening = false;
++            }
++            if( !isListening )
++            {
++                isListening = listen.Listen( dataPort, 4 );
++                if( !isListening )
++                {
++                    std::this_thread::sleep_for( std::chrono::milliseconds( 100 ) );
++                    continue;
++                }
++            }
+ #endif
+             m_sock = listen.Accept();
+             if( m_sock ) break;
+diff --git a/public/client/TracyProfiler.hpp b/public/client/TracyProfiler.hpp
+index 2a564af..dba7754 100644
+--- a/public/client/TracyProfiler.hpp
++++ b/public/client/TracyProfiler.hpp
+@@ -71,6 +71,7 @@ namespace tracy
+ {
+ #if defined(TRACY_DELAYED_INIT) && defined(TRACY_MANUAL_LIFETIME)
+ TRACY_API void StartupProfiler();
++TRACY_API void ListenAgain();
+ TRACY_API void ShutdownProfiler();
+ TRACY_API bool IsProfilerStarted();
+ #  define TracyIsStarted tracy::IsProfilerStarted()
