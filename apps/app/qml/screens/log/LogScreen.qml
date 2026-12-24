@@ -239,6 +239,12 @@ Item {
         askForDetails(entryId, typeId);
     }
 
+    // An error that was asked for from outside the app (AppShell): the same haptic, entry and questions as its tile.
+    function logType(typeId: string): void {
+        bridge.hapticImpact();
+        askForDetails(session.recordErrorEntry(typeId), typeId);
+    }
+
     // The details of an error are asked for when it has been committed (`entryRecorded`), so it is in the log whatever happens to
     // the sheet. Also for a type that the Other picker logged, which the shell tells this screen.
     function askForDetails(entryId: string, typeId: string): void {

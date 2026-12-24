@@ -125,6 +125,10 @@ libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one sm
                                      store is ready; at quit, flush. Plain C++ over functions, so a test needs no model
     lifecycle_adapter.hpp            LifecycleAdapter: the only code that listens to Qt for it (applicationStateChanged,
                                      aboutToQuit)
+    shortcuts.hpp                    Shortcuts: the error types that the "Log an error" action offers (Shortcuts app, Action
+                                     Button), and what it asks for. iOS only; shortcuts_hooks.h is the C between it and Swift
+    log_requests.hpp                 LogRequests: what the action and the Lock Screen widget ask the app to log, queued until
+                                     the shell can log it as a tile does; reads the widget's address (fieldtest://log)
     haptic_policy.hpp                HapticPolicy: when to prepare the generators (board visible, application active, an
                                      optional keep-alive), against an injected clock
     perf_marks.hpp, launch_tracker.hpp
@@ -177,6 +181,8 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
   packaging/desktop.cmake  what is installed and packaged on Windows (windows.cmake, windows/), Linux (linux.cmake, linux/) and
                          a Mac (macos.cmake, macos/)
   packaging/ios.cmake    bundle properties, signing and the plugin defaults of Qt's iOS kit
+  packaging/ios/intents/ the "Log an error" action (Swift, in the application target)
+  packaging/ios/widget/  the Lock Screen widget (Swift, an extension with its own bundle and profile; it shares no data)
   packaging/ios/         Info.plist.in, asset catalogue (icon, launch colour, launch image), verify_app.sh
 cmake/icl/            vendored CMake modules from icl-common-infra (do not edit)
 tools/                project scripts, baselines and coverage floors (ci/check_ios_plist.py, ci/check_platform_layout.py)

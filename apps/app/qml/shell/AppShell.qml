@@ -79,6 +79,9 @@ Item {
     // The pages over several days behind History (ErrorCountsModel, CsvExportModel). Null leaves out the row of the page.
     property var errorCounts: null
     property var csvExport: null
+    // The errors that the "Log an error" action or the Lock Screen widget asked for (LogRequests): `next`, `take()` and `arrived`.
+    // Null where nothing outside the app can ask.
+    property var logRequests: null
     // The list of people (PeopleModel), for the picker of the Interactions board. Null: no picker.
     property var people: null
     // The People screen of Settings (PeopleAdminModel). Null leaves the People row without a page.
@@ -254,6 +257,38 @@ Item {
             Keyboard.hide();
     }
 
+    // An error can be logged for a request from outside the app: the log has loaded, and nothing asks which log it goes in or
+    // is about to replace the error types.
+    readonly property bool takesLogRequests: settings.configured && !logScreen.loading && !day.promptVisible && !importFlow.active
+    onTakesLogRequestsChanged: Qt.callLater(serveLogRequests)
+
+    readonly property string unknownRequest: qsTr("The shortcut or widget asked for an error type that is not in Settings. Edit it to use another error type.")
+
+    // Logs each error that was asked for from outside the app, on the Errors board, as its tile does. A request that names no
+    // error type says so: the type was removed or renamed after the shortcut or the widget was set up.
+    function serveLogRequests(): void {
+        // With no setup there is no error type to log, and the first setup must not log an old request.
+        while (logRequests !== null && firstLaunchShown && logRequests.next.length > 0)
+            logRequests.take();
+        while (logRequests !== null && takesLogRequests && logRequests.next.length > 0) {
+            const text = logRequests.take();
+            const typeId = settings.errorTypeFor(text);
+            selectTab(logIndex);
+            if (typeId.length > 0)
+                logScreen.logType(typeId);
+            else if (logShowsFailures())
+                logScreen.fail(unknownRequest);
+            else
+                failureMessage = unknownRequest;
+        }
+    }
+
+    // A request that is new asks first if the open log is of an earlier day, as a return to the app does.
+    function receiveLogRequest(): void {
+        day.check();
+        Qt.callLater(serveLogRequests);
+    }
+
     // The tab that was tapped again goes back to its first page.
     function popToRoot(tab: int): void {
         if (isBoardTab(tab))
@@ -321,8 +356,14 @@ Item {
         skipWhatsNewOnFirstLaunch();
         // After the first frame's work, so that the sheet costs the launch nothing.
         Qt.callLater(offerWhatsNew);
+        // The request that started the app.
+        if (logRequests !== null && logRequests.next.length > 0)
+            receiveLogRequest();
     }
-    onFirstLaunchShownChanged: skipWhatsNewOnFirstLaunch()
+    onFirstLaunchShownChanged: {
+        skipWhatsNewOnFirstLaunch();
+        Qt.callLater(serveLogRequests);
+    }
     onWhatsNewMayOpenChanged: Qt.callLater(offerWhatsNew)
     onFailureMessageChanged: {
         if (failureMessage.length > 0)
@@ -396,6 +437,15 @@ Item {
 
         target: root.boards
         enabled: root.boards !== null
+    }
+
+    Connections {
+        function onArrived(): void {
+            root.receiveLogRequest();
+        }
+
+        target: root.logRequests
+        enabled: root.logRequests !== null
     }
 
     Connections {
