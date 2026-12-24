@@ -70,6 +70,7 @@ Item {
             spacing: Theme.border.hairline * 2
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "tipTitle"
                 width: parent.width - root.closeClearance
                 wrapMode: Text.WordWrap
@@ -82,6 +83,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "tipMessage"
                 width: parent.width
                 wrapMode: Text.WordWrap

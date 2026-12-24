@@ -472,6 +472,68 @@ TEST_CASE("An error type is renamed; a name in use is refused; a retired name ma
     CHECK(import_configuration(*rig.store().saved()).has_value());
 }
 
+TEST_CASE("An error type is given a phrase for the log, which a rename keeps", "[viewmodel][settings][errors]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const auto& types = rig.m_Settings.configuration().m_ErrorTypes;
+    const QString first = id_of(types[0]);
+    const QString name = QString::fromStdString(types[0].m_Name);
+    CHECK(rig.m_Settings.errorPhrase(first).isEmpty());
+
+    REQUIRE(rig.m_Settings.updateErrorType(first, name, " [unit] gave a wrong response ").isEmpty());
+    rig.commit();
+    CHECK(types[0].m_ExportPhrase == "{unit} gave a wrong response");
+    CHECK(rig.m_Settings.errorPhrase(first) == "[unit] gave a wrong response");
+
+    REQUIRE(rig.m_Settings.renameErrorType(first, "Wrong Answer").isEmpty());
+    rig.commit();
+    CHECK(types[0].m_Name == "Wrong Answer");
+    CHECK(types[0].m_ExportPhrase == "{unit} gave a wrong response");
+
+    // An empty phrase writes the name again.
+    REQUIRE(rig.m_Settings.updateErrorType(first, "Wrong Answer", "  ").isEmpty());
+    rig.commit();
+    CHECK_FALSE(types[0].m_ExportPhrase.has_value());
+
+    REQUIRE(rig.m_Settings.addErrorType("Late Greeting", "[unit] was late").isEmpty());
+    rig.commit();
+    CHECK(types.back().m_ExportPhrase == "{unit} was late");
+    CHECK(rig.m_Settings.errorPhrase("nonsense").isEmpty());
+}
+
+TEST_CASE("A phrase that cannot be used is refused and changes nothing", "[viewmodel][settings][errors]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const QString first = id_of(rig.m_Settings.configuration().m_ErrorTypes[0]);
+    CHECK(rig.m_Settings.validateErrorPhrase("").isEmpty());
+    CHECK(rig.m_Settings.validateErrorPhrase("[unit] {{gave}}").isEmpty());
+    CHECK(rig.m_Settings.validateErrorPhrase("[unit] and [unit]") == "Use [unit] a maximum of one time.");
+    CHECK(rig.m_Settings.validateErrorPhrase("{person} left").contains("[unit]"));
+    CHECK(rig.m_Settings.validateErrorPhrase("a } b").contains("on its own"));
+    CHECK(rig.m_Settings.validateErrorPhrase(QString(501, 'a')).contains("500"));
+
+    CHECK_FALSE(rig.m_Settings.updateErrorType(first, "Anything", "{person}").isEmpty());
+    CHECK_FALSE(rig.m_Settings.addErrorType("Late Greeting", "{person}").isEmpty());
+    CHECK(rig.m_Gateway.pending() == 0);
+}
+
+TEST_CASE("The example of an error line is the one the log would have", "[viewmodel][settings][errors]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const auto& configuration = rig.m_Settings.configuration();
+    const QString start = QStringLiteral("10:05 ") + QString::fromStdString(configuration.m_ErrorPrefix);
+    const QString unit = QString::fromStdString(configuration.m_UnitPrefix) + QStringLiteral("-27");
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "").startsWith(start));
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "").endsWith(" Wrong Response"));
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "[unit] gave a wrong response")
+              .endsWith(unit + " gave a wrong response"));
+    CHECK(rig.m_Settings.previewErrorLine(" ", "").endsWith(" Error"));
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "{person}") == "Fix the phrase to see an example.");
+}
+
 TEST_CASE("Retiring an error type removes it from the list and the board but keeps it in the file",
           "[viewmodel][settings][errors]")
 {

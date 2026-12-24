@@ -135,9 +135,16 @@ private:
         m_Engine = [[AVAudioEngine alloc] init];
         SFSpeechAudioBufferRecognitionRequest* request = m_Request;
         AVAudioInputNode* input = [m_Engine inputNode];
+        AVAudioFormat* format = [input outputFormatForBus:0];
+        if (format.sampleRate <= 0 || format.channelCount == 0)
+        {
+            // No microphone to read, for example during a call. installTapOnBus raises an exception for this format.
+            finish(run, DictationEnd::FAILED);
+            return;
+        }
         [input installTapOnBus:0
                     bufferSize:1024
-                        format:[input outputFormatForBus:0]
+                        format:format
                          block:^(AVAudioPCMBuffer* buffer, AVAudioTime*) {
                            [request appendAudioPCMBuffer:buffer];
                          }];

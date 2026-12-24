@@ -259,6 +259,12 @@
         },
         {
           "name": "DeleteLog"
+        },
+        {
+          "name": "ErrorCounts"
+        },
+        {
+          "name": "CsvExport"
         }
       ]
     },

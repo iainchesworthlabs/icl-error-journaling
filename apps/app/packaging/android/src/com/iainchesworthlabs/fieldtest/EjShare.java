@@ -59,6 +59,26 @@ public final class EjShare
         });
     }
 
+    private static String typeOf(String path)
+    {
+        if (path.endsWith(".txt"))
+        {
+            return "text/plain";
+        }
+        return path.endsWith(".csv") ? "text/csv" : "application/json";
+    }
+
+    // The typed getParcelableExtra exists from API 33 only; the application runs from API 28.
+    @SuppressWarnings("deprecation")
+    private static ComponentName chosenComponent(Intent intent)
+    {
+        if (Build.VERSION.SDK_INT >= 33)
+        {
+            return intent.getParcelableExtra(Intent.EXTRA_CHOSEN_COMPONENT, ComponentName.class);
+        }
+        return intent.getParcelableExtra(Intent.EXTRA_CHOSEN_COMPONENT);
+    }
+
     private static void start(Activity activity, long id, String text, String path)
     {
         if (s_Pending)
@@ -72,7 +92,7 @@ public final class EjShare
             if (path != null)
             {
                 Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".files", new File(path));
-                send.setType(path.endsWith(".txt") ? "text/plain" : "application/json");
+                send.setType(typeOf(path));
                 send.putExtra(Intent.EXTRA_STREAM, uri);
                 send.setClipData(ClipData.newRawUri("", uri));
                 send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -92,7 +112,7 @@ public final class EjShare
                 @Override
                 public void onReceive(Context context, Intent intent)
                 {
-                    ComponentName chosen = intent.getParcelableExtra(Intent.EXTRA_CHOSEN_COMPONENT, ComponentName.class);
+                    ComponentName chosen = chosenComponent(intent);
                     finish(0, chosen != null ? chosen.getPackageName() : "");
                 }
             };

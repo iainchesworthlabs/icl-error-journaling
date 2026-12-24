@@ -39,6 +39,7 @@ std::string_view share_outcome_name(bridge::ShareOutcome outcome)
 
 void FakePlatform::present(bridge::ShareRequest request, bridge::ShareCallback done)
 {
+    m_Files.push_back(request.m_File.generic_string());
     m_Texts.push_back(std::move(request.m_Text));
     m_Anchors.push_back(request.m_Anchor);
     if (m_Log != nullptr)

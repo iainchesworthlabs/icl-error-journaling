@@ -708,6 +708,25 @@ TEST_CASE("share.config_file: a refused request still removes its file", "[integ
     CHECK_FALSE(fs::exists(file));
 }
 
+TEST_CASE("share.anchor: the popover of a file points at the control that was tapped", "[integration][share]")
+{
+    TempDirectory directory;
+    FakeShare share;
+    bridge::SharePresenter presenter(share);
+    const fs::path file = directory.path() / "days.csv";
+
+    write_file(file, "Date");
+    presenter.present_temporary_file(
+        file, [](const bridge::ShareResult&) {}, bridge::ShareAnchor{1.0, 2.0, 30.0, 40.0});
+    write_file(file, "Date");
+    presenter.present_temporary_file(file, [](const bridge::ShareResult&) {});
+
+    REQUIRE(share.m_Requests.size() == 2);
+    REQUIRE(share.m_Requests[0].m_Anchor.has_value());
+    CHECK(share.m_Requests[0].m_Anchor->m_Width == 30.0);
+    CHECK_FALSE(share.m_Requests[1].m_Anchor.has_value());
+}
+
 TEST_CASE("share.android_retained: a file stays for the receiving app after SHARED and CANCELLED",
           "[integration][share]")
 {

@@ -51,6 +51,7 @@ Item {
         width: root.width - 3 * Theme.space.rowPadding - track.width
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             color: Theme.colour.textPrimary
             font: Theme.font.body.font
@@ -60,6 +61,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             visible: root.description.length > 0
             color: Theme.colour.textSecondary

@@ -1,0 +1,1 @@
+**Dictation tells you when the microphone is not available.** On iPhone and iPad, a tap on the microphone while another app held it, for example during a call, could close the app. Not yet run on a device.
