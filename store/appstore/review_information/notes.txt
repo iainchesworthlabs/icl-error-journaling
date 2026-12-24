@@ -7,6 +7,11 @@ The app has no sign-in, and a demo account is not necessary. The app has no inte
 MICROPHONE AND SPEECH RECOGNITION
 For dictation, the app asks for the microphone permission and the speech recognition permission. It asks when the user first taps the microphone in the note field to dictate a note. Recognition occurs on the device (requiresOnDeviceRecognition is set). The app does not keep the sound and does not send sound or text. If the device cannot recognise speech on the device, the app does not show the microphone. If the user does not give the permission, the user can continue to type notes.
 
+LOCAL NETWORK
+The app has a profiler for the developer. The profiler is on in a TestFlight build and in the copy that App Review installs. Thus, iOS can ask for access to the local network. The app operates correctly with or without this access. In the App Store version, the profiler is off.
+The switch is in Settings, "About Field Test", "Developer". In the App Store version, "Developer" does not show at first. To show it, tap "Version" on the About page, then tap the heading of the newest version five times quickly.
+The profiler sends times and data about the device to a computer on the same network that connects to it. It does not send logs, notes or the names of people in them. It does not use the internet.
+
 HOW TO DO A TEST OF THE APP (APPROXIMATELY TWO MINUTES)
 Option 1, manual setup:
 1. When the app first starts, select "Set up by hand".
