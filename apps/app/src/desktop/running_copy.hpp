@@ -24,7 +24,8 @@ enum class Claim
 
 /// One running copy for each data folder. The copy that holds the store's lock is the one that runs. A later copy
 /// leaves a request in the folder `requests/`, waits until it has been taken, and ends; the running copy watches the
-/// folder and brings its window to the front.
+/// folder, brings its window to the front, and opens the file that the later copy was started with. Each request is a
+/// file of its own, because a person who opens two setup files at once starts two copies.
 ///
 /// Files are used because the application has no network code, and Qt's local sockets are part of Qt Network.
 class RunningCopy : public QObject
@@ -38,19 +39,24 @@ public:
     /// that is just ending (this one then takes its place) and one that is still starting.
     [[nodiscard]] Claim claim(std::chrono::milliseconds patience = std::chrono::seconds(5));
 
+    /// The setup file that this copy was started with, for the copy that is running. Before `claim`.
+    void set_file(const QString& path);
+
     /// The first copy only: brings `window` to the front on each request from now on.
     void listen(QWindow& window);
 
 signals:
-    /// A request was taken, after the window was asked to come to the front.
-    void requested();
+    /// A request was taken, after the window was asked to come to the front. `file` is the full path of the file to
+    /// open; empty when the later copy was started without one.
+    void requested(const QString& file);
 
 private:
     [[nodiscard]] QString requests_folder() const;
-    [[nodiscard]] QString request_file() const;
-    void take_request();
+    void take_requests();
+    void take(const QString& request_file);
 
     QString m_Folder;
+    QString m_File;
     std::optional<StoreLock> m_Lock;
     // Made when it is first needed: `claim` can run before the application object that the watcher works with.
     std::unique_ptr<QFileSystemWatcher> m_Watcher;

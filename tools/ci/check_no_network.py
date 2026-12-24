@@ -43,7 +43,9 @@ ALLOWED_URL = re.compile(
 )
 URL = re.compile(r"\b(?:https?|ftp|wss?)://[^\s\"'<>)]+", re.IGNORECASE)
 # Property list and XML namespaces name a URL that nothing ever fetches.
-SCHEMA_URL = re.compile(r"^http://www\.apple\.com/DTDs/|^http://www\.w3\.org/")
+SCHEMA_URL = re.compile(
+    r"^http://www\.apple\.com/DTDs/|^http://www\.w3\.org/|^http://www\.freedesktop\.org/standards/shared-mime-info$"
+)
 NETWORK_APIS = re.compile(
     r"\b(QNetwork\w+|QTcpSocket|QTcpServer|QUdpSocket|QSslSocket|QSslConfiguration|QWebSocket\w*|QHostInfo|QHostAddress|"
     r"QDnsLookup|QLocalSocket|QLocalServer|QtNetwork|NSURLSession\w*|NSURLConnection|CFNetwork|CFSocket\w*|"

@@ -40,6 +40,8 @@ Window {
     property QtObject peopleAdmin: null
     // How shared text is written (ExportPreferences): the level of a name (nameExport) and the label of an interaction line.
     property QtObject exportPreferences: null
+    // The setup files that the system opens in the application (SetupFiles). Null on a phone: its file chooser has them.
+    property QtObject openedFiles: null
     // The pages over several days behind History (ErrorCountsModel, CsvExportModel). Null: no row for the page.
     property QtObject errorCounts: null
     property QtObject csvExport: null
@@ -87,6 +89,7 @@ Window {
         boards: root.boards
         interactionBoard: root.interactionBoard
         exportPreferences: root.exportPreferences
+        openedFiles: root.openedFiles
         errorCounts: root.errorCounts
         csvExport: root.csvExport
         logRequests: root.logRequests

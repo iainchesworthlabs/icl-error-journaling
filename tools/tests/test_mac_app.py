@@ -88,6 +88,13 @@ class MacAppTest(unittest.TestCase):
         category = (ROOT / "store/appstore/primary_category.txt").read_text(encoding="utf-8").strip().lower()
         self.assertEqual(filled_plist()["LSApplicationCategoryType"], f"public.app-category.{category}")
 
+    def test_a_setup_file_has_the_type_of_the_iphone_app(self) -> None:
+        text = (ROOT / "apps/app/packaging/ios/Info.plist.in").read_text(encoding="utf-8")
+        iphone = plistlib.loads(re.sub(r"\$\{\w+\}", "x", text).encode())
+        mac_app = filled_plist()
+        self.assertEqual(mac_app["UTExportedTypeDeclarations"], iphone["UTExportedTypeDeclarations"])
+        self.assertIn(mac_app["CFBundleDocumentTypes"][0], iphone["CFBundleDocumentTypes"])
+
     def test_the_committed_icon_has_the_store_picture(self) -> None:
         self.assertIn("ic10", mac.icon_types((PACKAGING / "field-test.icns").read_bytes()))
         self.assertEqual(mac.icon_types(b"not an icon"), set())

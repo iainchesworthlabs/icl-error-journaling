@@ -84,10 +84,14 @@ int main(int argc, char* argv[])
         parser.addVersionOption();
         parser.addOption(smoke_test);
         parser.addOption(data_dir);
+        // Windows and Linux start the program with the setup file that the person opened; a Mac and a phone send an
+        // event.
+        parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("A setup file to import."),
+                                     QStringLiteral("[file]"));
         parser.process(core);
         data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
         // Before anything touches the data or the temporary files, which a copy that is running may be using.
-        if (const auto exit_code = shell->claim(data_path))
+        if (const auto exit_code = shell->claim(data_path, parser.positionalArguments().value(0)))
         {
             return *exit_code;
         }
@@ -307,7 +311,7 @@ int main(int argc, char* argv[])
                                  {QStringLiteral("csvExport"), QVariant::fromValue(root.csv_export())},
                                  {QStringLiteral("people"), QVariant::fromValue(root.people())},
                                  {QStringLiteral("peopleAdmin"), QVariant::fromValue(root.people_admin())}});
-    window_contents.insert(shell->window_properties());
+    window_contents.insert(shell->window_properties(setup_files));
     engine.setInitialProperties(window_contents);
     // The shell says when the 12 tiles accept taps (the Log tab is shown and the session has loaded).
     QObject::connect(&platform_bridge, &ej::bridge::QmlBridge::boardEnabled, &platform_bridge,
@@ -358,6 +362,7 @@ int main(int argc, char* argv[])
                                     static_cast<int>(static_cast<unsigned>(date->day())))
                             : QDate();
             };
+            shell_actions.open_file = [&importer](const QString& path) { importer.import_file(path); };
             shell->attach(*window, std::move(shell_actions));
             QObject::connect(&app, &QGuiApplication::applicationStateChanged, window,
                              [forward_minimum](Qt::ApplicationState state)

@@ -60,6 +60,9 @@ macro(ej_configure_windows_package)
     # An update replaces the installed version. The data is in %LOCALAPPDATA% and neither step touches it.
     set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
     set(CPACK_NSIS_MODIFY_PATH OFF)
+    # A setup file opens in the application.
+    file(READ "${ERROR_JOURNALING_WINDOWS_PACKAGING_DIR}/install-commands.nsi" CPACK_NSIS_EXTRA_INSTALL_COMMANDS)
+    file(READ "${ERROR_JOURNALING_WINDOWS_PACKAGING_DIR}/uninstall-commands.nsi" CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS)
     # The Start menu entry.
     set(CPACK_PACKAGE_EXECUTABLES field-test "${CPACK_PACKAGE_NAME}")
 endmacro()

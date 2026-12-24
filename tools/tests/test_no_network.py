@@ -87,6 +87,12 @@ class NoNetworkCheckTest(unittest.TestCase):
         line = '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
         self.assertEqual(self.problems("apps/app/packaging/ios/Info.plist.in", line), [])
 
+    def test_mime_type_namespace_passes_and_other_pages_there_do_not(self) -> None:
+        file = "apps/app/packaging/linux/field-test.mime.xml.in"
+        namespace = "http://www.freedesktop.org/standards/shared-mime-info"
+        self.assertEqual(self.problems(file, f'<mime-info xmlns="{namespace}">'), [])
+        self.assertEqual(len(self.problems(file, f'<icon href="{namespace}/icon.png"/>')), 1)
+
     def test_words_alone_pass(self) -> None:
         self.assertEqual(self.problems("libs/x/include/a.hpp", "/// No network, no analytics."), [])
 

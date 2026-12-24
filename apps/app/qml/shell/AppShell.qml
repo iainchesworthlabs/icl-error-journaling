@@ -86,6 +86,9 @@ Item {
     property var people: null
     // The People screen of Settings (PeopleAdminModel). Null leaves the People row without a page.
     property var peopleAdmin: null
+    // The setup files that the system opens in the application (SetupFiles), for a platform whose file chooser only shows
+    // dialogs. Null: the chooser gives them too, as on a phone.
+    property var openedFiles: null
     // The QmlBridge: the haptics, the share sheet and the accessibility settings.
     required property var bridge
     // The file chooser that import and export go through. The platform's own unless the test of the shell gives it another.
@@ -713,6 +716,18 @@ Item {
             }
 
             target: root.fileChooser
+        }
+
+        Connections {
+            function onFileReady(path: string, displayName: string): void {
+                importFlow.begin(path, displayName);
+            }
+
+            function onFailed(message: string): void {
+                root.failureMessage = message;
+            }
+
+            target: root.openedFiles
         }
 
         // The new-day alert is after the Other picker, so that it is over everything. It follows `day.promptVisible`.

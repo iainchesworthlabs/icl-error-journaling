@@ -43,12 +43,14 @@ function(ej_configure_linux_app target)
 
     string(TIMESTAMP ej_release_date "%Y-%m-%d" UTC)
     set(configured "${CMAKE_CURRENT_BINARY_DIR}/packaging")
-    foreach(kind IN ITEMS desktop metainfo.xml)
+    foreach(kind IN ITEMS desktop metainfo.xml mime.xml)
         configure_file("${ERROR_JOURNALING_LINUX_PACKAGING_DIR}/field-test.${kind}.in"
             "${configured}/${ERROR_JOURNALING_APPLICATION_ID}.${kind}" @ONLY)
     endforeach()
     install(FILES "${configured}/${ERROR_JOURNALING_APPLICATION_ID}.desktop" DESTINATION share/applications)
     install(FILES "${configured}/${ERROR_JOURNALING_APPLICATION_ID}.metainfo.xml" DESTINATION share/metainfo)
+    install(FILES "${configured}/${ERROR_JOURNALING_APPLICATION_ID}.mime.xml" DESTINATION share/mime/packages
+        RENAME "${ERROR_JOURNALING_APPLICATION_ID}.xml")
     foreach(size IN ITEMS 48 64 128 256 512)
         install(FILES "${ERROR_JOURNALING_LINUX_PACKAGING_DIR}/icons/${size}.png"
             DESTINATION "share/icons/hicolor/${size}x${size}/apps"
@@ -111,7 +113,8 @@ macro(ej_configure_linux_package)
             xcb-util-renderutil xcb-util-wm)
         # Folders that belong to the desktop and not to this package.
         set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
-            /usr/share/applications /usr/share/metainfo /usr/share/icons /usr/share/icons/hicolor)
+            /usr/share/applications /usr/share/metainfo /usr/share/mime /usr/share/mime/packages
+            /usr/share/icons /usr/share/icons/hicolor)
         foreach(size IN ITEMS 48 64 128 256 512)
             list(APPEND CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
                 "/usr/share/icons/hicolor/${size}x${size}" "/usr/share/icons/hicolor/${size}x${size}/apps")

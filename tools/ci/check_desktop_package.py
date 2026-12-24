@@ -38,6 +38,7 @@ LINUX_REQUIRED = {
     "the xcb platform plugin": r"usr/lib/field-test/plugins/platforms/libqxcb\.so$",
     "the desktop entry": rf"usr/share/applications/{re.escape(APPLICATION_ID)}\.desktop$",
     "the AppStream metadata": rf"usr/share/metainfo/{re.escape(APPLICATION_ID)}\.metainfo\.xml$",
+    "the type of a setup file": rf"usr/share/mime/packages/{re.escape(APPLICATION_ID)}\.xml$",
     "the 256 px icon": rf"usr/share/icons/hicolor/256x256/apps/{re.escape(APPLICATION_ID)}\.png$",
     "the licence": r"usr/share/doc/field-test/LICENSE$",
     "the third-party notices": r"usr/share/doc/field-test/THIRD-PARTY-NOTICES\.txt$",

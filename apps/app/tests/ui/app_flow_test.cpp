@@ -170,6 +170,16 @@ private:
     bool m_BoldText = false;
 };
 
+/// The signals of `SetupFiles` that the shell listens to on a computer.
+class OpenedFiles : public QObject
+{
+    Q_OBJECT
+
+signals:
+    void fileReady(const QString& path, const QString& displayName);
+    void failed(const QString& message);
+};
+
 QVariant role_of(const QAbstractItemModel& model, int row, const char* role)
 {
     const QHash<int, QByteArray> names = model.roleNames();
@@ -570,6 +580,35 @@ TEST_CASE("app.import: a file that cannot be read shows the core's messages and 
     app.play();
     CHECK_FALSE(app.shown(QStringLiteral("importErrors")));
     CHECK(app.stub().property("opens").toInt() == 1);
+}
+
+TEST_CASE("app.opened_file: a setup file that the system opens on a computer is confirmed as a chosen one is, and one "
+          "that cannot be used says why",
+          "[ui][app]")
+{
+    App app;
+    OpenedFiles opened;
+    REQUIRE(app.shell->setProperty("openedFiles", QVariant::fromValue<QObject*>(&opened)));
+    app.add_file("sample-config.json", App::sample_setup());
+
+    emit opened.fileReady(QStringLiteral("sample-config.json"), QStringLiteral("team.ejconfig"));
+    app.ui.settle();
+    app.play();
+    CHECK(app.shown(QStringLiteral("importConfirm")));
+    CHECK(app.need(QStringLiteral("importConfirm"))->property("fileName").toString() ==
+          QStringLiteral("team.ejconfig"));
+    // The file chooser had no part in it.
+    CHECK(app.stub().property("opens").toInt() == 0);
+    app.tap(QStringLiteral("cancelButton"));
+    app.play();
+    CHECK_FALSE(app.shown(QStringLiteral("importConfirm")));
+
+    app.choose_tab(REVIEW_TAB);
+    emit opened.failed(QStringLiteral("The file could not be read."));
+    app.ui.advance(50ms);
+    CHECK(app.need(QStringLiteral("writeFailedBanner"))->property("message").toString() ==
+          QStringLiteral("The file could not be read."));
+    CHECK(app.shown(QStringLiteral("writeFailedBanner")));
 }
 
 TEST_CASE("app.navigation: each tab shows its screen, a tab that is tapped again goes back to its first page, and the "

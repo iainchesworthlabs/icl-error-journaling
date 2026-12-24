@@ -226,6 +226,11 @@ the process ends. A later copy finds the lock held, puts a request in `requests/
 running copy watches that folder and brings its window to the front. Files are used because the application has no network code apart from the profiler, and
 Qt's local sockets are part of Qt Network. On a phone the system runs one copy, so nothing is locked there.
 
+A setup file that is opened on a computer (`field-test <file>`, or an open event on a Mac) goes the same way: the request holds its full
+path, and the running copy offers it to the import. Each request is a file of its own, so two files that are opened together both
+arrive. The shell gets the file through `AppShell.openedFiles`. On a phone the file chooser gives it, together with the files of the
+document picker.
+
 ## Composition
 
 `apps/app/src/app_root.*` is the composition root. `main.cpp` and the headless tests (`Rig`, `apps/app/tests/viewmodel/support/rig.hpp`)
