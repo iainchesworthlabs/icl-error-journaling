@@ -2,7 +2,7 @@
 # What makes the application a Mac program: Field Test.app, sandboxed, as the Mac App Store asks (docs/building.md, "Mac").
 # Included by packaging/desktop.cmake.
 #
-#   cmake --build --preset macos-release && cmake --install build/macos-release --prefix <folder>
+#   cmake --build --preset macos-app-store && cmake --install build/macos-app-store --prefix <folder>
 #
 # The installed bundle is the application. The one in the build tree has no Qt in it and no sandbox, and is for the tests.
 # icl_install_qt_app is not used here: it knows neither the space in the bundle's name nor the signature that comes last.

@@ -63,6 +63,8 @@ Item {
     // The AboutModel, for the About pages behind the last row of Settings (PRF-12), which also show the timing line behind five
     // taps in the changelog. Null leaves the row out.
     property var about: null
+    // The profiler's switches, for the Developer page behind About, and its `screen` (DeveloperModel). Null leaves the page out.
+    property var developer: null
     // What the in-app help remembers (HelpState), for the first-run tip of the Log screen. Null shows no tip.
     property var help: null
     // Which version's What's New the person has seen (WhatsNewState). Null shows no What's New.
@@ -289,6 +291,35 @@ Item {
         if (boards !== null && isBoardTab(currentTab))
             boards.lastBoard = currentTab === interactionsIndex ? "interactions" : "errors";
     }
+    // The screen that shows, for a message on the profiler's timeline. A fixed name, never what a person typed.
+    readonly property string shownScreen: {
+        if (firstLaunchShown)
+            return "first launch";
+        if (importFlow.active)
+            return "import";
+        if (detailsOpen)
+            return "today's details";
+        switch (currentTab) {
+        case reviewIndex:
+            return "review";
+        case historyIndex:
+            return "history";
+        case settingsIndex:
+            return "settings";
+        case interactionsIndex:
+            return "observations";
+        default:
+            return "log";
+        }
+    }
+
+    Binding {
+        target: root.developer
+        property: "screen"
+        value: root.shownScreen
+        when: root.developer !== null
+    }
+
     Component.onCompleted: {
         if (interactionsOn && boards.lastBoard === "interactions")
             currentTab = interactionsIndex;
@@ -503,6 +534,7 @@ Item {
                     boards: root.boards
                     exportPreferences: root.exportPreferences
                     about: root.about
+                    developer: root.developer
                     timingText: root.bridge.timingSummary
                     // The type picker and the name sheet cover the tab bar, as every sheet does.
                     sheetLayer: root.sheetLayer

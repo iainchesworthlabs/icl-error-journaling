@@ -64,6 +64,8 @@ if(ERROR_JOURNALING_BUILD_APP AND NOT IOS AND NOT ANDROID)
     find_package(Qt6 6.9 REQUIRED COMPONENTS Core Quick Sql)
 endif()
 
+# First: every other library has the profiler's zones.
+add_subdirectory(libs/profiling)
 add_subdirectory(libs/core)
 add_subdirectory(libs/storage)
 add_subdirectory(libs/ios_bridge)

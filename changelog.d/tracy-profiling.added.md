@@ -1,0 +1,1 @@
+**The app can be profiled with Tracy.** A Developer page behind About starts Tracy's profiler, which lets a computer on the same network read how much time the app and the GPU use for their work. It is on in Debug and TestFlight builds. In the App Store build it is off, and the page shows only after five quick taps on the newest version in the changelog.

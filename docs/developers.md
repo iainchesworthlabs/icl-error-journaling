@@ -12,6 +12,7 @@ Field Test builds, tests and releases with the shared infrastructure in
 | [Architecture](architecture.md) | Layout, platform sources, naming |
 | [Testing](testing.md) | Test kinds, labels, coverage floors |
 | [Continuous integration](ci.md) | What runs when, required checks |
+| [Profiling with Tracy](profiling.md) | The Developer page, how to connect, the zones |
 | [Releasing](releasing.md) | Changelog, tags, signing, store listings, publishing the site |
 | [Licences](licensing.md) | How the About page gets its facts and the third-party notices |
 | [Accessibility labels](accessibility-labels.md) | What each App Store accessibility label rests on, and the device checklist |

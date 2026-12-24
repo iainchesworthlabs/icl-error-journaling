@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/journal_file.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "platform/durable_sync.hpp"
 #include "platform/errno_error.hpp"
 #include "platform/file_lock.hpp"
@@ -46,7 +47,11 @@ public:
         return {};
     }
 
-    Result<void, StorageError> sync() override { return platform::durable_sync(m_File.get()); }
+    Result<void, StorageError> sync() override
+    {
+        EJ_PROFILE_ZONE("journal: sync to disk");
+        return platform::durable_sync(m_File.get());
+    }
 
     Result<void, StorageError> truncate(std::uint64_t length) override
     {
