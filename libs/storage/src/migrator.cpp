@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/migrator.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/sqlite_log_repository.hpp"
 #include "platform/durable_sync.hpp"
 #include "protect.hpp"
@@ -600,6 +601,7 @@ Migrator::Migrator(StorageLocation location, const Clock& clock, std::vector<Mig
 
 Result<MigrationReport, StorageError> Migrator::resume(const StorageLocation& location, const Clock& clock)
 {
+    EJ_PROFILE_ZONE("store: resume migration");
     MigrationReport report;
     report.m_Outcome = MigrationOutcome::NO_MARKER;
     if (!std::filesystem::exists(location.migration_marker()))
@@ -665,6 +667,7 @@ Result<MigrationReport, StorageError> Migrator::resume(const StorageLocation& lo
 
 Result<MigrationReport, StorageError> Migrator::run()
 {
+    EJ_PROFILE_ZONE("store: migrate");
     MigrationReport report;
     report.m_ToVersion = m_Target;
 

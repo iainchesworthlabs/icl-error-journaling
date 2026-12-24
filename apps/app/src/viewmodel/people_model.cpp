@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/people_model.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/uuid.hpp"
 
 #include <QCoreApplication>
@@ -69,6 +70,7 @@ PeopleModel::PeopleModel(const Environment& environment, StorageGateway& gateway
 
 void PeopleModel::reload()
 {
+    EJ_PROFILE_ZONE("people: load list");
     m_Gateway.run(
         [](StorageContext& context)
         {
@@ -177,6 +179,7 @@ QStringList PeopleModel::recentIds(int limit) const
 
 void PeopleModel::apply_loaded(bool available, std::vector<Person> people)
 {
+    EJ_PROFILE_ZONE("people: show list");
     m_Names.clear();
     for (const Person& person : people)
     {
@@ -273,6 +276,7 @@ QStringList PeopleModel::everyoneAt(const QString& locationId) const
 
 bool PeopleModel::addPerson(const QString& typed, const QString& locationId)
 {
+    EJ_PROFILE_ZONE("people: add");
     if (!m_Available)
     {
         emit addFailed(tr("The list of people is not available at this time."));

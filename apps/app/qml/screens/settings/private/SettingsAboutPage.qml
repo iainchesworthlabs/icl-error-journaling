@@ -14,11 +14,18 @@ import ErrorJournalingApp
 //   source code  the address of the repository; the row opens it in the browser
 //   components   the list that the build made from the real link line, each row opening the licence text of that component
 //
+// The Developer row, for the page of the profiler (SettingsDeveloperPage), is always listed in a Debug and a TestFlight build
+// (`developer.listed`). In the others five quick taps on the first heading of the changelog show it (`developerShown`).
+//
 // This file is a part of SettingsScreen and is tested through it.
 SettingsPage {
     id: root
 
     required property var about
+    // The DeveloperModel. Null leaves the Developer row out.
+    property var developer: null
+    // Whether the hidden gesture of the changelog asked for the Developer row.
+    property bool developerShown: false
     // Whether there is a changelog for the Version row to open. Without one the row is text.
     property bool changelogAvailable: false
 
@@ -28,6 +35,8 @@ SettingsPage {
     signal closeRequested
     // A licence text was asked for: "app", or the id of a component.
     signal licenceRequested(string licenceId)
+    // The Developer page was asked for.
+    signal developerRequested
     // An address is to be opened in the browser: the shell does it, so that a test can see the request and open nothing.
     signal openUrlRequested(string url)
 
@@ -123,6 +132,20 @@ SettingsPage {
             value: root.about.storage
             tappable: false
             minimumHeight: Theme.size.rowHeightCompact
+        }
+    }
+
+    GroupedList {
+        objectName: "aboutDeveloper"
+        width: parent.width
+        visible: root.developer !== null && (root.developer.listed || root.developerShown)
+
+        ListRow {
+            objectName: "aboutDeveloperRow"
+            text: qsTr("Developer")
+            showChevron: true
+            minimumHeight: Theme.size.rowHeightCompact
+            onActivated: root.developerRequested()
         }
     }
 

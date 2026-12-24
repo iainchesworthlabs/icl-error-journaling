@@ -2,6 +2,7 @@
 #include "error_journaling/config_exporter.hpp"
 
 #include "error_journaling/document_types.hpp"
+#include "error_journaling/profiling/zones.hpp"
 
 #include <QDir>
 #include <QFile>
@@ -18,6 +19,7 @@ ConfigExporter::ConfigExporter(QString directory, ExportTo export_to, ShareFile 
 
 void ConfigExporter::request()
 {
+    EJ_PROFILE_ZONE("setup: export file");
     if (m_Busy)
     {
         return;

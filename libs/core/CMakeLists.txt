@@ -48,7 +48,7 @@ target_include_directories(ej_core
 target_compile_features(ej_core PUBLIC cxx_std_23)
 target_link_libraries(ej_core
     PUBLIC Qt6::Core
-    PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
+    PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
 # GCC 16 reports a string of an Entry copy as possibly uninitialised: the cleanup path of the variant's copy constructor,
 # which cannot run with an uninitialised member. The files that it names change with the size of the types in the variant
 # and from one machine to the next, so the option covers the targets that copy entries (this one, its tests and

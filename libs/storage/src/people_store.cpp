@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/people_store.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "protect.hpp"
 
 #include <algorithm>
@@ -74,6 +75,7 @@ Result<std::unique_ptr<JournalFile>, StorageError> PeopleStore::open_file() cons
 Result<std::unique_ptr<PeopleStore>, StorageError> PeopleStore::open(const StorageLocation& location,
                                                                      const Clock& clock, Options options)
 {
+    EJ_PROFILE_ZONE("people: open");
     std::unique_ptr<PeopleStore> store(new PeopleStore(location, clock, std::move(options)));
     auto file = store->open_file();
     if (!file)
@@ -199,6 +201,7 @@ Result<void, StorageError> PeopleStore::reopen()
 
 Result<void, StorageError> PeopleStore::rewrite(const PeopleState& state)
 {
+    EJ_PROFILE_ZONE("people: rewrite file");
     // The lock is held by the open file, and a file that is open cannot be replaced on every system: let go of it,
     // write the new file beside the old and rename it over, then take the lock again. A kill in between leaves the old
     // file or the new one.
@@ -219,6 +222,7 @@ Result<void, StorageError> PeopleStore::rewrite(const PeopleState& state)
 
 void PeopleStore::update_cache(const PeopleBody& body)
 {
+    EJ_PROFILE_ZONE("people: update cache");
     PeopleCache* cache = m_Options.m_Cache;
     if (cache == nullptr)
     {
@@ -252,6 +256,7 @@ void PeopleStore::update_cache(const PeopleBody& body)
 
 Result<void, StorageError> PeopleStore::commit(PeopleBody body, bool durable)
 {
+    EJ_PROFILE_ZONE("people: write");
     PeopleState trial = m_State;
     if (auto applied = trial.apply(body); !applied)
     {

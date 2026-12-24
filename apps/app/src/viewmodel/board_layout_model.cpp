@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/board_layout_model.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "viewmodel/interaction_types.hpp"
 
 #include <algorithm>
@@ -68,6 +69,7 @@ QHash<int, QByteArray> BoardLayoutModel::roleNames() const
 
 void BoardLayoutModel::refresh(const Configuration& configuration, const std::optional<LocationId>& at)
 {
+    EJ_PROFILE_ZONE("board: refresh layout");
     std::array<Tile, ROWS> next;
     next.back().m_IsOther = true;
     if (m_Board == Board::INTERACTIONS)

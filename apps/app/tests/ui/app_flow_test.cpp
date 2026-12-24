@@ -15,6 +15,7 @@
 // Windows headers behind Qt Quick define as a macro. clang-format would sort them the other way, so it is switched off.
 // clang-format off
 #include "error_journaling/log_requests.hpp"
+#include "support/fake_profiler.hpp"
 #include "support/rig.hpp"
 #include "viewmodel/board_model.hpp"
 #include "viewmodel/day_watcher.hpp"
@@ -620,6 +621,22 @@ TEST_CASE("app.navigation: each tab shows its screen, a tab that is tapped again
     app.choose_tab(LOG_TAB);
     CHECK(app.shown(QStringLiteral("logScreen")));
     CHECK(app.bridge.m_Visible.back());
+}
+
+TEST_CASE("app.developer: the shell tells the profiler which screen shows", "[ui][app][developer]")
+{
+    FakeProfiler profiler;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::RELEASE, viewmodel::DeveloperSettings(),
+                                        profiler.hooks());
+    App app;
+    app.shell->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    CHECK(developer.screen() == "log");
+    app.choose_tab(REVIEW_TAB);
+    CHECK(developer.screen() == "review");
+    app.choose_tab(HISTORY_TAB);
+    CHECK(developer.screen() == "history");
+    app.choose_tab(SETTINGS_TAB);
+    CHECK(developer.screen() == "settings");
 }
 
 TEST_CASE("app.sheets: Today's details covers the tab bar and closes on \"Start logging\", Other opens the picker over "

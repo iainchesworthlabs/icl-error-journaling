@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/qml_bridge.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
+
 #include <QMetaObject>
 #include <QPointer>
 #include <chrono>
@@ -87,6 +89,7 @@ void QmlBridge::set_dictation_silence_limit(std::chrono::milliseconds limit)
 
 void QmlBridge::startDictation()
 {
+    EJ_PROFILE_ZONE("dictation: start");
     if (m_Dictating || !dictation_available())
     {
         return;
@@ -100,6 +103,7 @@ void QmlBridge::startDictation()
 
 void QmlBridge::begin_dictation_segment()
 {
+    EJ_PROFILE_ZONE("dictation: segment");
     if (m_Services.m_Dictation == nullptr)
     {
         end_dictation(QStringLiteral("unavailable"));
@@ -177,6 +181,7 @@ void QmlBridge::begin_dictation_segment()
 
 void QmlBridge::stopDictation()
 {
+    EJ_PROFILE_ZONE("dictation: stop");
     if (!m_Dictating || m_DictationStopping)
     {
         return;
@@ -287,6 +292,7 @@ void QmlBridge::queue_timing_changed()
 
 void QmlBridge::refresh_accessibility()
 {
+    EJ_PROFILE_ZONE("app: read accessibility settings");
     const AccessibilityState now = m_Services.m_Accessibility->read();
     const AccessibilityState before = m_Accessibility;
     m_Accessibility = now;
@@ -328,6 +334,7 @@ void QmlBridge::shareTemporaryFile(const QString& path)
 
 void QmlBridge::begin_share(ShareRequest request, bool temporary_file)
 {
+    EJ_PROFILE_ZONE("share: open sheet");
     // The guard keeps a late completion from reaching a bridge that has gone.
     QPointer<QmlBridge> self(this);
     auto done = [self](const ShareResult& result)
@@ -379,6 +386,7 @@ void QmlBridge::deliver(const ShareResult& result)
 
 void QmlBridge::prepareHaptics()
 {
+    EJ_PROFILE_ZONE("haptics: prepare");
     m_Services.m_Haptics->prepare();
 }
 
@@ -404,6 +412,7 @@ void QmlBridge::setApplicationActive(bool active)
 
 void QmlBridge::hapticImpact(double pressTimestamp)
 {
+    EJ_PROFILE_ZONE("haptics: impact");
     PerfMarks& marks = *m_Services.m_PerfMarks;
     double age = 0;
     if (pressTimestamp > 0)
@@ -432,6 +441,7 @@ void QmlBridge::hapticImpact(double pressTimestamp)
 
 void QmlBridge::hapticSuccess()
 {
+    EJ_PROFILE_ZONE("haptics: success");
     m_Services.m_Haptics->fire(HapticKind::SUCCESS);
 }
 

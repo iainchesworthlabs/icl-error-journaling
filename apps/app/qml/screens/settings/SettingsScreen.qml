@@ -56,7 +56,9 @@ Item {
     property string currentLocationId: ""
     // The layer of the window's SheetHost, when the shell has one; null keeps the sheets in the screen's own.
     property Item sheetLayer: null
-    // Whether the timing line is shown on the changelog page.
+    // The Developer page behind About (docs/profiling.md): the DeveloperModel. Without it About has no Developer row.
+    property var developer: null
+    // Whether the timing line is shown on the changelog page, and with it the Developer row of the About page.
     property bool timingShown: false
     // Which versions this app has (WhatsNewState), for the changelog behind the Version row of the About page. Null: no changelog.
     property var whatsNew: null
@@ -299,6 +301,9 @@ Item {
 
         SettingsAboutPage {
             about: root.about
+            developer: root.developer
+            developerShown: root.timingShown
+            onDeveloperRequested: stack.push(developerPage)
             changelogAvailable: root.whatsNew !== null
             onChangelogRequested: stack.push(changelogPage)
             topInset: frame.topInset
@@ -307,6 +312,16 @@ Item {
             onLicenceRequested: licenceId => stack.push(licencePage, {
                     "licenceId": licenceId
                 })
+        }
+    }
+
+    Component {
+        id: developerPage
+
+        SettingsDeveloperPage {
+            developer: root.developer
+            topInset: frame.topInset
+            onCloseRequested: stack.pop()
         }
     }
 

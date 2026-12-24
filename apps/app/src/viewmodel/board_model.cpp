@@ -2,6 +2,7 @@
 #include "viewmodel/board_model.hpp"
 
 #include "error_journaling/header_history.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/timestamp.hpp"
 #include "viewmodel/log_document.hpp"
 
@@ -294,6 +295,7 @@ bool BoardModel::board_empty() const
 
 void BoardModel::refresh_everything()
 {
+    EJ_PROFILE_ZONE("board: make tiles");
     const bool was_empty = board_empty();
     Built built = build();
     m_Tiles = std::move(built.m_Tiles);
@@ -308,6 +310,7 @@ void BoardModel::refresh_everything()
 
 void BoardModel::refresh_counts()
 {
+    EJ_PROFILE_ZONE("board: counts");
     const bool was_empty = board_empty();
     Built built = build();
 

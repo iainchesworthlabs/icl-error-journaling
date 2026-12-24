@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "protect.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
+
 #include <atomic>
 #include <cstdio>
 #include <mutex>
@@ -74,6 +76,7 @@ void protect_database_files(const std::filesystem::path& database)
 
 void protect_store(const StorageLocation& location)
 {
+    EJ_PROFILE_ZONE("store: protect files");
     std::error_code code;
     // The data folder is protected last when it has to be swept, so a launch that was cut short sweeps again.
     const auto root_state = current().read_back(location.root());

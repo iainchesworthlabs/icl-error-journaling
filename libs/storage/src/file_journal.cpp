@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/file_journal.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "platform/durable_sync.hpp"
 #include "protect.hpp"
 
@@ -127,6 +128,7 @@ Result<std::uint64_t, StorageError> FileJournal::next_seq(LogId log, std::uint64
 
 Result<JournalMark, StorageError> FileJournal::append(const JournalRecord& record)
 {
+    EJ_PROFILE_ZONE("journal: append");
     const bool starts_log = record.m_Seq == 1 && std::holds_alternative<CreateLogBody>(record.m_Body);
     auto writer = writer_for(record.m_Log, starts_log);
     if (!writer)
@@ -142,6 +144,7 @@ Result<JournalMark, StorageError> FileJournal::append(const JournalRecord& recor
 
 Result<void, StorageError> FileJournal::cancel(const JournalMark& mark)
 {
+    EJ_PROFILE_ZONE("journal: cancel");
     const auto it = m_Writers.find(mark.m_Log);
     if (it == m_Writers.end())
     {
@@ -152,6 +155,7 @@ Result<void, StorageError> FileJournal::cancel(const JournalMark& mark)
 
 Result<void, StorageError> FileJournal::archive(LogId log)
 {
+    EJ_PROFILE_ZONE("journal: archive");
     m_Writers.erase(log);  // closes the file and releases its lock
     std::error_code code;
     const std::filesystem::path from = open_path(log);
@@ -180,6 +184,7 @@ Result<void, StorageError> FileJournal::archive(LogId log)
 
 Result<void, StorageError> FileJournal::remove(LogId log)
 {
+    EJ_PROFILE_ZONE("journal: delete");
     m_Writers.erase(log);
     for (const auto& path : {open_path(log), archived_path(log)})
     {
