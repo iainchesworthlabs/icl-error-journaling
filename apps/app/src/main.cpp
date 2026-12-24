@@ -129,6 +129,7 @@ int main(int argc, char* argv[])
     // What Qt does not cover on an iPhone: the share sheet and the haptics. The bridge owns them for QML (the Stage 0
     // spike controls); the services use the same two objects, which stay where they are when the bridge takes them.
     ej::bridge::PlatformServices services = ej::bridge::make_platform_services();
+    shell->adapt(services);
     ej::bridge::Share& share_sheet = *services.m_Share;
     ej::bridge::Haptics& haptics = *services.m_Haptics;
     // The marks the exit gate is measured by (NFR-04). The tracker reports the launch once, when the board is usable.
@@ -241,7 +242,7 @@ int main(int argc, char* argv[])
     about_facts.m_Dirty = build.m_Dirty;
     about_facts.m_Ref = from_view(build.m_Ref);
     about_facts.m_BuildDate = from_view(build.m_BuildDate);
-    about_facts.m_Platform = share_available ? QStringLiteral("ios") : QStringLiteral("desktop-stub");
+    about_facts.m_Platform = opened_copies ? QStringLiteral("ios") : QStringLiteral("desktop");
     about_facts.m_Storage = from_view(std::string_view(backend.data(), backend.size()));
     about_facts.m_QtVersion = QString::fromLatin1(qVersion());
     about_facts.m_SourceUrl = from_view(build.m_SourceUrl);

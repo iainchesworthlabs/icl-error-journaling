@@ -75,6 +75,13 @@ class PlatformLayoutTest(unittest.TestCase):
         problems = self.check(files)
         self.assertEqual(len(problems), 2)
 
+    def test_mm_of_the_mac_passes_and_needs_the_arc_flag(self) -> None:
+        source = {"apps/a/src/desktop/platform/macos/menu.mm": ""}
+        self.assertEqual(self.check({"apps/a/CMakeLists.txt": ARC_CMAKE, **source}), [])
+        problems = self.check({"apps/a/CMakeLists.txt": "add_library(a)\n", **source})
+        self.assertEqual(len(problems), 1)
+        self.assertIn("-fobjc-arc", problems[0])
+
     def test_missing_arc_flag_is_reported(self) -> None:
         files = {
             "libs/x/CMakeLists.txt": "add_library(x)\n",

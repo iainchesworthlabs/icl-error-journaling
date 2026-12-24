@@ -6,8 +6,8 @@
 
 Every `src/platform/ios/<name>.mm` needs a `<name>.cpp` in every sibling platform directory (desktop/, android/ and any
 other) and the reverse, and a
-`.mm` file may exist only under a `src/platform/ios` directory. Only a `src/platform` directory that holds both `ios/` and
-`desktop/` is paired (the bridge); the storage library selects its per-OS files in its own CMake. A file named in INTERNAL is private to its platform
+`.mm` file may exist only in a directory `platform/ios` or `platform/macos`. Only a `src/platform` directory that holds
+both `ios/` and `desktop/` is paired (the bridge); the storage library selects its per-OS files in its own CMake. A file named in INTERNAL is private to its platform
 (a helper shared by that platform's implementations) and needs no sibling. See docs/architecture.md, "Platform code".
 """
 
@@ -21,6 +21,7 @@ from pathlib import Path
 INTERNAL = {"top_view_controller"}
 # The directory of the platform that holds .mm files. Its siblings hold .cpp files with the same stems.
 IOS = "ios"
+MACOS = "macos"
 DESKTOP = "desktop"
 SOURCE_ROOTS = ("libs", "apps")
 SKIP_PARTS = {"build", ".git", "vcpkg_installed", ".icl-infra"}
@@ -63,30 +64,40 @@ def check_platform_dir(platform: Path) -> list[str]:
     return problems
 
 
-def misplaced_mm(root: Path) -> list[str]:
-    problems = []
+def mm_files(root: Path) -> list[Path]:
+    found = []
     for top in SOURCE_ROOTS:
         base = root / top
-        if not base.is_dir():
-            continue
-        for path in base.rglob("*.mm"):
-            parts = path.relative_to(root).parts
-            if not SKIP_PARTS.isdisjoint(parts):
-                continue
-            if path.parent.name != IOS or path.parent.parent.name != "platform":
-                problems.append(f"{path}: a .mm file belongs in src/platform/{IOS}/")
-    return problems
+        if base.is_dir():
+            found += [path for path in base.rglob("*.mm") if SKIP_PARTS.isdisjoint(path.relative_to(root).parts)]
+    return sorted(found)
+
+
+def well_placed(path: Path) -> bool:
+    return path.parent.name in (IOS, MACOS) and path.parent.parent.name == "platform"
+
+
+def misplaced_mm(root: Path) -> list[str]:
+    return [
+        f"{path}: a .mm file belongs in platform/{IOS}/ or platform/{MACOS}/"
+        for path in mm_files(root)
+        if not well_placed(path)
+    ]
 
 
 def arc_covered(root: Path) -> list[str]:
-    """Each library that has src/platform/ios must compile it with -fobjc-arc."""
+    """Each library that has .mm files, or src/platform/ios, must compile them with -fobjc-arc."""
+    directories = {platform / IOS for platform in platform_dirs(root)}
+    directories |= {path.parent for path in mm_files(root) if well_placed(path)}
     problems = []
-    for platform in platform_dirs(root):
-        if not (platform / IOS).is_dir():
+    for directory in sorted(directories):
+        # The library is above src/: <library>/src/platform/ios, or <library>/src/<part>/platform/macos.
+        library = next((parent.parent for parent in directory.parents if parent.name == "src"), None)
+        if library is None:
             continue
-        cmake = platform.parent.parent / "CMakeLists.txt"
+        cmake = library / "CMakeLists.txt"
         if not cmake.is_file() or "-fobjc-arc" not in cmake.read_text(encoding="utf-8"):
-            problems.append(f"{cmake}: does not compile src/platform/{IOS} with -fobjc-arc")
+            problems.append(f"{cmake}: does not compile {directory.relative_to(library)} with -fobjc-arc")
     return problems
 
 

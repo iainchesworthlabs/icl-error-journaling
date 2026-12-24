@@ -89,6 +89,8 @@ Item {
     // The setup files that the system opens in the application (SetupFiles), for a platform whose file chooser only shows
     // dialogs. Null: the chooser gives them too, as on a phone.
     property var openedFiles: null
+    // What waits to be copied or saved, on a system without a share sheet (ShareDesk). Null where the system has one.
+    property var shareDesk: null
     // The QmlBridge: the haptics, the share sheet and the accessibility settings.
     required property var bridge
     // The file chooser that import and export go through. The platform's own unless the test of the shell gives it another.
@@ -730,7 +732,7 @@ Item {
             target: root.openedFiles
         }
 
-        // The new-day alert is after the Other picker, so that it is over everything. It follows `day.promptVisible`.
+        // The new-day alert is after the Other picker, so that it is over everything but the share sheet. It follows `day.promptVisible`.
         sheets: [
             OtherPicker {
                 id: otherPicker
@@ -758,6 +760,11 @@ Item {
             NewDay {
                 objectName: "newDay"
                 day: root.day
+            },
+            // The share sheet of Windows and Linux. Last, because the new-day alert can ask for a share.
+            SharePanel {
+                objectName: "sharePanel"
+                desk: root.shareDesk
             }
         ]
     }

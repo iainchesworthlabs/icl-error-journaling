@@ -42,6 +42,7 @@ void FakePlatform::present(bridge::ShareRequest request, bridge::ShareCallback d
     m_Files.push_back(request.m_File.generic_string());
     m_Texts.push_back(std::move(request.m_Text));
     m_Anchors.push_back(request.m_Anchor);
+    m_FileNames.push_back(request.m_FileName);
     if (m_Log != nullptr)
     {
         m_Log->record(EventKind::SHARE, "opened");
