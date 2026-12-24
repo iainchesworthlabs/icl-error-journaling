@@ -8,6 +8,7 @@
 #include "error_journaling/result.hpp"
 #include "error_journaling/time_format.hpp"
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -33,9 +34,15 @@ struct ErrorType
     std::optional<int> m_BoardPosition;
     /// What the log writes after the prefix in place of the name, or none for the name (`error_phrase.hpp`).
     std::optional<std::string> m_ExportPhrase = std::nullopt;
+    /// The names of the details that the app asks for after a tap, in order, at most `MAX_ERROR_DETAILS`.
+    std::vector<std::string> m_Details = {};
 
     friend bool operator==(const ErrorType&, const ErrorType&) = default;
 };
+
+/// The type on each position (index `p - 1` for position `p`) of a board that belongs to one location; none for an
+/// empty tile. A type that has been retired since keeps its place here and is left out when the board is shown.
+using LocationBoard = std::array<std::optional<ErrorTypeId>, CONFIG_BOARD_POSITIONS>;
 
 struct Location
 {
@@ -43,6 +50,8 @@ struct Location
     std::string m_Name;
     int m_SortOrder = 0;
     bool m_Retired = false;
+    /// The board of this location, or none when it uses the common one (`ErrorType::m_BoardPosition`).
+    std::optional<LocationBoard> m_Board = std::nullopt;
 
     friend bool operator==(const Location&, const Location&) = default;
 };

@@ -8,12 +8,13 @@
 //
 // Cases: app.no_services_missing, app.first_frame, app.first_launch, app.import, app.navigation, app.sheets,
 // app.new_day, app.history, app.flow, app.settings, app.export, app.messages, app.theme, app.hooks, app.timing,
-// app.accessibility, and the second board of Stage 14 (package I-5): shell.five_tabs, shell.last_board,
+// app.accessibility, app.requests, and the second board of Stage 14 (package I-5): shell.five_tabs, shell.last_board,
 // shell.default_off, shell.toggle, shell.title_strip_swipe and shell.board_area.
 //
 // The project and Stage 3 headers come before the Qt Quick ones, because the core headers define a name that the
 // Windows headers behind Qt Quick define as a macro. clang-format would sort them the other way, so it is switched off.
 // clang-format off
+#include "error_journaling/log_requests.hpp"
 #include "support/fake_profiler.hpp"
 #include "support/rig.hpp"
 #include "viewmodel/board_model.hpp"
@@ -28,6 +29,7 @@
 // clang-format on
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QAbstractItemModel>
 #include <QByteArray>
@@ -46,6 +48,7 @@
 #include <QSize>
 #include <QSizeF>
 #include <QString>
+#include <QUrl>
 #include <QVariant>
 #include <QVariantMap>
 #include <algorithm>
@@ -238,6 +241,7 @@ struct App
                           {QStringLiteral("fileChooser"), object(*chooser)},
                           {QStringLiteral("urlOpener"), object(*url_opener)},
                           {QStringLiteral("about"), object(about)}};
+        given.insert(QStringLiteral("logRequests"), object(requests));
         if (help != nullptr)
         {
             given.insert(QStringLiteral("help"), object(*help));
@@ -351,6 +355,15 @@ struct App
         ui.advance(500ms);
     }
 
+    /// Lets the shell take the requests from outside the app, and the store save what it logged for them.
+    void serve_requests()
+    {
+        ui.settle();
+        play();
+        ui.settle();
+        play();
+    }
+
     void choose_tab(int tab)
     {
         static const char* const NAMES[] = {"tabLog", "tabReview", "tabHistory", "tabSettings"};
@@ -433,6 +446,7 @@ struct App
 
     Rig services;
     FakeBridge bridge;
+    ej::bridge::LogRequests requests;
     ej::viewmodel::AboutModel about{ej::test::about_facts(), [] { return ej::test::about_notices(); }};
     UiRig ui;
     std::unique_ptr<QObject> chooser;
@@ -531,6 +545,8 @@ TEST_CASE("app.first_launch: with no setup the first-launch screen covers the ta
     CHECK(app.services.root().settings()->configured());
     CHECK_FALSE(app.shown(QStringLiteral("importConfirm")));
     CHECK_FALSE(app.shown(QStringLiteral("importCard")));
+    // The tap on the confirmation did not reach the import card, which is in the same place under it.
+    CHECK(app.stub().property("opens").toInt() == 1);
     CHECK(app.shown(QStringLiteral("shellTabBar")));
     CHECK(app.shown(QStringLiteral("logScreen")));
     // The board shows the imported setup.
@@ -659,6 +675,23 @@ TEST_CASE("app.sheets: Today's details covers the tab bar and closes on \"Start 
     REQUIRE(QMetaObject::invokeMethod(picker, "close"));
     app.play();
     CHECK(app.need(QStringLiteral("shellTabs"))->isEnabled());
+
+    // A type picked there that asks for a detail has the Log screen ask for it once the entry is in the log.
+    const QString asking = role_of(*app.services.root().board(), 0, "typeId").toString();
+    REQUIRE(
+        app.services.settings().updateErrorType(asking, QStringLiteral("Wrong Response"), {}, {"Expected"}).isEmpty());
+    app.services.settle();
+    app.tap(QStringLiteral("tile11"));
+    app.play();
+    REQUIRE(QMetaObject::invokeMethod(picker, "pick", Q_ARG(QString, asking)));
+    app.services.settle();
+    app.play();
+    CHECK_FALSE(picker->property("isOpen").toBool());
+    QQuickItem* details = app.need(QStringLiteral("logErrorDetails"));
+    CHECK(details->property("isOpen").toBool());
+    CHECK(app.services.session().live_entry_count() == 1);
+    REQUIRE(QMetaObject::invokeMethod(details, "close"));
+    app.play();
 
     // A row of Review opens Edit, a sheet of the window's layer.
     app.fill_header();
@@ -959,6 +992,96 @@ TEST_CASE("app.settings: the import and export rows go through the chooser to th
     CHECK_FALSE(app.shown(QStringLiteral("importConfirm")));
     CHECK(app.need(QStringLiteral("shellTabs"))->isEnabled());
     CHECK(app.services.root().board()->rowCount() == 12);
+}
+
+TEST_CASE("app.requests: an error that a shortcut or the widget asks for is logged as its tile does, with Undo",
+          "[ui][app]")
+{
+    App app;
+    const QString label = QStringLiteral("Wrong Response");
+    const int row = row_with_label(*app.services.root().board(), label);
+    REQUIRE(row >= 0);
+    const QString id = role_of(*app.services.root().board(), row, "typeId").toString();
+    app.choose_tab(SETTINGS_TAB);
+
+    const std::size_t from = app.services.events().events().size();
+    app.requests.request(id);
+    app.serve_requests();
+    CHECK(app.requests.next().isEmpty());
+    CHECK(app.count_of(label) == 1);
+    CHECK(app.current_tab() == LOG_TAB);
+    CHECK(app.services.root().undo()->active());
+    const int haptic = first_after(app.services.events(), EventKind::HAPTIC, from);
+    const int commit = first_after(app.services.events(), EventKind::COMMIT, from);
+    CHECK(haptic >= 0);
+    CHECK(commit > haptic);
+
+    // The widget has the name. Two requests in a row are two errors.
+    app.requests.openUrl(QUrl(QStringLiteral("fieldtest://log?type=wrong%20response")));
+    app.requests.request(id);
+    app.serve_requests();
+    CHECK(app.count_of(label) == 3);
+
+    // An error type that is not in Settings: nothing is logged, and the banner says why.
+    app.requests.request(QStringLiteral("Wrong"));
+    app.serve_requests();
+    CHECK(app.count_of(label) == 3);
+    REQUIRE(app.shown(QStringLiteral("logWriteFailedBanner")));
+    CHECK(app.need(QStringLiteral("logWriteFailedBanner"))
+              ->property("message")
+              .toString()
+              .contains(QStringLiteral("not in Settings")));
+}
+
+TEST_CASE("app.requests: a request waits for the new-day question, and is logged in the log that was selected",
+          "[ui][app]")
+{
+    const bool start_new = GENERATE(true, false);
+    CAPTURE(start_new);
+    App app;
+    const QString label = QStringLiteral("Wrong Response");
+    app.services.go_to(8, 8, 5);
+
+    app.requests.request(label);
+    app.serve_requests();
+    REQUIRE(app.services.day().prompt_visible());
+    CHECK(app.count_of(label) == 0);
+    CHECK(app.requests.next() == label);
+
+    if (start_new)
+    {
+        REQUIRE(app.services.day().acceptNewLog());
+    }
+    else
+    {
+        app.services.day().keepOpen();
+    }
+    app.serve_requests();
+    CHECK_FALSE(app.services.day().prompt_visible());
+    CHECK(app.count_of(label) == 1);
+    CHECK(app.requests.next().isEmpty());
+}
+
+TEST_CASE("app.requests: the request that started the app is logged once it has loaded, and none is kept for a first "
+          "setup",
+          "[ui][app]")
+{
+    SECTION("the app is set up")
+    {
+        App app(true, false);
+        app.requests.request(QStringLiteral("Wrong Response"));
+        app.load();
+        app.serve_requests();
+        CHECK(app.count_of(QStringLiteral("Wrong Response")) == 1);
+    }
+    SECTION("first launch")
+    {
+        App app(false, false);
+        app.requests.request(QStringLiteral("Wrong Response"));
+        app.load();
+        app.serve_requests();
+        CHECK(app.requests.next().isEmpty());
+    }
 }
 
 TEST_CASE("app.messages: a failed write is one banner, except on the Log screen, which has its own", "[ui][app]")

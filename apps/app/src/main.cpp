@@ -5,18 +5,22 @@
 #include "error_journaling/build_channel.hpp"
 #include "error_journaling/config_exporter.hpp"
 #include "error_journaling/config_importer.hpp"
+#include "error_journaling/day_prompt.hpp"
 #include "error_journaling/launch_tracker.hpp"
 #include "error_journaling/lifecycle.hpp"
 #include "error_journaling/lifecycle_adapter.hpp"
+#include "error_journaling/log_requests.hpp"
 #include "error_journaling/open_file_filter.hpp"
 #include "error_journaling/platform_services.hpp"
 #include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/qml_bridge.hpp"
 #include "error_journaling/setup_files.hpp"
 #include "error_journaling/storage.hpp"
+#include "error_journaling/timestamp.hpp"
 #include "error_journaling/version.hpp"
 #include "profiling/frame_profiler.hpp"
 #include "qt_clipboard.hpp"
+#include "shell_behaviour.hpp"
 #include "viewmodel/about_model.hpp"
 #include "viewmodel/board_state.hpp"
 #include "viewmodel/developer_model.hpp"
@@ -24,12 +28,14 @@
 #include "viewmodel/help_state.hpp"
 #include "viewmodel/people_model.hpp"
 #include "viewmodel/settings_model.hpp"
+#include "viewmodel/shortcut_types.hpp"
 #include "viewmodel/whats_new_state.hpp"
 
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDate>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -38,6 +44,7 @@
 #include <QQuickWindow>
 #include <QStandardPaths>
 #include <filesystem>
+#include <memory>
 #include <string_view>
 #include <utility>
 
@@ -64,6 +71,10 @@ int main(int argc, char* argv[])
     const QCommandLineOption data_dir{QStringLiteral("data-dir"),
                                       QStringLiteral("Keep the data in this folder instead of the app's own."),
                                       QStringLiteral("folder")};
+    // What a computer leaves to the application and a phone does not. It has the data folder from here to the end, so
+    // it is made first and goes last.
+    const std::unique_ptr<ej::app::ShellBehaviour> shell = ej::app::make_shell_behaviour();
+    QString data_path;
     {
         const QCoreApplication core(argc, argv);
         name_the_program();
@@ -74,7 +85,18 @@ int main(int argc, char* argv[])
         parser.addOption(smoke_test);
         parser.addOption(data_dir);
         parser.process(core);
+        data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
+        // Before anything touches the data or the temporary files, which a copy that is running may be using.
+        if (const auto exit_code = shell->claim(data_path))
+        {
+            return *exit_code;
+        }
     }
+
+    // An error that the Lock Screen widget asks for arrives as an address. The handler is set before the application is
+    // made, because the address that starts the application can come as soon as the window scene connects.
+    ej::bridge::LogRequests log_requests;
+    QDesktopServices::setUrlHandler(QLatin1String(ej::bridge::LogRequests::URL_SCHEME), &log_requests, "openUrl");
 
     const QGuiApplication app(argc, argv);
     name_the_program();
@@ -85,7 +107,6 @@ int main(int argc, char* argv[])
     parser.addOption(smoke_test);
     parser.addOption(data_dir);
     parser.parse(QCoreApplication::arguments());
-    const QString data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
 
     // The profiler, before anything worth measuring (docs/profiling.md). Not in the smoke test, which opens no port.
     const ej::bridge::BuildChannel channel =
@@ -115,11 +136,15 @@ int main(int argc, char* argv[])
     ej::bridge::DocumentPicker& document_picker = *services.m_DocumentPicker;
     ej::bridge::BackgroundTasks& background_tasks = *services.m_BackgroundTasks;
     ej::bridge::WindowLimits& window_limits = *services.m_WindowLimits;
+    ej::bridge::Shortcuts& shortcuts = *services.m_Shortcuts;
     ej::bridge::OpenFileFilter open_files([&marks](std::string_view line) { marks.log(line); });
     QCoreApplication::instance()->installEventFilter(&open_files);
     const QString temporary_path = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    ej::bridge::purge_import_leftovers(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation),
-                                       temporary_path);
+    // The Inbox in Documents is the system's on a phone and the person's on a computer, where it is left alone.
+    const bool opened_copies = shell->opened_files_are_copies();
+    ej::bridge::purge_import_leftovers(
+        opened_copies ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : QString(),
+        temporary_path);
     ej::bridge::QmlBridge platform_bridge(std::move(services));
     // M1 of the exit gate, readable on the phone (the timing readout) as well as in the log.
     launch.set_usable_handler([&platform_bridge](double ms) { platform_bridge.set_launch_ms(ms); });
@@ -166,14 +191,20 @@ int main(int argc, char* argv[])
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &root, [&root] { root.drain(); });
 
     // Setup files: a file from the open-file event or the picker goes to the settings model, which reads and checks it;
-    // the importer deletes the file when the model has answered, whatever the answer. The export writes a temporary
-    // file and shares it. The Settings screens call these in Stage 4; until then only a file opened in the application
-    // reaches them.
+    // on a phone the importer deletes the file when the model has answered, whatever the answer. The export writes a
+    // temporary file and shares it. The Settings screens call these in Stage 4; until then only a file opened in the
+    // application reaches them.
     ej::viewmodel::SettingsModel& settings = *root.settings();
+    // The "Log an error" action: the error types it offers, and what it asks for.
+    const ej::viewmodel::ShortcutTypes shortcut_types(settings, shortcuts);
+    shortcuts.set_request_handler([&log_requests](const std::string& type_id)
+                                  { log_requests.request(QString::fromStdString(type_id)); });
     // The importer hands a file to the shell (SetupFiles::fileReady), which asks for confirmation and then calls
-    // settings.loadImport; the importer deletes the file when the model has answered.
+    // settings.loadImport; the importer deletes a copy when the model has answered.
     ej::bridge::SetupFiles* setup_files_ptr = nullptr;
-    ej::bridge::ConfigImporter importer([&setup_files_ptr](const QString& path) { setup_files_ptr->offer(path); });
+    ej::bridge::ConfigImporter importer([&setup_files_ptr](const QString& path) { setup_files_ptr->offer(path); },
+                                        opened_copies ? ej::bridge::ImportedFiles::COPIES
+                                                      : ej::bridge::ImportedFiles::ORIGINALS);
     QObject::connect(&settings, &ej::viewmodel::SettingsModel::importPrepared, &importer,
                      [&importer] { importer.load_finished(); });
     QObject::connect(&settings, &ej::viewmodel::SettingsModel::importFailed, &importer,
@@ -237,6 +268,7 @@ int main(int argc, char* argv[])
     QQmlEngine::setObjectOwnership(&help, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&whats_new, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&boards, QQmlEngine::CppOwnership);
+    QQmlEngine::setObjectOwnership(&log_requests, QQmlEngine::CppOwnership);
     QQmlEngine::setObjectOwnership(&export_preferences, QQmlEngine::CppOwnership);
     // The root owns the models; QML must never delete one.
     QObject* const models[] = {
@@ -252,7 +284,7 @@ int main(int argc, char* argv[])
         Qt::QueuedConnection);
     // The window reads the models as required properties (Stage 4, decision 3), and the root itself for its one
     // write-failed signal, which the shell shows as a banner.
-    engine.setInitialProperties({{QStringLiteral("bridge"), QVariant::fromValue(&platform_bridge)},
+    QVariantMap window_contents({{QStringLiteral("bridge"), QVariant::fromValue(&platform_bridge)},
                                  {QStringLiteral("session"), QVariant::fromValue(root.session())},
                                  {QStringLiteral("undo"), QVariant::fromValue(root.undo())},
                                  {QStringLiteral("board"), QVariant::fromValue(root.board())},
@@ -268,12 +300,15 @@ int main(int argc, char* argv[])
                                  {QStringLiteral("help"), QVariant::fromValue(&help)},
                                  {QStringLiteral("whatsNew"), QVariant::fromValue(&whats_new)},
                                  {QStringLiteral("boards"), QVariant::fromValue(&boards)},
+                                 {QStringLiteral("logRequests"), QVariant::fromValue(&log_requests)},
                                  {QStringLiteral("exportPreferences"), QVariant::fromValue(&export_preferences)},
                                  {QStringLiteral("interactionBoard"), QVariant::fromValue(root.interaction_board())},
                                  {QStringLiteral("errorCounts"), QVariant::fromValue(root.error_counts())},
                                  {QStringLiteral("csvExport"), QVariant::fromValue(root.csv_export())},
                                  {QStringLiteral("people"), QVariant::fromValue(root.people())},
                                  {QStringLiteral("peopleAdmin"), QVariant::fromValue(root.people_admin())}});
+    window_contents.insert(shell->window_properties());
+    engine.setInitialProperties(window_contents);
     // The shell says when the 12 tiles accept taps (the Log tab is shown and the session has loaded).
     QObject::connect(&platform_bridge, &ej::bridge::QmlBridge::boardEnabled, &platform_bridge,
                      [&launch] { launch.board_enabled(); });
@@ -307,6 +342,23 @@ int main(int argc, char* argv[])
             const auto forward_minimum = [&window_limits, window]
             { window_limits.set_minimum_size(window->minimumWidth(), window->minimumHeight()); };
             forward_minimum();
+            ej::app::ShellActions shell_actions;
+            shell_actions.flush = [&root]
+            {
+                root.session()->flushDraft();
+                root.drain();
+            };
+            shell_actions.check_day = [&root] { root.day()->check(); };
+            shell_actions.today = [&production]
+            {
+                const ej::viewmodel::Environment now = production.environment();
+                const auto date = ej::local_date(ej::Timestamp{now.m_Clock.now(), now.m_Zone.current()}, now.m_Zones);
+                return date ? QDate(static_cast<int>(date->year()),
+                                    static_cast<int>(static_cast<unsigned>(date->month())),
+                                    static_cast<int>(static_cast<unsigned>(date->day())))
+                            : QDate();
+            };
+            shell->attach(*window, std::move(shell_actions));
             QObject::connect(&app, &QGuiApplication::applicationStateChanged, window,
                              [forward_minimum](Qt::ApplicationState state)
                              {

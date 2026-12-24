@@ -8,7 +8,8 @@ libs/core/            ej_core: QtCore only; the domain model (Stage 1), namespac
                              the only file that includes QTimeZone), time_format.hpp, day_prompt.hpp,
                              configuration.hpp (the configuration file: schema, import, export)
                              error_phrase.hpp (the phrase of an error type, with {unit}), csv_export.hpp (one CSV row for
-                             each entry, from the same words as the log), error_counts.hpp (errors by type over days)
+                             each entry, from the same words as the log), error_counts.hpp (errors by type over days),
+                             error_details.hpp (the answers an error entry keeps, and the one text that stores them)
                              The optional interactions board: interaction.hpp
                              (`InteractionType`, the line patterns with {person} and {value}, the 20-person pick rule),
                              person.hpp (`Person`, the name rules, the name levels full, initials and hidden, and the
@@ -43,10 +44,11 @@ libs/storage/         ej_storage: the repositories behind `LogRepository` and th
                              (`CrashPoint` and `CrashHook`, the places the kill harness ends the process),
                              draft_store.hpp (`DraftStore` and the `DraftTimer` interface under it: the note draft,
                              written at most 300 ms after it changes), migrator.hpp (`Migrator`: schema migrations with a
-                             backup copy and a marker; the product's steps take version 1 to 5: `day_log.changed_since_share`,
+                             backup copy and a marker; the product's steps take version 1 to 6: `day_log.changed_since_share`,
                              `day_log.extra_versions`, and the interaction entries with the `person` cache, which rebuilds
                              `entry` so that its kind may be `interaction`, and the rename of Interactions to Observations in
-                             version 5, which rebuilds `entry` again and renames the three tables), people_journal.hpp (the records of
+                             version 5, which rebuilds `entry` again and renames the three tables, and
+                             `error_entry.details` in version 6), people_journal.hpp (the records of
                              `people.jsonl`: add, rename, retire, touch, move (`set_person_location`) and forget a person, their CRC and the state they
                              fold to) and people_store.hpp (`PeopleStore`: the list of people, a journal of its own with
                              its own sequence numbers and lock, and `PeopleCache`, which the SQLite repository implements for
@@ -123,6 +125,10 @@ libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one sm
                                      store is ready; at quit, flush. Plain C++ over functions, so a test needs no model
     lifecycle_adapter.hpp            LifecycleAdapter: the only code that listens to Qt for it (applicationStateChanged,
                                      aboutToQuit)
+    shortcuts.hpp                    Shortcuts: the error types that the "Log an error" action offers (Shortcuts app, Action
+                                     Button), and what it asks for. iOS only; shortcuts_hooks.h is the C between it and Swift
+    log_requests.hpp                 LogRequests: what the action and the Lock Screen widget ask the app to log, queued until
+                                     the shell can log it as a tile does; reads the widget's address (fieldtest://log)
     haptic_policy.hpp                HapticPolicy: when to prepare the generators (board visible, application active, an
                                      optional keep-alive), against an injected clock
     perf_marks.hpp, launch_tracker.hpp
@@ -143,7 +149,11 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
                       found by a glob (qml/qml_files.cmake). theme/ holds the token singleton `Theme`, `SafeFrame` and the `Keyboard` singleton;
                       components/, screens/ and shell/ hold the interface. Main.qml is the window and
                       shell/AppShell.qml is everything in it; platform/<ios|desktop>/ holds what differs by platform
-  src/platform/       data_folder.cpp, the folder the data is kept in: windows/ and default/ (every other system)
+  src/platform/       data_folder.cpp, the folder the data is kept in: windows/ and default/ (every other system).
+                      shell_behaviour.cpp, what the application does itself on a computer: desktop/, and mobile/ (nothing)
+  src/desktop/        ej_desktop, not built for a phone: running_copy.* (one copy for each data folder), day_turn.* (the day
+                      check in a window that stays open), session_end.* (the draft is kept at sign-out), window_memory.*
+                      (the size and place). platform/<posix|windows>/ holds the signals and the right to come to the front
   src/                main.cpp (builds the root and hands the models to QML), app_root.* (`ej_app_root`: the composition root,
                       the product's environment and the opening of the store), qt_clipboard.* (the QtGui clipboard)
   src/viewmodel/      ej_viewmodel: the thin QObject layer between the core and storage and QML (Stage 3), namespace
@@ -171,6 +181,8 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
   packaging/desktop.cmake  what is installed and packaged on Windows (windows.cmake, windows/), Linux (linux.cmake, linux/) and
                          a Mac (macos.cmake, macos/)
   packaging/ios.cmake    bundle properties, signing and the plugin defaults of Qt's iOS kit
+  packaging/ios/intents/ the "Log an error" action (Swift, in the application target)
+  packaging/ios/widget/  the Lock Screen widget (Swift, an extension with its own bundle and profile; it shares no data)
   packaging/ios/         Info.plist.in, asset catalogue (icon, launch colour, launch image), verify_app.sh
 cmake/icl/            vendored CMake modules from icl-common-infra (do not edit)
 tools/                project scripts, baselines and coverage floors (ci/check_ios_plist.py, ci/check_platform_layout.py)
@@ -205,6 +217,13 @@ application on iOS (portrait only on the phone, any orientation and window size 
 and Linux. The desktop packages and the Mac bundle are built and tested in CI and are not released yet
 ([Building](building.md#desktop-packages)). The Android application is built and smoke-tested in CI and is not released.
 
+### One running copy
+
+The first copy takes the lock on `running.lock` in the data folder (`StoreLock`, `libs/storage`) before recovery, and holds it until
+the process ends. A later copy finds the lock held, puts a request in `requests/` and ends when the running copy has taken it. The
+running copy watches that folder and brings its window to the front. Files are used because the application has no network code, and
+Qt's local sockets are part of Qt Network. On a phone the system runs one copy, so nothing is locked there.
+
 ## Composition
 
 `apps/app/src/app_root.*` is the composition root. `main.cpp` and the headless tests (`Rig`, `apps/app/tests/viewmodel/support/rig.hpp`)
@@ -224,7 +243,7 @@ main.cpp                                   Rig (tests)
 **Observations and people in the store**. An observation is an entry kind
 in the same `entry` table and the same log journal as an error or a note: tables `observation_entry` and
 `observation_entry_person` (the people of an entry by id and position, never a name), and the record, kind `observation`, is
-written at journal version 3 (`journal_version_for`; every other record stays at 1). The board was called Interactions
+written at journal version 3 (`journal_version_for`; an error with details is at 4, every other record stays at 1). The board was called Interactions
 before 1.0, and what that build stored stays readable for ever: a record at version 2 with kind `interaction` decodes to the
 same entry and encodes back to the same bytes, the database step from 4 to 5 (`rename_interactions_to_observations`)
 rebuilds `entry` with the new kind and copies the three `interaction_*` tables into `observation_*`, the setup file reads
@@ -239,7 +258,7 @@ a new file that replaces the old by a rename) and blanks the table's row; entrie
 that shipped before interactions does with a `"v":2` line is what it does with any version it does not know: it counts the
 line as unsupported and bad, the accepted run ends before it, and the records after it are kept aside and not applied
 (`test_journal_reader.cpp`, T-I2-9). A build that old would therefore read a log only as far as its first interaction, which
-is why a downgrade is not supported. The same holds for a `"v":4` line, which this build does not know.
+is why a downgrade is not supported. The same holds for a `"v":5` line, which this build does not know.
 
 **The store.** `start_sqlite_storage` starts the `ThreadedStorageGateway`. Its factory runs on the storage thread: it makes
 the folders, runs `Recovery::run`, opens the `FileJournal`, the `SqliteLogRepository` and the `FileConfigStore`, and hands the
@@ -251,6 +270,15 @@ opened (a newer schema, a file that is not ours) is repository calls that all an
 `DocumentRegistry`, `PlatformFeedbackSink` (over the bridge's haptics), `LogSession` (then `load()`), `UndoController`, the
 follower that keeps the controller on the open document, `BoardModel`, `InteractionBoardModel`, `PeopleModel`, `PeopleAdminModel`, `ErrorPickerModel`, `TimelineModel` (which follows the
 open log), `ShareService`, `DayWatcher`, `HistoryModel`, `ErrorCountsModel` and `CsvExportModel`.
+
+**Boards for each location.** `board_layout(configuration, location)` is the one place that decides which types are on the board: a
+location in use with a `Location::m_Board` has its own, and every other one has the common board of `ErrorType::m_BoardPosition`.
+The Log screen and Other ask for the location of the open log (`location_of`), and Settings for `SettingsModel::boardLocation`.
+
+**Details of an error.** `ErrorType::m_Details` names what to ask for and `ErrorEntry::m_Details` holds the answers, each with a
+snapshot of its name, as the entry holds the name of its type. The error is logged first, as every tap is; the sheet of the Log
+screen then puts the answers on it with `LogSession::setErrorDetails`, which is an edit. `stored_error_details` makes the one text
+that both the journal and `error_entry.details` hold, and an entry with no details is written as it was before version 1.1.
 
 **Counts and CSV.** `ErrorCountsModel` and `CsvExportModel` read a range of dates through `LogRangeReader`, which loads one log
 for each storage job, so a tap that is logged during a long read waits for one log at most. The CSV goes to the export folder as a

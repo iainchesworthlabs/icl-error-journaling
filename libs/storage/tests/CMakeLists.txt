@@ -32,8 +32,10 @@ add_executable(ej_storage_integration_tests
     test_schema_upgrade.cpp
     test_sqlite_repository.cpp
     test_storage_location.cpp
+    test_store_lock.cpp
     test_unit_environment.cpp
     test_extra_versions_storage.cpp
+    test_error_details_storage.cpp
     test_version_commit.cpp)
 target_link_libraries(ej_storage_integration_tests
     PRIVATE ej_storage Qt6::Sql Catch2::Catch2 icl::warnings icl::coverage)

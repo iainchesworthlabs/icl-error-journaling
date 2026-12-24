@@ -236,6 +236,10 @@ Operation Workload::make_add(Operation base, bool header_change)
     {
         base.m_Entry = sample_error(0, minute_of(base.m_Number), "Wrong Response");
     }
+    if (auto* error = std::get_if<ErrorEntry>(&base.m_Entry.m_Body); error != nullptr && base.m_Number % 3 == 0)
+    {
+        error->m_Details = {{"Expected", "task " + std::to_string(base.m_Number)}, {"Actual", "none"}};
+    }
     base.m_Entry.m_Id = id;
     m_Entries.push_back(Tracked{base.m_Log, id, base.m_Entry.m_Captured, false, header_change, false, false});
     return base;
@@ -341,12 +345,16 @@ Operation Workload::make_edit(Operation base)
     }
     else if (target.m_IsNote)
     {
-        base.m_Entry =
-            sample_note(0, 0, "Edited, the device took the song for Sam Example, edit " + std::to_string(base.m_Number));
+        base.m_Entry = sample_note(
+            0, 0, "Edited, the device took the song for Sam Example, edit " + std::to_string(base.m_Number));
     }
     else
     {
         base.m_Entry = sample_error(0, 0, "Wrong Response", "edited at operation " + std::to_string(base.m_Number));
+        if (base.m_Number % 2 == 0)
+        {
+            std::get<ErrorEntry>(base.m_Entry.m_Body).m_Details = {{"Actual", "edit " + std::to_string(base.m_Number)}};
+        }
     }
     base.m_Entry.m_Id = target.m_Id;
     base.m_Entry.m_Captured = target.m_Captured;

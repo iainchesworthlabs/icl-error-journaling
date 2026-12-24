@@ -14,6 +14,8 @@ on:
       - "libs/*/src/platform/windows/**"
       - "libs/*/src/platform/desktop/**"
       - "apps/app/src/platform/**"
+      - "apps/app/src/desktop/**"
+      - "apps/app/tests/desktop/**"
       - "apps/app/packaging/desktop.cmake"
       - "apps/app/packaging/windows.cmake"
       - "apps/app/packaging/windows/**"
@@ -75,20 +77,20 @@ jobs:
 
       - name: Install GCC
         if: runner.os == 'Linux'
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-gcc@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-gcc@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Load the MSVC environment
         if: runner.os == 'Windows'
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-msvc-env@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-msvc-env@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Set up CMake
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Set up Qt
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Set up vcpkg
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           cache-key-suffix: profiling
 
@@ -145,7 +147,7 @@ jobs:
 
       - name: Check the glibc the package needs (Linux)
         if: runner.os == 'Linux'
-        uses: iainchesworthlabs/icl-common-infra/actions/check-glibc-floor@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/check-glibc-floor@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           folder: ${{ runner.temp }}/deb
 
@@ -196,7 +198,7 @@ jobs:
       # After the packages, so that a failing test does not hold back the thing to try.
       - name: Test
         if: matrix.tests == 'ON'
-        uses: iainchesworthlabs/icl-common-infra/actions/run-ctest@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/run-ctest@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           build-dir: build/${{ matrix.preset }}
           config: Release
@@ -223,13 +225,13 @@ jobs:
           persist-credentials: false
 
       - name: Set up CMake
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Set up Qt
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       - name: Set up vcpkg
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       # The tests run on a Mac in ci.yml.
       - name: Configure

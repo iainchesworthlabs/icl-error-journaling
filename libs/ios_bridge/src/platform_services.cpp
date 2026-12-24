@@ -15,6 +15,7 @@ PlatformServices make_platform_services()
     services.m_BackgroundTasks = make_background_tasks();
     services.m_WindowLimits = make_window_limits();
     services.m_Dictation = make_dictation();
+    services.m_Shortcuts = make_shortcuts();
     return services;
 }
 

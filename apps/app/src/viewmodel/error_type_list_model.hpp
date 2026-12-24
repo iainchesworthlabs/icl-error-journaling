@@ -52,7 +52,8 @@ public:
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
 
     /// Rebuilds the rows from `configuration` and tells the views the least that is true.
-    void refresh(const Configuration& configuration);
+    /// The positions are those of the common board, or of the board of the location `at` when it has its own.
+    void refresh(const Configuration& configuration, const std::optional<LocationId>& at = {});
 
 protected:
     [[nodiscard]] ErrorTypeId key_of(const ErrorTypeRow& row) const override

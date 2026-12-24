@@ -1461,6 +1461,31 @@ TEST_CASE("importer.errors: a file the settings refuse is deleted all the same, 
     CHECK(idles == 1);
 }
 
+TEST_CASE("importer.originals: on a computer the file is the person's own, and it stays whatever happens to it",
+          "[integration][import]")
+{
+    AppFixture app;
+    TempDirectory directory;
+    int loads = 0;
+    bridge::ConfigImporter importer([&](const QString&) { ++loads; }, bridge::ImportedFiles::ORIGINALS);
+    QStringList failures;
+    QObject::connect(&importer, &bridge::ConfigImporter::failed, &importer,
+                     [&](const QStringList& m) { failures += m; });
+
+    const fs::path file = directory.path() / "setup.ejconfig";
+    write_file(file, "{ not json");
+    importer.import_file(qt_path(file));
+    CHECK(loads == 1);
+    importer.load_finished();
+    CHECK(read_file(file) == "{ not json");
+
+    const fs::path big = directory.path() / "big.ejconfig";
+    write_file(big, std::string(bridge::CONFIG_MAX_BYTES + 1, ' '));
+    importer.import_file(qt_path(big));
+    CHECK(failures.size() == 1);
+    CHECK(fs::exists(big));
+}
+
 TEST_CASE("importer.purge: stale files in the Inbox and the export folder go, and nothing else",
           "[integration][import]")
 {

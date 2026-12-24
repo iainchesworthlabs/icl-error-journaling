@@ -99,7 +99,7 @@ bool same_body(const EntryBody& a, const EntryBody& b)
     {
         const auto& y = std::get<ErrorEntry>(b);
         return x->m_ErrorType == y.m_ErrorType && x->m_AttachedNote == y.m_AttachedNote &&
-               x->m_ErrorTypeLabel == y.m_ErrorTypeLabel;
+               x->m_Details == y.m_Details && x->m_ErrorTypeLabel == y.m_ErrorTypeLabel;
     }
     if (const auto* x = std::get_if<NoteEntry>(&a))
     {
@@ -749,6 +749,45 @@ bool TimelineModel::deleteEntry(const QString& entryId)
 
 // ------------------------------------------------------------------------------------------------------------ edit
 
+QVariantList TimelineModel::detailsForType(const QString& entryId, const QString& typeId) const
+{
+    const auto id = parse_id(entryId);
+    const Entry* entry = id ? m_Document->log().find(*id) : nullptr;
+    const auto* error = entry != nullptr ? std::get_if<ErrorEntry>(&entry->m_Body) : nullptr;
+    const auto uuid = Uuid::parse(utf8_of(typeId));
+    if (error == nullptr || !uuid)
+    {
+        return {};
+    }
+    const auto& types = m_Configuration.configuration().m_ErrorTypes;
+    const auto type = std::ranges::find(types, ErrorTypeId(*uuid), &ErrorType::m_Id);
+    const std::vector<std::string> asked = type == types.end() ? std::vector<std::string>{} : type->m_Details;
+    const bool own = ErrorTypeId(*uuid) == error->m_ErrorType;
+    ErrorDetails shown;
+    for (const ErrorDetail& detail : error->m_Details)
+    {
+        // The entry keeps a detail that its own type no longer asks for; another type has only its own.
+        if (own || std::ranges::find(asked, detail.m_Name) != asked.end())
+        {
+            shown.push_back(detail);
+        }
+    }
+    for (const std::string& name : asked)
+    {
+        if (shown.size() < MAX_ERROR_DETAILS && std::ranges::find(shown, name, &ErrorDetail::m_Name) == shown.end())
+        {
+            shown.push_back(ErrorDetail{name, {}});
+        }
+    }
+    QVariantList list;
+    for (const ErrorDetail& detail : shown)
+    {
+        list.append(QVariantMap{{QStringLiteral("name"), text_of(detail.m_Name)},
+                                {QStringLiteral("value"), text_of(detail.m_Value)}});
+    }
+    return list;
+}
+
 QVariantList TimelineModel::interactionTypesFor(const QString& entryId) const
 {
     QVariantList list;
@@ -822,6 +861,7 @@ QVariantMap TimelineModel::entryForEdit(const QString& entryId) const
         map.insert(QStringLiteral("errorTypeId"), text_of(error->m_ErrorType.format()));
         map.insert(QStringLiteral("errorTypeName"), text_of(error->m_ErrorTypeLabel));
         map.insert(QStringLiteral("attachedNote"), text_of(error->m_AttachedNote.value_or(std::string{})));
+        map.insert(QStringLiteral("details"), detailsForType(entryId, text_of(error->m_ErrorType.format())));
     }
     else if (const auto* note = std::get_if<NoteEntry>(&entry->m_Body))
     {
@@ -987,7 +1027,30 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
                 {
                     return fail(tr("This error type has no name."));
                 }
+                std::erase_if(error->m_Details, [&type](const ErrorDetail& detail)
+                              { return std::ranges::find(type->m_Details, detail.m_Name) == type->m_Details.end(); });
             }
+        }
+        if (edit.contains(QStringLiteral("details")))
+        {
+            ErrorDetails details;
+            for (const QVariant& item : edit.value(QStringLiteral("details")).toList())
+            {
+                const QVariantMap detail = item.toMap();
+                const QString value = detail.value(QStringLiteral("value")).toString().simplified();
+                if (!value.isEmpty())
+                {
+                    details.push_back(
+                        ErrorDetail{utf8_of(detail.value(QStringLiteral("name")).toString()), utf8_of(value)});
+                }
+            }
+            if (const auto valid = validate_error_details(details); !valid)
+            {
+                return fail(valid.error() == ErrorDetailsProblem::TOO_LONG
+                                ? tr("A detail can have up to %1 characters.").arg(MAX_DETAIL_VALUE_CODE_POINTS)
+                                : tr("The details cannot be saved."));
+            }
+            error->m_Details = std::move(details);
         }
         if (edit.contains(QStringLiteral("attachedNote")))
         {

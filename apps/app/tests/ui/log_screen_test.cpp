@@ -3375,3 +3375,184 @@ TEST_CASE("voicecontrol.unique_labels: no two buttons of the board answer to one
         CHECK(spoken_target(screen.rig, said) != nullptr);
     }
 }
+
+// ------------------------------------------------------------------------------------- the details of an error (v1.1)
+
+namespace
+{
+
+const QString DETAILS_SHEET = QStringLiteral("logErrorDetails");
+
+/// The sample setup, whose Stopped Responding asks for two details.
+Configuration asking_configuration()
+{
+    Configuration configuration = sample_configuration();
+    configuration.m_ErrorTypes.at(STOPPED_RESPONDING_ROW).m_Details = {"Expected", "Actual"};
+    return configuration;
+}
+
+struct DetailsScreen : Screen
+{
+    using Screen::Screen;
+
+    [[nodiscard]] bool open()
+    {
+        QQuickItem* found = rig.find_item(DETAILS_SHEET);
+        return found != nullptr && found->property("isOpen").toBool();
+    }
+
+    void tap_in(const QString& name, LogRig& sim)
+    {
+        rig.tap(inside(named(DETAILS_SHEET), name));
+        sim.gateway.run_all();
+        rig.advance(600ms);
+        rig.settle();
+    }
+
+    [[nodiscard]] QQuickItem* input(int index)
+    {
+        const auto fields = rig.find_items(QStringLiteral("errorDetailField"));
+        REQUIRE(static_cast<int>(fields.size()) > index);
+        return inside(fields.at(static_cast<std::size_t>(index)), QStringLiteral("formInput"));
+    }
+};
+
+ErrorDetails details_of(const Entry& entry)
+{
+    return std::get<ErrorEntry>(entry.m_Body).m_Details;
+}
+
+} // namespace
+
+TEST_CASE("details.ask: the error is logged first, then the sheet asks, and Done puts the answers on it",
+          "[ui][log][details]")
+{
+    LogRig sim(Options().existing().configuration(asking_configuration()));
+    sim.load();
+    DetailsScreen screen(sim);
+
+    // A type that asks for nothing opens nothing.
+    screen.double_tap_tile(sim, 0);
+    CHECK_FALSE(screen.open());
+    CHECK(screen.rig.find_item(DETAILS_SHEET) == nullptr);
+
+    screen.double_tap_tile(sim, STOPPED_RESPONDING_ROW);
+    screen.rig.advance(600ms);
+    screen.rig.layout();
+    REQUIRE(sim.entries().size() == 2);
+    CHECK(details_of(sim.entries().back()).empty());
+    REQUIRE(screen.open());
+    CHECK(
+        screen.inside(screen.named(DETAILS_SHEET), QStringLiteral("errorDetailsLogged"))->property("text").toString() ==
+        QStringLiteral("Logged at 08:55. Add the details, or skip."));
+    expect_clean(check_names(screen.rig));
+    expect_clean(check_targets(screen.rig));
+
+    // The first field has the cursor, and Return goes to the next one and then to Done.
+    CHECK(screen.input(0)->hasActiveFocus());
+    screen.rig.type(QStringLiteral("task 2"));
+    screen.rig.key(Qt::Key_Return);
+    CHECK(screen.input(1)->hasActiveFocus());
+    screen.rig.type(QStringLiteral("task 3"));
+    screen.rig.key(Qt::Key_Return);
+    sim.gateway.run_all();
+    screen.rig.advance(600ms);
+    screen.rig.settle();
+    CHECK_FALSE(screen.open());
+    REQUIRE(sim.entries().size() == 2);
+    CHECK(details_of(sim.entries().back()) == ErrorDetails{{"Expected", "task 2"}, {"Actual", "task 3"}});
+}
+
+TEST_CASE("details.skip: Skip and an empty Done leave the error as it was logged, and the sheet starts empty",
+          "[ui][log][details]")
+{
+    LogRig sim(Options().existing().configuration(asking_configuration()));
+    sim.load();
+    DetailsScreen screen(sim);
+    screen.double_tap_tile(sim, STOPPED_RESPONDING_ROW);
+    screen.rig.advance(600ms);
+    screen.rig.layout();
+    REQUIRE(screen.open());
+    screen.rig.type(QStringLiteral("task 2"));
+    screen.tap_in(QStringLiteral("navLeading"), sim);
+    CHECK_FALSE(screen.open());
+    REQUIRE(sim.entries().size() == 1);
+    CHECK(details_of(sim.entries().front()).empty());
+
+    screen.double_tap_tile(sim, STOPPED_RESPONDING_ROW);
+    screen.rig.advance(600ms);
+    screen.rig.layout();
+    REQUIRE(screen.open());
+    CHECK(screen.input(0)->property("text").toString().isEmpty());
+    screen.tap_in(QStringLiteral("navTrailing"), sim);
+    CHECK_FALSE(screen.open());
+    REQUIRE(sim.entries().size() == 2);
+    CHECK(details_of(sim.entries().back()).empty());
+}
+
+TEST_CASE("details.refused: an answer that is too long stays in the sheet with the reason", "[ui][log][details]")
+{
+    LogRig sim(Options().existing().configuration(asking_configuration()));
+    sim.load();
+    DetailsScreen screen(sim);
+    screen.double_tap_tile(sim, STOPPED_RESPONDING_ROW);
+    screen.rig.advance(600ms);
+    screen.rig.layout();
+    REQUIRE(screen.open());
+    screen.rig.type(QString(201, 'x'));
+    screen.tap_in(QStringLiteral("navTrailing"), sim);
+    CHECK(screen.open());
+    CHECK(screen.named(DETAILS_SHEET)->property("errorText").toString().contains(QStringLiteral("200")));
+    CHECK(details_of(sim.entries().front()).empty());
+}
+
+TEST_CASE("details.large_text: at the largest text the field that takes the focus is in view", "[ui][log][details]")
+{
+    LogRig sim(Options().existing().configuration(asking_configuration()));
+    sim.load();
+    DetailsScreen screen(sim);
+    screen.rig.set_text_scale(3.1);
+    screen.double_tap_tile(sim, STOPPED_RESPONDING_ROW);
+    screen.rig.show_keyboard(336);
+    screen.rig.advance(600ms);
+    screen.rig.layout();
+    REQUIRE(screen.open());
+    for (int index = 0; index < 2; ++index)
+    {
+        INFO("field " << index);
+        const QRectF field = screen.rig.geometry(screen.input(index));
+        CHECK(screen.input(index)->hasActiveFocus());
+        CHECK(field.bottom() <= 874.0 - 336.0);
+        screen.rig.key(Qt::Key_Return);
+        screen.rig.advance(100ms);
+    }
+}
+
+TEST_CASE("details.undo: Undo takes the error and closes the sheet", "[ui][log][details]")
+{
+    LogRig sim(Options().existing().configuration(asking_configuration()));
+    sim.load();
+    DetailsScreen screen(sim);
+    screen.double_tap_tile(sim, STOPPED_RESPONDING_ROW);
+    screen.rig.advance(600ms);
+    REQUIRE(screen.open());
+    sim.undo.undo();
+    sim.gateway.run_all();
+    screen.rig.advance(600ms);
+    screen.rig.settle();
+    CHECK(sim.entries().empty());
+    CHECK_FALSE(screen.open());
+}
+
+TEST_CASE("details.hold: a hold opens Edit entry, which has the details, and not a second sheet", "[ui][log][details]")
+{
+    LogRig sim(Options().existing().configuration(asking_configuration()));
+    sim.load();
+    DetailsScreen screen(sim);
+    hold_and_commit(screen, sim, STOPPED_RESPONDING_ROW);
+    screen.rig.advance(600ms);
+    screen.rig.layout();
+    REQUIRE(edit_sheet_open(screen));
+    CHECK_FALSE(screen.open());
+    CHECK(screen.rig.find_items(QStringLiteral("editDetail")).size() == 2);
+}

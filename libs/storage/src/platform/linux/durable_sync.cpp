@@ -11,7 +11,9 @@ namespace ej::platform
 
 Result<FilePtr, StorageError> open_for_append(const std::filesystem::path& path)
 {
-    std::FILE* file = std::fopen(path.c_str(), "ab");
+    // "e": a program that the application starts, such as the browser for a link, must not inherit the file. Its lock
+    // would stay held after the application has ended.
+    std::FILE* file = std::fopen(path.c_str(), "abe");
     if (file == nullptr)
     {
         return fail(error_from_errno("a journal file could not be opened", errno));
@@ -58,4 +60,4 @@ Result<void, StorageError> truncate_file(std::FILE* file, std::uint64_t length)
     return {};
 }
 
-}  // namespace ej::platform
+} // namespace ej::platform

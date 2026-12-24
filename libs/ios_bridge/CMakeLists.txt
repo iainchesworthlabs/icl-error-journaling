@@ -57,12 +57,14 @@ add_library(ej_qml_bridge
     src/config_exporter.cpp
     src/config_importer.cpp
     src/lifecycle_adapter.cpp
+    src/log_requests.cpp
     src/open_file_filter.cpp
     src/qml_bridge.cpp
     src/setup_files.cpp
     include/error_journaling/config_exporter.hpp
     include/error_journaling/config_importer.hpp
     include/error_journaling/lifecycle_adapter.hpp
+    include/error_journaling/log_requests.hpp
     include/error_journaling/open_file_filter.hpp
     include/error_journaling/qml_bridge.hpp
     include/error_journaling/setup_files.hpp)

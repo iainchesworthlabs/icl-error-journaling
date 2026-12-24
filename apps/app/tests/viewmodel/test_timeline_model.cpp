@@ -1966,3 +1966,69 @@ TEST_CASE("Now is the clock in the zone of the entry", "[viewmodel][timeline]")
     rig.clock().advance(5min + 7s);
     CHECK(rig.model().nowLocalSeconds(text_of(1)) == seconds_of(9, 0, 7));
 }
+
+TEST_CASE("Edit: the details of an error follow its type and are set, changed and cleared",
+          "[viewmodel][timeline][details]")
+{
+    Rig rig;
+    Configuration configuration = sample_configuration();
+    const auto named = [&configuration](std::string_view name) -> ErrorType&
+    { return *std::ranges::find(configuration.m_ErrorTypes, name, &ErrorType::m_Name); };
+    named("Wrong Response").m_Details = {"Expected", "Actual"};
+    named("Stopped Responding").m_Details = {"Actual"};
+    const QString wrong = QString::fromStdString(named("Wrong Response").m_Id.format());
+    const QString stopped = QString::fromStdString(named("Stopped Responding").m_Id.format());
+    const QString order = QString::fromStdString(named("Sequence Out of Order").m_Id.format());
+
+    Entry entry = error_at(1, 11, 10, "Wrong Response");
+    std::get<ErrorEntry>(entry.m_Body).m_ErrorType = named("Wrong Response").m_Id;
+    std::get<ErrorEntry>(entry.m_Body).m_Details = {{"Expected", "task 2"}, {"Actual", "task 3"}};
+    rig.start({entry});
+    rig.config().set(configuration);
+    CHECK(full_line(rig.model(), 0) == "11:10 T| Wrong Response (Expected: task 2, Actual: task 3)");
+
+    const auto detail = [](const char* name, const QString& value)
+    { return QVariant(QVariantMap{{"name", name}, {"value", value}}); };
+    const auto both = QVariantList{detail("Expected", "task 2"), detail("Actual", "task 3")};
+    CHECK(rig.model().entryForEdit(text_of(1)).value("details").toList() == both);
+    CHECK(rig.model().detailsForType(text_of(1), stopped) == QVariantList{detail("Actual", "task 3")});
+    CHECK(rig.model().detailsForType(text_of(1), order).isEmpty());
+    CHECK(rig.model().detailsForType("nonsense", wrong).isEmpty());
+
+    SECTION("a value is changed, and a blank one is taken off")
+    {
+        const QVariantMap edit{{"details", QVariantList{detail("Expected", " "), detail("Actual", "task\n4")}}};
+        CHECK(rig.model().previewLine(text_of(1), edit) == "11:10 T| Wrong Response (Actual: task 4)");
+        REQUIRE(rig.model().saveEntry(text_of(1), edit));
+        rig.commit();
+        CHECK(full_line(rig.model(), 0) == "11:10 T| Wrong Response (Actual: task 4)");
+        // The type still asks for the other one.
+        CHECK(rig.model().entryForEdit(text_of(1)).value("details").toList() ==
+              QVariantList{detail("Actual", "task 4"), detail("Expected", "")});
+    }
+
+    SECTION("another type keeps only what it asks for too")
+    {
+        REQUIRE(rig.model().saveEntry(text_of(1), QVariantMap{{"errorTypeId", stopped}}));
+        rig.commit();
+        CHECK(full_line(rig.model(), 0) == "11:10 T| Stopped Responding (Actual: task 3)");
+        REQUIRE(rig.model().saveEntry(text_of(1), QVariantMap{{"errorTypeId", order}}));
+        rig.commit();
+        CHECK(full_line(rig.model(), 0) == "11:10 T| Sequence Out of Order");
+    }
+
+    SECTION("a detail that is too long is refused")
+    {
+        const QVariantMap edit{{"details", QVariantList{detail("Expected", QString(201, 'x'))}}};
+        CHECK(rig.model().validateEdit(text_of(1), edit) == "A detail can have up to 200 characters.");
+        CHECK_FALSE(rig.model().saveEntry(text_of(1), edit));
+    }
+
+    SECTION("the entry keeps its details when the type asks for others")
+    {
+        named("Wrong Response").m_Details = {"Screen"};
+        rig.config().set(configuration);
+        CHECK(rig.model().entryForEdit(text_of(1)).value("details").toList() == both);
+        CHECK(full_line(rig.model(), 0) == "11:10 T| Wrong Response (Expected: task 2, Actual: task 3)");
+    }
+}

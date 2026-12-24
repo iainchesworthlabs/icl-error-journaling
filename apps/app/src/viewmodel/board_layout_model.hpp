@@ -11,6 +11,7 @@
 #include <QString>
 #include <QVariant>
 #include <array>
+#include <optional>
 
 namespace ej::viewmodel
 {
@@ -57,8 +58,9 @@ public:
     [[nodiscard]] QVariant data(const QModelIndex& index, int role) const override;
     [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
 
-    /// Reads the layout from `configuration`.
-    void refresh(const Configuration& configuration);
+    /// Reads the layout from `configuration`: the common board, or the one of the location `at` when it has its own.
+    /// The second board is the same everywhere.
+    void refresh(const Configuration& configuration, const std::optional<LocationId>& at = {});
 
 private:
     struct Tile

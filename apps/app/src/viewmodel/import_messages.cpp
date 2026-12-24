@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/import_messages.hpp"
 
+#include "error_journaling/error_details.hpp"
+
 #include <QCoreApplication>
 #include <algorithm>
 #include <cstddef>
@@ -162,6 +164,50 @@ QString phrase_message(const ConfigError& error)
     }
 }
 
+/// A problem with the board of a location, or with one of its tiles.
+QString location_board_message(const ConfigError& error)
+{
+    const qulonglong item = error.m_Item;
+    if (error.m_Field == "board")
+    {
+        return error.m_Code == Code::OUT_OF_RANGE
+                   ? translate("Location %1: the board has more than %2 tiles.").arg(item).arg(CONFIG_BOARD_POSITIONS)
+                   : translate("Location %1: the board is not written as a list.").arg(item);
+    }
+    return error.m_Code == Code::DUPLICATE
+               ? translate("Location %1: the board has an error type more than once.").arg(item)
+               : translate("Location %1: the board has an error type that is not in the file.").arg(item);
+}
+
+/// A problem with the details that an error type asks for, or with the name of one.
+QString details_message(const ConfigError& error)
+{
+    const qulonglong item = error.m_Item;
+    if (error.m_Problem == Problem::TOO_LONG)
+    {
+        return translate("Error type %1: the name of a detail is longer than %2 characters.")
+            .arg(item)
+            .arg(error.m_Limit);
+    }
+    if (error.m_Problem == Problem::EMPTY)
+    {
+        return translate("Error type %1: a detail has no name.").arg(item);
+    }
+    if (error.m_Code == Code::DUPLICATE)
+    {
+        return translate("Error type %1: two details have the same name.").arg(item);
+    }
+    if (error.m_Field == "details")
+    {
+        return error.m_Code == Code::OUT_OF_RANGE
+                   ? translate("Error type %1: there are more than %2 details.")
+                         .arg(item)
+                         .arg(static_cast<int>(MAX_ERROR_DETAILS))
+                   : translate("Error type %1: the details are not written as a list.").arg(item);
+    }
+    return translate("Error type %1: the name of a detail must be text on one line.").arg(item);
+}
+
 QString list_message(const ConfigError& error)
 {
     const Noun noun = noun_of(error.m_Section);
@@ -184,6 +230,16 @@ QString list_message(const ConfigError& error)
     if (error.m_Field == "export_phrase" && error.m_Code == Code::BAD_PATTERN)
     {
         return phrase_message(error);
+    }
+
+    if (error.m_Section == "locations" && (error.m_Field == "board" || error.m_Field.starts_with("board/")))
+    {
+        return location_board_message(error);
+    }
+
+    if (error.m_Section == "error_types" && (error.m_Field == "details" || error.m_Field.starts_with("details/")))
+    {
+        return details_message(error);
     }
 
     const qulonglong item = error.m_Item;

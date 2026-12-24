@@ -2,6 +2,7 @@
 #include "viewmodel/settings_model.hpp"
 
 #include "error_journaling/entry.hpp"
+#include "error_journaling/error_details.hpp"
 #include "error_journaling/error_phrase.hpp"
 #include "error_journaling/export_renderer.hpp"
 #include "error_journaling/interaction.hpp"
@@ -50,6 +51,8 @@ const QString UNIT_TOKEN = QStringLiteral("[unit]");
 /// The example under the phrase: 10:05, and the unit number of the mock-ups.
 constexpr int SAMPLE_ERROR_SECONDS = 10 * 60 * 60 + 5 * 60;
 constexpr std::string_view SAMPLE_UNIT = "27";
+/// The answers to the details in the example, in order.
+constexpr std::array<std::string_view, MAX_ERROR_DETAILS> SAMPLE_ANSWERS = {"task 2", "task 3"};
 constexpr int MAX_SORT_ORDER = 1'000'000;
 
 const QString OP_TESTER = QStringLiteral("tester");
@@ -278,10 +281,27 @@ bool is_complete(const Configuration& configuration)
     return !configuration.m_Tester.empty() && !configuration.m_UnitPrefix.empty();
 }
 
-/// Writes `layout` back: the types in it get their position, the other live types are off the board. A retired type
-/// keeps whatever value it had.
-void write_layout(Configuration& configuration, const BoardLayout& layout)
+/// Writes `layout` back as the board of the location `at`, or as the common one. In the common one the types in it get
+/// their position, the other live types are off the board, and a retired type keeps whatever value it had.
+void write_layout(Configuration& configuration, const BoardLayout& layout, const std::optional<LocationId>& at)
 {
+    if (at)
+    {
+        const auto location = std::ranges::find(configuration.m_Locations, *at, &Location::m_Id);
+        if (location != configuration.m_Locations.end())
+        {
+            LocationBoard board;
+            for (std::size_t position = 0; position < layout.size(); ++position)
+            {
+                if (layout[position])
+                {
+                    board[position] = configuration.m_ErrorTypes[*layout[position]].m_Id;
+                }
+            }
+            location->m_Board = board;
+            return;
+        }
+    }
     for (ErrorType& type : configuration.m_ErrorTypes)
     {
         if (!type.m_Retired)
@@ -296,6 +316,12 @@ void write_layout(Configuration& configuration, const BoardLayout& layout)
             configuration.m_ErrorTypes[*layout[position]].m_BoardPosition = static_cast<int>(position) + 1;
         }
     }
+}
+
+bool is_live_location(const Configuration& configuration, LocationId id)
+{
+    return std::ranges::any_of(configuration.m_Locations,
+                               [id](const Location& location) { return location.m_Id == id && !location.m_Retired; });
 }
 
 bool valid_position(int position)
@@ -356,6 +382,35 @@ QString error_phrase_message(ErrorPhraseError error)
         break;
     }
     return SettingsModel::tr("The phrase cannot be used.");
+}
+
+/// What is wrong with the name of the detail at `index`; empty for one that can be saved and for a blank one.
+QString detail_problem(const QStringList& details, qsizetype index)
+{
+    const QString name = details.at(index).simplified();
+    if (name.isEmpty())
+    {
+        return {};
+    }
+    if (static_cast<std::size_t>(index) >= MAX_ERROR_DETAILS)
+    {
+        return SettingsModel::tr("An error type can ask for up to %1 details.").arg(MAX_ERROR_DETAILS);
+    }
+    for (qsizetype before = 0; before < index; ++before)
+    {
+        if (details.at(before).simplified() == name)
+        {
+            return SettingsModel::tr("The two details need different names.");
+        }
+    }
+    if (const auto valid = validate_detail_name(name.toStdString()); !valid)
+    {
+        return valid.error() == ErrorDetailsProblem::TOO_LONG
+                   ? SettingsModel::tr("The name of a detail can have up to %1 characters.")
+                         .arg(MAX_DETAIL_NAME_CODE_POINTS)
+                   : SettingsModel::tr("The name of the detail cannot be used.");
+    }
+    return {};
 }
 
 /// The phrase as the file stores it, from what the field holds; none for an empty field.
@@ -490,6 +545,49 @@ QAbstractItemModel* SettingsModel::board_layout() const
     return m_BoardLayout;
 }
 
+QString SettingsModel::board_location() const
+{
+    return m_BoardLocation ? QString::fromStdString(m_BoardLocation->format()) : QString();
+}
+
+void SettingsModel::set_board_location(const QString& id)
+{
+    std::optional<LocationId> wanted = parse_id<LocationId>(id);
+    if (wanted && !is_live_location(view(), *wanted))
+    {
+        wanted.reset();
+    }
+    if (wanted == m_BoardLocation)
+    {
+        return;
+    }
+    m_BoardLocation = wanted;
+    m_ErrorTypes->refresh(view(), m_BoardLocation);
+    m_BoardLayout->refresh(view(), m_BoardLocation);
+    emit boardLocationChanged();
+}
+
+QString SettingsModel::board_location_name() const
+{
+    if (!m_BoardLocation)
+    {
+        return {};
+    }
+    const auto& locations = view().m_Locations;
+    const auto found = std::ranges::find(locations, *m_BoardLocation, &Location::m_Id);
+    return found == locations.end() ? QString() : QString::fromStdString(found->m_Name);
+}
+
+bool SettingsModel::has_locations() const
+{
+    return std::ranges::any_of(view().m_Locations, [](const Location& location) { return !location.m_Retired; });
+}
+
+bool SettingsModel::board_location_has_own() const
+{
+    return has_own_board(view(), m_BoardLocation);
+}
+
 QAbstractItemModel* SettingsModel::interaction_layout() const
 {
     return m_InteractionLayout;
@@ -507,7 +605,7 @@ QString SettingsModel::unit_prefix_hint() const
 
 int SettingsModel::first_empty_position() const
 {
-    const BoardLayout layout = viewmodel::board_layout(view());
+    const BoardLayout layout = viewmodel::board_layout(view(), m_BoardLocation);
     const auto empty = std::ranges::find(layout, std::optional<std::size_t>{});
     return empty == layout.end() ? 0 : static_cast<int>(empty - layout.begin()) + 1;
 }
@@ -684,10 +782,14 @@ void SettingsModel::publish(bool in_force_changed)
 {
     EJ_PROFILE_ZONE("settings: publish");
     const Configuration& shown = view();
-    m_ErrorTypes->refresh(shown);
+    if (m_BoardLocation && !is_live_location(shown, *m_BoardLocation))
+    {
+        m_BoardLocation.reset();
+    }
+    m_ErrorTypes->refresh(shown, m_BoardLocation);
     m_Locations->refresh(shown);
     m_Templates->refresh(shown);
-    m_BoardLayout->refresh(shown);
+    m_BoardLayout->refresh(shown, m_BoardLocation);
     m_InteractionLayout->refresh(shown);
     m_InteractionTypes->refresh(shown);
     if (in_force_changed)
@@ -695,6 +797,7 @@ void SettingsModel::publish(bool in_force_changed)
         m_Observers.notify([this](ConfigurationObserver& observer) { observer.on_configuration_changed(*this); });
     }
     emit configurationChanged();
+    emit boardLocationChanged(); // the name, or whether it has a board, can be another
     if (!(m_ShownTimeFormat == shown.m_TimeFormat))
     {
         m_ShownTimeFormat = shown.m_TimeFormat;
@@ -1044,7 +1147,7 @@ QString SettingsModel::removeUnitEnvironment(const QString& name)
 
 std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(const QString& name, bool needs_configured,
                                                                              Placement placement, int position,
-                                                                             std::optional<std::string> phrase)
+                                                                             ErrorTypeWords words)
 {
     const auto text = checked_name(name);
     if (!text)
@@ -1060,7 +1163,7 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
     int placed = 0;
     const auto result = change(
         OP_ERROR_TYPE,
-        [value = *text, id, placement, position, phrase = std::move(phrase),
+        [value = *text, id, placement, position, words = std::move(words), at = m_BoardLocation,
          &placed](Configuration& configuration) -> EditResult
         {
             if (configuration.m_ErrorTypes.size() >= CONFIG_MAX_ENTRIES_PER_LIST)
@@ -1071,11 +1174,12 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
             {
                 return std::unexpected(name_taken(value, NameKind::ERROR_TYPE));
             }
-            BoardLayout layout = viewmodel::board_layout(configuration);
+            BoardLayout layout = viewmodel::board_layout(configuration, at);
             ErrorType type;
             type.m_Id = id;
             type.m_Name = value;
-            type.m_ExportPhrase = phrase;
+            type.m_ExportPhrase = words.m_Phrase;
+            type.m_Details = words.m_Details;
             configuration.m_ErrorTypes.push_back(std::move(type));
             int target = 0;
             if (placement == Placement::AT_POSITION)
@@ -1092,7 +1196,9 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
                 // The type that held the position, if any, is left out of the layout and goes off the board. One
                 // change: the type and its place are saved together, or neither is.
                 layout[static_cast<std::size_t>(target - 1)] = configuration.m_ErrorTypes.size() - 1;
-                write_layout(configuration, layout);
+                // A type that is put on the board from the list of types does not give a location a board of its own.
+                const bool own = placement == Placement::AT_POSITION || has_own_board(configuration, at);
+                write_layout(configuration, layout, own ? at : std::nullopt);
             }
             placed = target;
             return true;
@@ -1105,9 +1211,33 @@ std::expected<SettingsModel::Added, ConfigEditError> SettingsModel::add_type(con
     return Added{id, placed};
 }
 
-QString SettingsModel::add_and_announce(const QString& name, Placement placement, int position, const QString& phrase)
+std::expected<SettingsModel::ErrorTypeWords, QString> SettingsModel::checked_words(const QString& phrase,
+                                                                                   const QStringList& details)
 {
     const auto checked = checked_error_phrase(phrase);
+    if (!checked)
+    {
+        return std::unexpected(checked.error());
+    }
+    ErrorTypeWords words{*checked, {}};
+    for (qsizetype i = 0; i < details.size(); ++i)
+    {
+        if (const QString problem = detail_problem(details, i); !problem.isEmpty())
+        {
+            return std::unexpected(problem);
+        }
+        if (const QString name = details.at(i).simplified(); !name.isEmpty())
+        {
+            words.m_Details.push_back(name.toStdString());
+        }
+    }
+    return words;
+}
+
+QString SettingsModel::add_and_announce(const QString& name, Placement placement, int position, const QString& phrase,
+                                        const QStringList& details)
+{
+    const auto checked = checked_words(phrase, details);
     if (!checked)
     {
         return checked.error();
@@ -1142,29 +1272,31 @@ Result<ErrorTypeId, ConfigEditError> SettingsModel::add_error_type(std::string n
     return added->m_Id;
 }
 
-QString SettingsModel::addErrorType(const QString& name, const QString& phrase)
+QString SettingsModel::addErrorType(const QString& name, const QString& phrase, const QStringList& details)
 {
-    return add_and_announce(name, Placement::FIRST_EMPTY, 0, phrase);
+    return add_and_announce(name, Placement::FIRST_EMPTY, 0, phrase, details);
 }
 
-QString SettingsModel::addErrorTypeAt(const QString& name, int position, const QString& phrase)
+QString SettingsModel::addErrorTypeAt(const QString& name, int position, const QString& phrase,
+                                      const QStringList& details)
 {
-    return add_and_announce(name, Placement::AT_POSITION, position, phrase);
+    return add_and_announce(name, Placement::AT_POSITION, position, phrase, details);
 }
 
 QString SettingsModel::renameErrorType(const QString& id, const QString& name)
 {
-    return updateErrorType(id, name, errorPhrase(id));
+    return updateErrorType(id, name, errorPhrase(id), errorDetails(id));
 }
 
-QString SettingsModel::updateErrorType(const QString& id, const QString& name, const QString& phrase)
+QString SettingsModel::updateErrorType(const QString& id, const QString& name, const QString& phrase,
+                                       const QStringList& details)
 {
     const auto text = checked_name(name);
     if (!text)
     {
         return text.error();
     }
-    const auto checked = checked_error_phrase(phrase);
+    const auto checked = checked_words(phrase, details);
     if (!checked)
     {
         return checked.error();
@@ -1187,9 +1319,11 @@ QString SettingsModel::updateErrorType(const QString& id, const QString& name, c
             {
                 return std::unexpected(name_taken(value, NameKind::ERROR_TYPE));
             }
-            const bool changed = found->m_Name != value || found->m_ExportPhrase != words;
+            const bool changed = found->m_Name != value || found->m_ExportPhrase != words.m_Phrase ||
+                                 found->m_Details != words.m_Details;
             found->m_Name = value;
-            found->m_ExportPhrase = words;
+            found->m_ExportPhrase = words.m_Phrase;
+            found->m_Details = words.m_Details;
             return changed;
         });
 }
@@ -1209,13 +1343,50 @@ QString SettingsModel::errorPhrase(const QString& id) const
     return slot_to_token(QString::fromStdString(*found->m_ExportPhrase), UNIT_SLOT, UNIT_TOKEN);
 }
 
+QString SettingsModel::errorTypeFor(const QString& text) const
+{
+    const QString wanted = text.trimmed();
+    const auto type_id = parse_id<ErrorTypeId>(wanted);
+    for (const ErrorType& type : view().m_ErrorTypes)
+    {
+        const bool same = type_id ? type.m_Id == *type_id
+                                  : QString::fromStdString(type.m_Name).toCaseFolded() == wanted.toCaseFolded();
+        if (same && !type.m_Retired)
+        {
+            return QString::fromStdString(type.m_Id.format());
+        }
+    }
+    return {};
+}
+
+QStringList SettingsModel::errorDetails(const QString& id) const
+{
+    QStringList names;
+    const auto type_id = parse_id<ErrorTypeId>(id);
+    const auto& types = view().m_ErrorTypes;
+    const auto found = type_id ? std::ranges::find(types, *type_id, &ErrorType::m_Id) : types.end();
+    if (found != types.end())
+    {
+        for (const std::string& name : found->m_Details)
+        {
+            names.append(QString::fromStdString(name));
+        }
+    }
+    return names;
+}
+
+QString SettingsModel::validateErrorDetail(const QStringList& details, int index) const
+{
+    return index >= 0 && index < details.size() ? detail_problem(details, index) : QString();
+}
+
 QString SettingsModel::validateErrorPhrase(const QString& phrase) const
 {
     const auto checked = checked_error_phrase(phrase);
     return checked ? QString() : checked.error();
 }
 
-QString SettingsModel::previewErrorLine(const QString& name, const QString& phrase) const
+QString SettingsModel::previewErrorLine(const QString& name, const QString& phrase, const QStringList& details) const
 {
     const auto checked = checked_error_phrase(phrase);
     if (!checked)
@@ -1237,8 +1408,17 @@ QString SettingsModel::previewErrorLine(const QString& name, const QString& phra
     entry.m_Id = EntryId(Uuid::from_random(~std::uint64_t{0}, ~std::uint64_t{0}));
     entry.m_Captured = *when;
     const QString label = name.trimmed().isEmpty() ? tr("Error") : name.trimmed();
-    entry.m_Body = ErrorEntry{ErrorTypeId(Uuid::from_random(~std::uint64_t{0}, ~std::uint64_t{0})), std::nullopt,
-                              label.toStdString()};
+    ErrorEntry error{ErrorTypeId(Uuid::from_random(~std::uint64_t{0}, ~std::uint64_t{0})), std::nullopt,
+                     label.toStdString()};
+    for (const QString& detail : details)
+    {
+        if (!detail.simplified().isEmpty() && error.m_Details.size() < SAMPLE_ANSWERS.size())
+        {
+            error.m_Details.push_back(
+                ErrorDetail{detail.simplified().toStdString(), std::string(SAMPLE_ANSWERS.at(error.m_Details.size()))});
+        }
+    }
+    entry.m_Body = std::move(error);
     Log scratch{header};
     if (!scratch.add(entry))
     {
@@ -1287,9 +1467,9 @@ QString SettingsModel::moveBoardTile(int fromPosition, int toPosition)
     }
     return change_message(
         OP_BOARD,
-        [fromPosition, toPosition](Configuration& configuration) -> EditResult
+        [fromPosition, toPosition, at = m_BoardLocation](Configuration& configuration) -> EditResult
         {
-            BoardLayout layout = viewmodel::board_layout(configuration);
+            BoardLayout layout = viewmodel::board_layout(configuration, at);
             const auto from = static_cast<std::ptrdiff_t>(fromPosition - 1);
             const auto to = static_cast<std::ptrdiff_t>(toPosition - 1);
             if (!layout[static_cast<std::size_t>(from)])
@@ -1310,9 +1490,28 @@ QString SettingsModel::moveBoardTile(int fromPosition, int toPosition)
             {
                 std::rotate(layout.begin() + to, layout.begin() + from, layout.begin() + from + 1);
             }
-            write_layout(configuration, layout);
+            write_layout(configuration, layout, at);
             return true;
         });
+}
+
+bool SettingsModel::locationHasBoard(const QString& id) const
+{
+    return has_own_board(view(), parse_id<LocationId>(id));
+}
+
+QString SettingsModel::removeLocationBoard()
+{
+    return change_message(OP_BOARD,
+                          [at = m_BoardLocation](Configuration& configuration) -> EditResult
+                          {
+                              if (!has_own_board(configuration, at))
+                              {
+                                  return false;
+                              }
+                              std::ranges::find(configuration.m_Locations, *at, &Location::m_Id)->m_Board.reset();
+                              return true;
+                          });
 }
 
 QString SettingsModel::assignBoardTile(int position, const QString& errorTypeId)
@@ -1326,33 +1525,33 @@ QString SettingsModel::assignBoardTile(int position, const QString& errorTypeId)
     {
         return no_such_item();
     }
-    return change_message(OP_BOARD,
-                          [position, target = *type_id](Configuration& configuration) -> EditResult
-                          {
-                              const auto found =
-                                  std::ranges::find(configuration.m_ErrorTypes, target, &ErrorType::m_Id);
-                              if (found == configuration.m_ErrorTypes.end() || found->m_Retired)
-                              {
-                                  return std::unexpected(no_such_item());
-                              }
-                              const auto index = static_cast<std::size_t>(found - configuration.m_ErrorTypes.begin());
-                              BoardLayout layout = viewmodel::board_layout(configuration);
-                              auto& tile = layout[static_cast<std::size_t>(position - 1)];
-                              if (tile == index)
-                              {
-                                  return false;
-                              }
-                              const auto current = std::ranges::find(layout, std::optional<std::size_t>(index));
-                              if (current != layout.end())
-                              {
-                                  // On the board elsewhere: the two swap places (the tile's own type may be none).
-                                  *current = tile;
-                              }
-                              // Otherwise the tile's type is dropped from the layout, which sends it off the board.
-                              tile = index;
-                              write_layout(configuration, layout);
-                              return true;
-                          });
+    return change_message(
+        OP_BOARD,
+        [position, target = *type_id, at = m_BoardLocation](Configuration& configuration) -> EditResult
+        {
+            const auto found = std::ranges::find(configuration.m_ErrorTypes, target, &ErrorType::m_Id);
+            if (found == configuration.m_ErrorTypes.end() || found->m_Retired)
+            {
+                return std::unexpected(no_such_item());
+            }
+            const auto index = static_cast<std::size_t>(found - configuration.m_ErrorTypes.begin());
+            BoardLayout layout = viewmodel::board_layout(configuration, at);
+            auto& tile = layout[static_cast<std::size_t>(position - 1)];
+            if (tile == index)
+            {
+                return false;
+            }
+            const auto current = std::ranges::find(layout, std::optional<std::size_t>(index));
+            if (current != layout.end())
+            {
+                // On the board elsewhere: the two swap places (the tile's own type may be none).
+                *current = tile;
+            }
+            // Otherwise the tile's type is dropped from the layout, which sends it off the board.
+            tile = index;
+            write_layout(configuration, layout, at);
+            return true;
+        });
 }
 
 // ---------------------------------------------------------------------------------------------- interaction types

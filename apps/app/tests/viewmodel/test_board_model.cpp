@@ -32,6 +32,17 @@ namespace
 
 constexpr int OTHER = 11;
 
+/// The sample setup with a board of its own for North Site: the second type first, an empty tile, then the first type.
+Configuration with_north_board()
+{
+    Configuration configuration = sample_configuration();
+    LocationBoard board;
+    board[0] = configuration.m_ErrorTypes.at(1).m_Id;
+    board[2] = configuration.m_ErrorTypes.at(0).m_Id;
+    configuration.m_Locations.at(0).m_Board = board;
+    return configuration;
+}
+
 /// An open log, the sample configuration and a board over them. The tap helper stands in for the QML press: the
 /// impact haptic on touch-down, then the entry, then the confirmation when its commit has finished.
 struct BoardFixture
@@ -747,4 +758,68 @@ TEST_CASE("The board takes itself off the sources when it goes", "[viewmodel][bo
     REQUIRE(rig.document->add_entry(sample_error(1, 10), Origin::USER, rig.count(done)));
     rig.gateway().run_all();
     CHECK(done == 1);
+}
+
+TEST_CASE("The board is the one of the location in Today's details", "[viewmodel][board][location]")
+{
+    BoardFixture fixture(with_north_board());
+    const auto shown = [&fixture](int row) { return fixture.value(row, BoardModel::TYPE_ID).toString(); };
+    const QString first = fixture.type_text(fixture.type(0));
+    const QString second = fixture.type_text(fixture.type(1));
+    const auto move_to = [&fixture](const std::string& place, std::int64_t minute, std::uint64_t entry)
+    {
+        REQUIRE(fixture.m_Rig.document->change_header(HeaderField::LOCATION, place, {sample_time(minute), "UTC"},
+                                                      sample_id<EntryId>(entry),
+                                                      fixture.m_Rig.keep(fixture.m_Results)));
+        fixture.m_Rig.gateway().run_all();
+    };
+    const std::string north = fixture.configuration().m_Locations[0].m_Id.format();
+    const std::string south = fixture.configuration().m_Locations[1].m_Id.format();
+
+    move_to(south, 20, 800);
+    CHECK(shown(0) == first);
+    CHECK(shown(1) == second);
+    fixture.tap_and_commit(fixture.type(0));
+    fixture.tap_and_commit(fixture.type(4));
+
+    const Spies spies(fixture.m_Board);
+    move_to(north, 30, 801);
+    CHECK(shown(0) == second);
+    CHECK(shown(1).isEmpty());
+    CHECK(shown(2) == first);
+    REQUIRE(spies.m_Data.size() == 1);
+    CHECK(spies.first_row() == 0);
+    CHECK(spies.last_row() == OTHER);
+    CHECK(spies.shape_untouched());
+
+    // The counts follow the types: one that has no tile here counts in Other, and the total stays.
+    CHECK(fixture.count(2) == 1);
+    CHECK(fixture.count(OTHER) == 1);
+    CHECK(fixture.m_Board.total_count() == 2);
+    // The colour is the type's own.
+    CHECK(fixture.value(2, BoardModel::COLOUR_SLOT).toInt() == 1);
+
+    // To delete the change brings the other board back.
+    REQUIRE(fixture.m_Rig.document->set_deleted(sample_id<EntryId>(801), true, Origin::USER,
+                                                fixture.m_Rig.keep(fixture.m_Results)));
+    fixture.m_Rig.gateway().run_all();
+    CHECK(shown(0) == first);
+
+    // A place that was typed under Other has the common board.
+    move_to(north, 40, 802);
+    CHECK(shown(0) == second);
+    move_to("East Depot", 50, 803);
+    CHECK(shown(0) == first);
+}
+
+TEST_CASE("A retired location has the common board", "[viewmodel][board][location]")
+{
+    Configuration configuration = with_north_board();
+    const auto north = configuration.m_Locations[0].m_Id;
+    CHECK(viewmodel::has_own_board(configuration, north));
+    CHECK(viewmodel::board_layout(configuration, north)[0] == std::size_t{1});
+    CHECK_FALSE(viewmodel::board_layout(configuration, north)[1].has_value());
+    configuration.m_Locations[0].m_Retired = true;
+    CHECK_FALSE(viewmodel::has_own_board(configuration, north));
+    CHECK(viewmodel::board_layout(configuration, north) == viewmodel::board_layout(configuration));
 }
