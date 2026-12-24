@@ -37,6 +37,7 @@ Item {
     Text {
         id: heading
 
+        textFormat: Text.PlainText
         x: root.headingInset
         width: parent.width - 2 * x
         height: visible ? implicitHeight + Theme.space.tileGap * 3 / 4 : 0
@@ -68,6 +69,7 @@ Item {
     Text {
         id: footnote
 
+        textFormat: Text.PlainText
         x: Theme.space.tileGap / 2
         y: card.y + card.height
         width: parent.width - 2 * x

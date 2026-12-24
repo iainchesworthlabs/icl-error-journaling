@@ -2,6 +2,7 @@
 #include "viewmodel/interaction_board_model.hpp"
 
 #include "error_journaling/interaction.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "viewmodel/interaction_types.hpp"
 #include "viewmodel/log_document.hpp"
 
@@ -196,6 +197,7 @@ QString InteractionBoardModel::previewLine(const QString& typeId, const QString&
 
 void InteractionBoardModel::refresh_everything()
 {
+    EJ_PROFILE_ZONE("board: make observation tiles");
     const bool was_empty = board_empty();
     m_Tiles = build();
     emit dataChanged(index(0), index(BOARD_ROWS - 1));
@@ -212,6 +214,7 @@ void InteractionBoardModel::refresh_everything()
 
 void InteractionBoardModel::refresh_counts()
 {
+    EJ_PROFILE_ZONE("board: observation counts");
     Tiles built = build();
     int first = BOARD_ROWS;
     int last = -1;

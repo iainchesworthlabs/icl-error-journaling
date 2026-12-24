@@ -24,6 +24,8 @@ Window {
     required property QtObject appRoot
     // The model of the About pages: the build's commit and date, the licence and the open-source components.
     required property QtObject about
+    // The profiler's switches (DeveloperModel). Null: no Developer page.
+    property QtObject developer: null
     // What the in-app help remembers (HelpState): the first-run tip. Without it the tip is not shown.
     property QtObject help: null
     // Which version's What's New the person has seen (WhatsNewState). Without it What's New is not shown.
@@ -38,6 +40,9 @@ Window {
     property QtObject peopleAdmin: null
     // How shared text is written (ExportPreferences): the level of a name (nameExport) and the label of an interaction line.
     property QtObject exportPreferences: null
+    // The pages over several days behind History (ErrorCountsModel, CsvExportModel). Null: no row for the page.
+    property QtObject errorCounts: null
+    property QtObject csvExport: null
     required property var bridge
 
     width: Theme.frame.width
@@ -75,11 +80,14 @@ Window {
         appRoot: root.appRoot
         bridge: root.bridge
         about: root.about
+        developer: root.developer
         help: root.help
         whatsNew: root.whatsNew
         boards: root.boards
         interactionBoard: root.interactionBoard
         exportPreferences: root.exportPreferences
+        errorCounts: root.errorCounts
+        csvExport: root.csvExport
         people: root.people
         peopleAdmin: root.peopleAdmin
     }

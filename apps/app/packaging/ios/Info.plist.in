@@ -40,12 +40,16 @@
         <string>arm64</string>
     </array>
     <!-- Dictation (PRD NOTE-07): the microphone and speech recognition, asked for at the first tap on the microphone and
-         never at launch. Recognition is on the phone: no audio and no text are sent anywhere. The only usage texts the
-         application has; tools/ci/check_ios_plist.py allows no others. -->
+         never at launch. Recognition is on the phone: no audio and no text are sent anywhere. These two texts and the local
+         network's below are the only usage texts; tools/ci/check_ios_plist.py allows no others. -->
     <key>NSMicrophoneUsageDescription</key>
     <string>Field Test uses the microphone when you dictate a note. The phone changes the audio into text. The app does not keep the audio or send it.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
     <string>Field Test changes your speech into the text of a note on this phone. The app does not send data to Apple or to other companies.</string>
+    <!-- Tracy's profiler (docs/profiling.md) listens on the local network while it runs: by itself in a TestFlight build, and
+         in an App Store build only after the switch on the hidden Developer page is turned on. -->
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Profiling lets the developer's computer on this network read how much time the app uses for its work. It reads times and data about this device, not your logs. The app operates correctly without it.</string>
     <key>NSHumanReadableCopyright</key>
     <string>${MACOSX_BUNDLE_COPYRIGHT}</string>
 

@@ -110,6 +110,7 @@ Sheet {
         Text {
             id: note
 
+            textFormat: Text.PlainText
             objectName: "editTimeNote"
             visible: root.edit.timeNote.length > 0
             x: Theme.space.screenMargin + Theme.space.tileGap / 2

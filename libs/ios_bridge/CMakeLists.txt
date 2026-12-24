@@ -32,7 +32,7 @@ add_library(error_journaling::ios_bridge ALIAS ej_ios_bridge)
 target_include_directories(ej_ios_bridge PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(ej_ios_bridge PUBLIC cxx_std_23)
 target_link_libraries(ej_ios_bridge
-    PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
+    PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     # Objective-C++ with reference counting, and the frameworks the bridge calls.
     set_source_files_properties(${bridge_sources} PROPERTIES COMPILE_OPTIONS -fobjc-arc)
@@ -72,7 +72,7 @@ target_include_directories(ej_qml_bridge PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRE
 target_compile_features(ej_qml_bridge PUBLIC cxx_std_23)
 target_link_libraries(ej_qml_bridge
     PUBLIC ej_ios_bridge Qt6::Core Qt6::Gui
-    PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
+    PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
 icl_relax_generated_warnings(ej_qml_bridge)
 
 if(ERROR_JOURNALING_BUILD_TESTS)

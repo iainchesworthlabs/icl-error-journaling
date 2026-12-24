@@ -383,6 +383,7 @@ Item {
 
         // Why dictation could not run, in a plain sentence (permission refused, no on-device recogniser, an error).
         Text {
+            textFormat: Text.PlainText
             objectName: "dictationMessage"
             width: parent.width
             visible: root.dictationMessage.length > 0

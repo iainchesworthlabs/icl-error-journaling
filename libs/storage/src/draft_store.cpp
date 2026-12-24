@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/draft_store.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/stored_log.hpp"
 
 namespace ej
@@ -72,6 +73,7 @@ void DraftStore::on_timer()
 
 Result<void, StorageError> DraftStore::write_pending()
 {
+    EJ_PROFILE_ZONE("draft: write");
     if (!m_Pending)
     {
         return {};

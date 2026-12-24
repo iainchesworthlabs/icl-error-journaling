@@ -37,18 +37,22 @@ ctest --preset linux-debug
 
 | Preset | Purpose |
 |---|---|
-| `linux-debug` | Debug with Tracy available (feature `profiling`) |
-| `linux-release` | Optimised build |
+| `linux-debug` | Debug, with Tracy started at launch |
+| `linux-release` | Optimised build, with Tracy started only by a switch |
 | `linux-asan-ubsan` | AddressSanitizer and UndefinedBehaviorSanitizer |
 | `linux-tsan` | ThreadSanitizer |
 | `linux-coverage` | Instrumented build for gcovr |
-| `macos-debug`, `macos-release` | The desktop program on a Mac, for iterating on the user interface; built with tests |
+| `macos-debug`, `macos-release` | The Mac application ([Mac](#mac)) for development, with Tracy; built with tests |
+| `macos-app-store` | The Mac application for the App Store ([Mac](#mac)), without Tracy and tests |
 | `ios-release` | The iPhone and iPad application (`apps/app`), unsigned, for a device, on a Mac with Xcode; no tests |
 | `ios-simulator` | The same for the iOS simulator. Not working with the aqtinstall kit and not in CI: the link fails because the kit's `qmltooling` plugin objects are built for the device only ("building for 'iOS-simulator', but linking in object file ... built for 'iOS'") |
 | `android-release` | The Android application, `arm64-v8a` and `armeabi-v7a`, Release: an unsigned APK (build preset `android-release`) and bundle (`android-release-bundle`), on Linux or Windows; no tests |
 | `android-emulator` | The same for an `x86_64` emulator, RelWithDebInfo, APK only; no tests |
 | `windows-msvc-release` | The Windows program and its tests; `desktop-build.yml` builds, tests and packages it |
 | `windows-msvc-asan` | AddressSanitizer on Windows, on the developer machine only |
+
+The Debug and Release presets, except Android's and `macos-app-store`, inherit the hidden `tracy` preset, which builds Tracy's client from the
+overlay port `cmake/ports/tracy`. [Profiling with Tracy](profiling.md) says when it runs and how to connect.
 
 Sanitizers, Tracy, coverage and fuzzing exclude each other. The configure step stops with a
 message when two are enabled.
@@ -169,6 +173,26 @@ python3 tools/ci/check_desktop_package.py dist/*.deb dist/*.rpm
 The packages are unsigned. Build a Linux package on the oldest system it is for (Ubuntu 24.04): a newer one links against a
 newer glibc. The program is `field-test` in the packages and `error-journaling` elsewhere. The icons come from
 `python3 tools/store/make_desktop_icons.py`; run it again after a change to `make_app_icon.py`. The user's data is not in the
-installed folder, and removing the package leaves it. A Mac has no package yet (`docs/plan/desktop.md`).
+installed folder, and removing the package leaves it.
+
+### Mac
+
+The Mac application is for Apple silicon and macOS 14.4 or later, the oldest system that Qt 6.12 supports. Installing it into a
+folder makes the bundle that the App Store asks for (`apps/app/packaging/macos.cmake`):
+
+```bash
+cmake --preset macos-app-store
+cmake --build --preset macos-app-store
+cmake --install build/macos-app-store --prefix dist
+python3 tools/ci/check_mac_app.py "dist/Field Test.app" --version <version>
+```
+
+The bundle in the build tree is for the tests: it has no Qt in it and no sandbox. The installed one runs in the App Sandbox
+and may read and write only the files that the user chooses, so `--data-dir` works for a folder in its container only.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `ERROR_JOURNALING_MACOS_BUILD_NUMBER` | empty | `CFBundleVersion`; the project version when empty |
+| `ERROR_JOURNALING_MACOS_SIGNING_IDENTITY` | `-` | The certificate that signs the bundle. `-` is an ad-hoc signature, which needs no Apple account |
 
 Put personal settings in `CMakeUserPresets.json`, which is ignored by git.

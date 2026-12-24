@@ -13,6 +13,7 @@ exclude_docs: |
   architecture.md
   building.md
   ci.md
+  profiling.md
   testing.md
   releasing.md
   accessibility-labels.md

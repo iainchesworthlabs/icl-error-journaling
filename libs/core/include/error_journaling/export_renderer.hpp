@@ -2,6 +2,7 @@
 #pragma once
 
 #include "error_journaling/export_format.hpp"
+#include "error_journaling/header_history.hpp"
 #include "error_journaling/ids.hpp"
 #include "error_journaling/interaction.hpp"
 #include "error_journaling/log.hpp"
@@ -32,6 +33,9 @@ struct ExportContext
     bool m_IncludeTotals = false;
     const TimeZoneProvider* m_Zones = nullptr;
     std::function<std::string_view(ErrorTypeId)> m_ErrorTypeName;
+    /// The current phrase of an error type, if it has one. An error line then has the phrase in place of the name;
+    /// the totals line always has the name.
+    std::function<std::optional<std::string>(ErrorTypeId)> m_ErrorPhrase;
     std::function<std::string_view(LocationId)> m_LocationName;
     std::function<const NoteTemplate*(NoteTemplateId)> m_Template;
     /// The order of the totals line: board order, then master-list order (PRF-10). An error type used in the log but
@@ -61,6 +65,22 @@ enum class RenderError
     /// An interaction entry with no name snapshot whose type the context does not know.
     UNKNOWN_INTERACTION_TYPE
 };
+
+/// What one entry says, without its time and prefix. Each text is on one line.
+struct EntryWords
+{
+    /// The name of the error or observation type, the name of the note template or the label of the changed field.
+    /// Empty for a free note.
+    std::string m_Type;
+    /// The words of its line, without the attached note.
+    std::string m_Text;
+    /// The attached note, or empty.
+    std::string m_Note;
+};
+
+/// `history` is the history of the log that holds the entry.
+[[nodiscard]] Result<EntryWords, RenderError> render_entry_words(const Entry& entry, const HeaderHistory& history,
+                                                                 const ExportContext& context);
 
 /// The header block from the log's initial values: five lines, no trailing newline.
 [[nodiscard]] Result<std::string, RenderError> render_header(const Log& log, const ExportContext& context);

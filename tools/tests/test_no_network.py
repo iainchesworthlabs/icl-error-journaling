@@ -46,11 +46,36 @@ class NoNetworkCheckTest(unittest.TestCase):
     def test_cmake_find_package_fails(self) -> None:
         self.assertTrue(self.problems("apps/app/CMakeLists.txt", "find_package(Qt6 REQUIRED COMPONENTS Quick Network)"))
 
+    def test_profiler_may_use_the_network(self) -> None:
+        self.assertEqual(self.problems("libs/profiling/src/a.cpp", "#include <QNetworkInterface>"), [])
+        self.assertEqual(self.problems("libs/profiling/CMakeLists.txt", "target_link_libraries(x PRIVATE Qt6::Network)"), [])
+
+    def test_profiler_names_no_remote_url(self) -> None:
+        self.assertTrue(self.problems("libs/profiling/src/a.cpp", 'open("https://example.com/upload");'))
+
     def test_cmake_comment_passes(self) -> None:
         self.assertEqual(self.problems("apps/app/CMakeLists.txt", "# never Qt6::Network"), [])
 
     def test_remote_url_in_qml_fails(self) -> None:
         self.assertTrue(self.problems("apps/app/qml/A.qml", 'Image { source: "https://example.com/a.png" }'))
+
+    def formats(self, text: str) -> list[str]:
+        return network_check.check_text_formats("apps/app/qml/A.qml", text)
+
+    def test_value_in_a_text_without_a_format_fails(self) -> None:
+        self.assertEqual(len(self.formats("Text {\n    id: a\n    text: root.name\n}\n")), 1)
+        self.assertEqual(len(self.formats('Text { text: qsTr("From %1").arg(root.name) }')), 1)
+        self.assertEqual(len(self.formats("delegate: Text {\n    text: modelData\n}\n")), 1)
+
+    def test_format_of_a_nested_item_does_not_count(self) -> None:
+        nested = "Text {\n    text: a\n    Text {\n        textFormat: Text.PlainText\n        text: b\n    }\n}\n"
+        self.assertEqual(len(self.formats(nested)), 1)
+
+    def test_text_with_a_format_or_a_literal_passes(self) -> None:
+        self.assertEqual(self.formats("Text {\n    textFormat: Text.PlainText\n    text: root.name\n}\n"), [])
+        self.assertEqual(self.formats('Text {\n    text: qsTr("Share")\n}\n'), [])
+        self.assertEqual(self.formats('Text { text: "+" }'), [])
+        self.assertEqual(self.formats("// Text { text: name }\n"), [])
 
     def test_project_pages_pass(self) -> None:
         for url in ("https://github.com/iainchesworthlabs/icl-error-journaling",

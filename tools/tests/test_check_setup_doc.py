@@ -62,8 +62,8 @@ class SetupDocCheck(unittest.TestCase):
             self.assertEqual(doc_check.main(["--root", str(self.root)]), 2)
 
     def test_a_key_the_reader_accepts_must_be_listed(self) -> None:
-        self.change(doc_check.CPP, '{"id", "name", "retired", "board_position"}',
-                    '{"id", "name", "retired", "board_position", "colour"}')
+        self.change(doc_check.CPP, '{"id", "name", "retired", "board_position"',
+                    '{"id", "name", "retired", "colour", "board_position"')
         self.assertTrue(any("`colour`" in p and "does not list" in p for p in self.problems()))
 
     def test_a_key_the_reader_does_not_accept_must_not_be_listed(self) -> None:

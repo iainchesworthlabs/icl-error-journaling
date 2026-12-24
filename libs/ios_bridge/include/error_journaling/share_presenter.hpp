@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 namespace ej::bridge
@@ -39,7 +40,9 @@ public:
     void present(ShareRequest request, ShareCallback done);
 
     /// Shares `file` and removes it when the sheet has ended, or at once when the request is refused.
-    void present_temporary_file(const std::filesystem::path& file, ShareCallback done);
+    /// `anchor` is the control the popover points at (`ShareRequest::m_Anchor`).
+    void present_temporary_file(const std::filesystem::path& file, ShareCallback done,
+                                std::optional<ShareAnchor> anchor = std::nullopt);
 
 private:
     struct State;

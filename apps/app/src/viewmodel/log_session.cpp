@@ -7,6 +7,7 @@
 #include "error_journaling/header_history.hpp"
 #include "error_journaling/header_values.hpp"
 #include "error_journaling/log_repository.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/utf8.hpp"
 #include "viewmodel/export_context_builder.hpp"
 #include "viewmodel/interaction_types.hpp"
@@ -147,6 +148,7 @@ void LogSession::set_state(State state)
 
 void LogSession::start_load()
 {
+    EJ_PROFILE_ZONE("session: load");
     if (m_Loading)
     {
         return;
@@ -210,6 +212,7 @@ void LogSession::start_load()
 
 void LogSession::finish_load(Result<Loaded, StorageError> result)
 {
+    EJ_PROFILE_ZONE("session: loaded");
     m_Loading = false;
     if (!result)
     {
@@ -585,6 +588,7 @@ QString LogSession::recordErrorEntry(const QString& errorTypeId)
 
 std::optional<EntryId> LogSession::record_error(const QString& errorTypeId)
 {
+    EJ_PROFILE_ZONE("session: record error");
     constexpr const char* OPERATION = "recordError";
     if (!can_write(OPERATION))
     {
@@ -637,6 +641,7 @@ std::optional<EntryId> LogSession::record_error(const QString& errorTypeId)
 
 bool LogSession::attachDraft(const QString& entryId)
 {
+    EJ_PROFILE_ZONE("session: attach note");
     constexpr const char* OPERATION = "attachDraft";
     if (!can_write(OPERATION))
     {
@@ -725,6 +730,7 @@ QString LogSession::location_id() const
 
 QString LogSession::recordInteractionEntry(const QString& typeId)
 {
+    EJ_PROFILE_ZONE("session: record observation");
     constexpr const char* OPERATION = "recordInteraction";
     if (!can_write(OPERATION))
     {
@@ -877,6 +883,7 @@ bool LogSession::addTemplatedNote(const QString& templateId, const QString& valu
 
 bool LogSession::add_note_entry(const char* operation, NoteEntry body, const QString& submitted, bool free_text)
 {
+    EJ_PROFILE_ZONE("session: add note");
     if (!can_write(operation))
     {
         return false;
@@ -1385,6 +1392,7 @@ void LogSession::arm_draft_timer()
 
 void LogSession::flushDraft()
 {
+    EJ_PROFILE_ZONE("session: flush draft");
     write_draft_now();
 }
 
@@ -1403,6 +1411,7 @@ void LogSession::write_draft_now()
     {
         if (!alive.expired() && !result)
         {
+            m_DraftDirty = true; // the next flush tries again
             fail_write("saveDraft", tr("The app could not keep your note. Try again."));
         }
     };
