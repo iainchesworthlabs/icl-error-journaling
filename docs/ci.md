@@ -22,6 +22,7 @@ commit SHA. Dependabot proposes the SHA bump; the pull request also needs
 | Weekly | Workflow analysis with zizmor (`zizmor.yml`, Mondays); Dependabot's updates of the actions, vcpkg, Ruby and Python packages (`.github/dependabot.yml`), with `dependabot-auto-merge.yml` turning on auto-merge |
 | Hourly | The Actions cache prune (`cache-prune.yml`, below) |
 | Every 15 minutes | Cancel the runs of merge-queue entries that are gone (`cancel-orphan-queue-runs.yml`, below) |
+| Pull request opened, edited, reopened or marked ready | Remove the attribution footer from its description (`strip-pr-footer.yml`, not required, below) |
 | Manual run of the Stage 2 exit gate | The kill harness at 10,000 random kills on Linux and macOS (`kill-gate.yml`) |
 | Tag `v*` | Release: the source archive, and the signed iOS build for TestFlight |
 | Manual run of Store metadata | `store-metadata.yml` uploads the listing in `store/` to App Store Connect or the Play Console with fastlane (`fastlane/Fastfile`, pinned in `Gemfile.lock`). It never uploads a build, submits for review, releases or starts a rollout; `tools/tests/test_store_upload_guard.py` fails if it would. Given `build`, the number of a build that is already processed in TestFlight, it attaches that build to the version and reads it back (deliver would do that only when it submits); `inspect` prints each version's build and the latest builds with their processing state. With `screenshots_run` (a push-to-`develop` `ci.yml` run) it downloads that run's `screenshots` artifact and stages the iPhone and iPad sets for deliver (`tools/store/stage_appstore_screenshots.py`); the job has `actions: read` for that. Only from `develop` or a tag (Stage 11, 11.7) |
@@ -30,6 +31,10 @@ commit SHA. Dependabot proposes the SHA bump; the pull request also needs
 fragment and the licence data. `tools/ci/precheck.py` runs the same checks before a push. The job reads the pull request text
 from the event that started the run. An edit to the title or the description starts no run, and a re-run of the job reads the
 old text, so a corrected description is checked at the next push.
+
+`strip-pr-footer.yml` removes the attribution footer that a web session adds to a description, which Policy refuses. The
+Policy run that starts with the pull request still reads the footer and fails. Open the pull request as a draft and mark it
+ready after the footer is gone: that starts the checks with the clean description.
 
 The Plan job reads `.github/ci/plan.json`. A change to documentation only builds nothing. A path
 the plan does not recognise builds everything.

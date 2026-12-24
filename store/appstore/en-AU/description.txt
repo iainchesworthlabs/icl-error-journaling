@@ -1,32 +1,37 @@
-Field Test is an error log for people who run software and hardware testing sessions.
+Field Test is an error log for persons who do software and hardware tests.
 
-Each common error has its own tile on the board. Double-tap the tile and the error goes into the day's log with the local time. Notes, templated notes and changes to the day's header, such as a new software version, go into the same journal, in time order.
+Each common error has its own tile on the board. Double-tap the tile to log the error with the local time. The log also contains your notes and the changes to the header, for example a new software version. All the entries are in time sequence.
 
-At the end of the day, share the log as plain text through the share sheet: to a chat app, Mail, Files or the clipboard.
+At the end of the day, share the log as plain text. You can send it to a chat app, Mail, Files or the clipboard.
 
 ON THE BOARD
-• Up to 11 error tiles plus Other, each with its own colour and a running count
-• Undo for a mis-tap
-• Free-text notes, and note templates for the things you write every day
-• Dictate a note: tap the microphone and speak, where the phone can recognise speech without the internet. Recognition happens on the phone, so no sound or text leaves it
+• A maximum of 11 error tiles and the Other tile, each with a colour and a count
+• Undo for an accidental entry
+• Notes, and note templates for the text that you write each day
+• Dictation, if your device can recognise speech without the internet
 
-OBSERVATIONS, IF YOU WANT THEM
-Observations is an optional second board. It is off until you switch it on in Settings. Use it for what you did around the unit as well as what went wrong. Make your own tile types, such as "Paired with [person]", and pick the people from a short list you keep on the device. Names are kept in their own store, never in the log or a setup file, and a shared log writes them as initials unless you choose otherwise.
+When you dictate a note, your device changes the speech into text. The app does not send sound or text.
 
-THE DAY'S LOG
-• A header with the tester, date, unit, number suffix (such as UNIT-27-prod), location and software version
-• Other versions, such as a phone app, with a name and number of their own
-• Changes to the header during the day are logged with their time
-• Review, edit, copy or delete any entry
-• Earlier days kept in History
+OPTIONAL OBSERVATIONS BOARD
+Observations is an optional second board. To use it, set it to on in Settings. Use this board for the work that you did near the unit. You can make your own tile types, for example "Paired with [person]". Then, you can select the person from a short list.
 
-SET UP YOUR WAY
-• Set up the board by hand, or import a setup file shared from a Mac or another device
-• Light and dark appearance, and larger text
-• On iPad, the board and the log side by side in landscape
+The list of names stays on your device. The names are not in a setup file. A shared log shows initials, unless you select a different option in Settings.
 
-PRIVATE BY DESIGN
-Field Test has no account, no network access, no analytics and no advertising. Your log stays on your device, protected by the device's data protection, and leaves it only when you share it.
+THE LOG FOR THE DAY
+• A header with the tester, date, unit, location and software version
+• An optional suffix for the unit number, for example UNIT-27-prod
+• The versions of other software, for example a phone app
+• An entry with the time for each change to the header
+• Functions to review, edit, copy or delete an entry
+• The logs of previous days in History
+
+YOUR SETUP
+• Set up the board manually, or import a setup file from a Mac or a different device
+• Use the light or dark appearance, and larger text
+• On iPad, see the board and the log at the same time in landscape
+
+PRIVACY
+Field Test has no account, no internet access, no analytics and no advertising. Your log stays on your device, and the data protection of the device protects it. The log goes out of the device only when you share it.
 
 OPEN SOURCE
-The source code is published on GitHub under the GNU General Public License, version 3 or later.
+The source code is available on GitHub. The licence is the GNU General Public License, version 3 or later.
