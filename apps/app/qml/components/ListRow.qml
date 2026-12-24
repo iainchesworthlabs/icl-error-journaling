@@ -110,6 +110,7 @@ Item {
     Text {
         id: label
 
+        textFormat: Text.PlainText
         objectName: "rowLabel"
         x: leading.visible ? leading.x + leading.width + root.gap : Theme.space.rowPadding
         y: (root.height - height) / 2
@@ -157,6 +158,7 @@ Item {
         Text {
             id: valueText
 
+            textFormat: Text.PlainText
             objectName: "rowValue"
             x: valueBox.padding
             y: (valueBox.height - height) / 2

@@ -323,6 +323,7 @@ Item {
         Text {
             id: labelText
 
+            textFormat: Text.PlainText
             objectName: "tileLabel"
             anchors.left: parent.left
             anchors.right: parent.right
@@ -373,6 +374,7 @@ Item {
             Text {
                 id: badgeText
 
+                textFormat: Text.PlainText
                 objectName: "tileBadgeText"
                 anchors.centerIn: parent
                 text: root.count >= root.badgeLimit ? qsTr("%1+").arg(root.badgeLimit) : root.count

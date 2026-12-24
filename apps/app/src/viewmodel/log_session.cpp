@@ -1403,6 +1403,7 @@ void LogSession::write_draft_now()
     {
         if (!alive.expired() && !result)
         {
+            m_DraftDirty = true; // the next flush tries again
             fail_write("saveDraft", tr("The app could not keep your note. Try again."));
         }
     };

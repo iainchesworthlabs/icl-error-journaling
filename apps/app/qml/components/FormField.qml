@@ -86,6 +86,7 @@ Item {
     Text {
         id: heading
 
+        textFormat: Text.PlainText
         x: Theme.space.tileGap / 2
         width: parent.width - 2 * x
         height: visible ? implicitHeight + Theme.space.tileGap : 0
@@ -142,6 +143,7 @@ Item {
         Text {
             id: prefix
 
+            textFormat: Text.PlainText
             objectName: "formPrefix"
             x: Theme.space.rowPadding
             y: (box.height - height) / 2
@@ -213,6 +215,7 @@ Item {
         Text {
             id: messageText
 
+            textFormat: Text.PlainText
             objectName: "formMessageText"
             x: root.invalid ? messageIcon.width + Theme.border.otherWidth * 4 : 0
             y: Theme.space.tileGap

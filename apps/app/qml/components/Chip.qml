@@ -63,6 +63,7 @@ Item {
         // The width of the name on one line, which the chip asks for before it is limited.
         readonly property real implicitWidthUnwrapped: metrics.advanceWidth
 
+        textFormat: Text.PlainText
         anchors.fill: parent
         anchors.leftMargin: Theme.space.sectionGap + root.iconRoom
         anchors.rightMargin: Theme.space.sectionGap
