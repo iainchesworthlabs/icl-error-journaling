@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The desktop packages: a Windows installer, and a .deb, .rpm and .tar.gz for Linux. Included by apps/app/CMakeLists.txt when
-# the build is not for a phone. macOS has the installed bundle only; its package is the App Store's (docs/plan/desktop.md).
+# The desktop application: a Windows installer, a .deb, .rpm and .tar.gz for Linux, and the Mac bundle. Included by
+# apps/app/CMakeLists.txt when the build is not for a phone. The Mac has no CPack package: it goes out through the App Store.
 #
 #   cmake --build --preset <preset> && cpack --config build/<preset>/CPackConfig.cmake
 
 set(EJ_PUBLISHER "Iain Chesworth Labs")
 include("${CMAKE_CURRENT_LIST_DIR}/windows.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/linux.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/macos.cmake")
 
 function(ej_configure_desktop_app target)
     if(ICL_PLATFORM STREQUAL "windows")
@@ -14,10 +15,7 @@ function(ej_configure_desktop_app target)
     elseif(ICL_PLATFORM STREQUAL "linux")
         ej_configure_linux_app(${target})
     else()
-        icl_install_qt_app(${target}
-            BUNDLE_IDENTIFIER ${ERROR_JOURNALING_APPLICATION_ID}
-            DISPLAY_NAME "${ERROR_JOURNALING_DISPLAY_NAME}"
-            NOTICE_EXCLUDE catch2)
+        ej_configure_macos_app(${target})
     endif()
 endfunction()
 

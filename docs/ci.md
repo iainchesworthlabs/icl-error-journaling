@@ -184,9 +184,9 @@ filter keeps from running never reports. It installs Qt's iOS kit and the macOS 
 looks inside the device bundle (`apps/app/packaging/ios/verify_app.sh`); it needs no secret. The signed build and the TestFlight upload are the `ios` job of `release.yml`
 (`docs/releasing.md`).
 
-`desktop-build.yml` builds the Windows installer and the Linux packages, unsigned. It looks inside them
-(`tools/ci/check_desktop_package.py`), installs them on the runner, starts the installed program, and uploads the packages as
-artifacts for 14 days. It also runs the tests on Windows. It has the path filters of `ios-build.yml` for the same reason: a
+`desktop-build.yml` builds the Windows installer, the Linux packages and the Mac application, with no certificate. It looks
+inside them (`tools/ci/check_desktop_package.py`, `tools/ci/check_mac_app.py`), installs them on the runner, starts the
+installed program, and uploads them as artifacts for 14 days. It also runs the tests on Windows. It has the path filters of `ios-build.yml` for the same reason: a
 pull request runs it only when it touches the packaging or the Windows code, and a push to `develop` runs it for every change
 to the app. `ci.yml` has no Windows leg. Android is built and smoke-tested, and not released. Run every leg on a
 branch with `gh workflow run ci.yml --ref <branch>`, the iOS build with `gh workflow run ios-build.yml --ref <branch>`, and the
