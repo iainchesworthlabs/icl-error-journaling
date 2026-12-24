@@ -6,8 +6,8 @@
 /// Asks the application to log the error type with this id. Defined in shortcuts.mm. Call it on the main thread.
 void ej_shortcut_log_requested(const char* type_id);
 
-/// The file that holds the error types the action offers, as a JSON array of {"id", "name"}. Defined in shortcuts.mm. The
-/// caller frees the string.
+/// The file that holds the error types the action offers, as a JSON array of {"id", "name"}. Defined in shortcuts.mm.
+/// The caller frees the string.
 char* ej_shortcut_types_path(void);
 
 /// Tells the system that the list of error types changed. Defined in Swift.
