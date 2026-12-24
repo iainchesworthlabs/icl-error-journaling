@@ -13,6 +13,11 @@
 # delayed-init-option.patch exports TRACY_DELAYED_INIT, which Tracy's CMake has no option for, and
 # listen-again.patch adds tracy::ListenAgain(), which opens the port again after iOS suspended the program and took it.
 # No tool is built.
+
+# Static on Windows too, where the triplet asks for a DLL: the Windows package takes only Qt's DLLs with it, and a program
+# without its TracyClient.dll does not start.
+vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
+
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO wolfpld/tracy
