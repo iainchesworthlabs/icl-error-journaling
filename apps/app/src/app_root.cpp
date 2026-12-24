@@ -2,6 +2,7 @@
 #include "app_root.hpp"
 
 #include "error_journaling/file_journal.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/recovery.hpp"
 #include "error_journaling/sqlite_log_repository.hpp"
 #include "error_journaling/storage_location.hpp"
@@ -129,6 +130,7 @@ public:
         : m_Location(options.m_Root),
           m_Config(options.m_ConfigFile.empty() ? options.m_Root / "configuration.json" : options.m_ConfigFile)
     {
+        EJ_PROFILE_ZONE("storage: start");
         static const SystemClock system_clock;
         const Clock& clock = options.m_Clock != nullptr ? *options.m_Clock : system_clock;
 
@@ -215,6 +217,7 @@ private:
 
 StartedStorage start_sqlite_storage(const StoreOptions& options)
 {
+    EJ_PROFILE_ZONE("app: wait for storage");
     auto handshake = std::make_shared<Handshake>();
     StartedStorage started;
     started.m_Gateway = std::make_unique<vm::ThreadedStorageGateway>(

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/board_model.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "viewmodel/log_document.hpp"
 
 #include <QCoreApplication>
@@ -244,6 +245,7 @@ bool BoardModel::board_empty() const
 
 void BoardModel::refresh_everything()
 {
+    EJ_PROFILE_ZONE("board: make tiles");
     const bool was_empty = board_empty();
     Built built = build();
     m_Tiles = std::move(built.m_Tiles);
@@ -258,6 +260,7 @@ void BoardModel::refresh_everything()
 
 void BoardModel::refresh_counts()
 {
+    EJ_PROFILE_ZONE("board: counts");
     Built built = build();
 
     int first = BOARD_ROWS;

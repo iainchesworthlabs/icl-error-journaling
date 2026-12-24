@@ -2,6 +2,7 @@
 #include "viewmodel/day_watcher.hpp"
 
 #include "error_journaling/day_prompt.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/timestamp.hpp"
 
 #include <QDate>
@@ -77,6 +78,7 @@ bool DayWatcher::shareFirst()
 
 void DayWatcher::check()
 {
+    EJ_PROFILE_ZONE("day: check");
     if (ready_document() == nullptr)
     {
         // The log is still loading (or there is none yet): the check is made once the session is `OPEN`.

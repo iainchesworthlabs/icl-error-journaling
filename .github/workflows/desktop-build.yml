@@ -91,6 +91,8 @@ jobs:
 
       - name: Set up vcpkg
         uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+        with:
+          cache-key-suffix: profiling
 
       - name: Install the packaging tools (Linux)
         if: runner.os == 'Linux'
@@ -233,13 +235,13 @@ jobs:
 
       # The tests run on a Mac in ci.yml.
       - name: Configure
-        run: cmake --preset macos-release -DERROR_JOURNALING_BUILD_TESTS=OFF -DERROR_JOURNALING_MACOS_BUILD_NUMBER="$GITHUB_RUN_NUMBER"
+        run: cmake --preset macos-app-store -DERROR_JOURNALING_MACOS_BUILD_NUMBER="$GITHUB_RUN_NUMBER"
 
       - name: Build
-        run: cmake --build --preset macos-release -- -k 0
+        run: cmake --build --preset macos-app-store -- -k 0
 
       - name: Install the application into a folder
-        run: cmake --install build/macos-release --prefix dist
+        run: cmake --install build/macos-app-store --prefix dist
 
       - name: Check the application
         run: |

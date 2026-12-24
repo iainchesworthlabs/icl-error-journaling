@@ -1,0 +1,1 @@
+libs/profiling/*/error_journaling/profiling/zones.hpp  # the profiling macros: a Tracy zone needs a static source location made at the line it measures, which only a macro can make
