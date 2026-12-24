@@ -9,6 +9,7 @@
 // off.
 // clang-format off
 #include "settings_rig.hpp"
+#include "support/fake_profiler.hpp"
 #include "support/fake_sources.hpp"
 #include "viewmodel/board_model.hpp"
 #include "viewmodel/whats_new_state.hpp"
@@ -29,6 +30,7 @@
 #include <QSignalSpy>
 #include <QString>
 #include <QStyleHints>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QVariant>
 #include <algorithm>
@@ -1234,6 +1236,118 @@ TEST_CASE(
     }
     fixture.m_Ui.advance(16ms);
     CHECK(fixture.shown(QStringLiteral("settingsTiming")) == nullptr);
+}
+
+TEST_CASE("settings.developer: a Debug or a TestFlight build lists the Developer page on About, and Back returns there",
+          "[ui][settings_screen][developer]")
+{
+    FakeProfiler profiler;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::TESTFLIGHT, viewmodel::DeveloperSettings(),
+                                        profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    CHECK(fixture.shown(QStringLiteral("settingsTiming")) == nullptr);
+    fixture.reveal_and_open(QStringLiteral("aboutDeveloperRow"));
+    CHECK(fixture.depth() == 3);
+    CHECK(fixture.shown(QStringLiteral("developerProfiling")) != nullptr);
+    CHECK(fixture.require(QStringLiteral("developerProfilingSwitch"))->property("checked").toBool());
+    fixture.go_back();
+    CHECK(fixture.depth() == 2);
+    CHECK(fixture.shown(QStringLiteral("aboutBuild")) != nullptr);
+}
+
+TEST_CASE("settings.developer: an App Store build shows the Developer row only after five taps in the changelog",
+          "[ui][settings_screen][developer]")
+{
+    FakeProfiler profiler;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::APP_STORE, viewmodel::DeveloperSettings(),
+                                        profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    const auto tap_changelog = [&fixture](int times)
+    {
+        fixture.open_page(QStringLiteral("aboutVersion"));
+        for (int i = 0; i < times; ++i)
+        {
+            fixture.m_Ui.tap(fixture.require(QStringLiteral("releaseVersion")));
+        }
+        fixture.m_Ui.advance(16ms);
+        fixture.go_back();
+    };
+    CHECK(fixture.shown(QStringLiteral("aboutDeveloperRow")) == nullptr);
+    tap_changelog(5);
+    CHECK(fixture.shown(QStringLiteral("aboutDeveloperRow")) != nullptr);
+    tap_changelog(5);
+    CHECK(fixture.shown(QStringLiteral("aboutDeveloperRow")) == nullptr);
+    CHECK(profiler.m_Starts == 0);
+}
+
+TEST_CASE("settings.developer: the switches start the profiler and ask the next launch to wait, and the addresses show",
+          "[ui][settings_screen][developer]")
+{
+    const QTemporaryDir folder;
+    FakeProfiler profiler;
+    const viewmodel::DeveloperSettings kept(folder.filePath(QStringLiteral("developer.ini")));
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::APP_STORE, kept, profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    fixture.open_page(QStringLiteral("aboutVersion"));
+    for (int i = 0; i < 5; ++i)
+    {
+        fixture.m_Ui.tap(fixture.require(QStringLiteral("releaseVersion")));
+    }
+    fixture.m_Ui.advance(16ms);
+    fixture.go_back();
+    fixture.reveal_and_open(QStringLiteral("aboutDeveloperRow"));
+    CHECK(fixture.shown(QStringLiteral("developerAddresses")) == nullptr);
+
+    fixture.tap(QStringLiteral("developerProfilingSwitch"));
+    CHECK(profiler.m_Starts == 1);
+    CHECK(kept.profiling().value_or(false));
+    CHECK(fixture.text_of(QStringLiteral("developerAddress")) == "192.0.2.78");
+
+    fixture.tap(QStringLiteral("developerWaitSwitch"));
+    CHECK(kept.launch_wait());
+
+    // Off takes effect when the application is closed, and the page says so.
+    fixture.tap(QStringLiteral("developerProfilingSwitch"));
+    CHECK(fixture.shows(QStringLiteral("stops when you close the app")));
+}
+
+TEST_CASE("settings.developer: a build with no profiler says so and has no switch", "[ui][settings_screen][developer]")
+{
+    FakeProfiler profiler;
+    profiler.m_Available = false;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::DEBUG, viewmodel::DeveloperSettings(), profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    fixture.reveal_and_open(QStringLiteral("aboutDeveloperRow"));
+    CHECK(fixture.text_of(QStringLiteral("developerNote")) == "This build has no profiler.");
+    CHECK(fixture.shown(QStringLiteral("developerProfilingSwitch")) == nullptr);
+    CHECK(fixture.shown(QStringLiteral("developerWaitSwitch")) == nullptr);
+}
+
+TEST_CASE("settings.developer: the page passes the checks in light and dark, with the profiler on",
+          "[ui][settings_screen][developer][a11y]")
+{
+    FakeProfiler profiler;
+    profiler.m_Started = true;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::TESTFLIGHT, viewmodel::DeveloperSettings(),
+                                        profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    fixture.reveal_and_open(QStringLiteral("aboutDeveloperRow"));
+    for (const bool dark : {false, true})
+    {
+        fixture.m_Ui.set_dark(dark);
+        INFO((dark ? "dark" : "light"));
+        expect_clean(check_everything(fixture.m_Ui, min_target));
+    }
 }
 
 TEST_CASE("settings.about: the source row asks for the address of the repository and opens no page",
