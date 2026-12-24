@@ -7,6 +7,8 @@ At the end of the day, share the log as plain text. You can send it to a chat ap
 ON THE BOARD
 • A maximum of 11 error tiles and the Other tile, each with a colour and a count
 • Undo for an accidental entry
+• On iPhone and iPad, an error from the Action Button, the Shortcuts app or a Lock Screen widget
+• Optional details for an error type, for example "Expected" and "Actual"
 • Notes, and note templates for the text that you write each day
 • Dictation, if your device can recognise speech without the internet
 
@@ -24,14 +26,17 @@ THE LOG FOR THE DAY
 • An entry with the time for each change to the header
 • Functions to review, edit, copy or delete an entry
 • The logs of previous days in History
+• The number of errors of each type for the last 7 days, the last 30 days or all days
+• A CSV file of the entries of several days, for a spreadsheet
 
 YOUR SETUP
 • Set up the board manually, or import a setup file from a Mac or a different device
+• Use a different board for each location
 • Use the light or dark appearance, and larger text
 • On iPad, see the board and the log at the same time in landscape
 
 PRIVACY
-Field Test has no account, no internet access, no analytics and no advertising. Your log stays on your device, and the data protection of the device protects it. The log goes out of the device only when you share it.
+Field Test has no account, no internet access, no analytics and no advertising. Your log stays on your device, and the data protection of the device protects it. The log goes out of the device only when you share or export it.
 
 OPEN SOURCE
 The source code is available on GitHub. The licence is the GNU General Public License, version 3 or later.

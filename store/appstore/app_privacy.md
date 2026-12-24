@@ -1,6 +1,7 @@
 # App Store App Privacy and export compliance: drafted answers
 
-These answers follow what the code does: the app makes no network connection (`tools/ci/check_no_network.py`).
+These answers follow what the code does: the app makes no connection to the internet (`tools/ci/check_no_network.py`).
+The profiler, off in the App Store version, listens on the local network only (`docs/profiling.md`).
 
 ## App Privacy
 
@@ -16,6 +17,7 @@ The label shown on the store is **Data Not Collected**. It still holds with the 
 |---|---|
 | People list and Observations entries | Names are in `people.jsonl` and the `person` table on the device only. An entry holds a person's id, never the name. They are not in a log's journal or in the setup file, there is no export of the list, and a shared log writes initials by default. Forget removes a name from the device. The app sends nothing (`tools/ci/check_no_network.py`) |
 | Dictation | Microphone and speech recognition, on the device (`requiresOnDeviceRecognition`; Android's on-device recogniser). The sound is not recorded and no sound or text is sent. `Info.plist.in` holds the two usage texts |
+| Profiler | Off in the App Store version until a person turns it on from the hidden Developer page. A computer on the same network reads times and data about the device. The developer receives nothing unless it is the developer's own computer, and no log, no note and no name of a person in them is sent |
 
 ## Privacy manifest (`PrivacyInfo.xcprivacy`, task 11.2)
 

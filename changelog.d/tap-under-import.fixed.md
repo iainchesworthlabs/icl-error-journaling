@@ -1,1 +1,0 @@
-**"Use this setup" does not open the file picker again.** On the first launch the tap also reached the "Import a setup file" button in the same place under the confirmation, so the picker opened over the new board.

@@ -1,1 +1,0 @@
-**Sharing a log and "Share to" work on Android 9 to 12.** They used a function that exists only from Android 13. The app also refuses a shared file address that is not a content address. Not yet run on a device.
