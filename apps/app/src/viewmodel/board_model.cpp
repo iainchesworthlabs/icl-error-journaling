@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/board_model.hpp"
 
+#include "error_journaling/header_history.hpp"
 #include "error_journaling/profiling/zones.hpp"
+#include "error_journaling/timestamp.hpp"
 #include "viewmodel/log_document.hpp"
 
 #include <QCoreApplication>
@@ -44,9 +46,47 @@ QString tile_colour_name(int slot)
     }
 }
 
-BoardLayout board_layout(const Configuration& configuration)
+namespace
+{
+
+/// The location `at` when it is in use and has a board of its own.
+const Location* location_with_board(const Configuration& configuration, const std::optional<LocationId>& at)
+{
+    if (!at)
+    {
+        return nullptr;
+    }
+    const auto found = std::ranges::find(configuration.m_Locations, *at, &Location::m_Id);
+    return found != configuration.m_Locations.end() && !found->m_Retired && found->m_Board ? &*found : nullptr;
+}
+
+} // namespace
+
+bool has_own_board(const Configuration& configuration, const std::optional<LocationId>& at)
+{
+    return location_with_board(configuration, at) != nullptr;
+}
+
+BoardLayout board_layout(const Configuration& configuration, const std::optional<LocationId>& at)
 {
     BoardLayout layout;
+    if (const Location* location = location_with_board(configuration, at); location != nullptr)
+    {
+        for (std::size_t position = 0; position < layout.size(); ++position)
+        {
+            const std::optional<ErrorTypeId>& wanted = (*location->m_Board)[position];
+            if (!wanted)
+            {
+                continue;
+            }
+            const auto type = std::ranges::find(configuration.m_ErrorTypes, *wanted, &ErrorType::m_Id);
+            if (type != configuration.m_ErrorTypes.end() && !type->m_Retired)
+            {
+                layout[position] = static_cast<std::size_t>(type - configuration.m_ErrorTypes.begin());
+            }
+        }
+        return layout;
+    }
     for (std::size_t i = 0; i < configuration.m_ErrorTypes.size(); ++i)
     {
         const ErrorType& type = configuration.m_ErrorTypes[i];
@@ -62,6 +102,16 @@ BoardLayout board_layout(const Configuration& configuration)
         }
     }
     return layout;
+}
+
+std::optional<LocationId> location_of(const LogDocument* document)
+{
+    if (document == nullptr || !document->ready())
+    {
+        return std::nullopt;
+    }
+    const HeaderValues header = HeaderHistory(document->log()).at(UtcMillis::max());
+    return header.m_Location ? header.m_Location->m_Id : std::nullopt;
 }
 
 std::unordered_map<ErrorTypeId, int> live_error_counts(const Log& log)
@@ -208,7 +258,8 @@ BoardModel::Built BoardModel::build() const
 
     const Configuration& configuration = m_Configuration.configuration();
     std::unordered_map<ErrorTypeId, std::size_t> row_of;
-    const BoardLayout layout = board_layout(configuration);
+    const LogDocument* document = m_Log.document();
+    const BoardLayout layout = board_layout(configuration, location_of(document));
     for (std::size_t position = 0; position < layout.size(); ++position)
     {
         if (!layout[position])
@@ -224,7 +275,6 @@ BoardModel::Built BoardModel::build() const
     }
 
     // Counts come from the mirror of the open document and from nothing else. A document that is not ready has no log.
-    const LogDocument* document = m_Log.document();
     if (document != nullptr && document->ready())
     {
         for (const auto& [type, count] : live_error_counts(document->log()))
@@ -261,6 +311,7 @@ void BoardModel::refresh_everything()
 void BoardModel::refresh_counts()
 {
     EJ_PROFILE_ZONE("board: counts");
+    const bool was_empty = board_empty();
     Built built = build();
 
     int first = BOARD_ROWS;
@@ -297,6 +348,11 @@ void BoardModel::refresh_counts()
     {
         emit countsChanged();
     }
+    // Undo of a change of location brings the other board back.
+    if (board_empty() != was_empty)
+    {
+        emit boardEmptyChanged();
+    }
 }
 
 void BoardModel::on_configuration_changed(const ConfigurationSource&)
@@ -321,8 +377,14 @@ void BoardModel::on_open_log_event(const LogChange& change)
         break;
     case Kind::HEADER_CORRECTED:
     case Kind::HEADER_CHANGED:
+        // Another location can have another board.
+        if (build().m_Tiles != m_Tiles)
+        {
+            refresh_everything();
+        }
+        break;
     case Kind::SHARED:
-        break; // no tile shows these
+        break; // no tile shows this
     }
 }
 

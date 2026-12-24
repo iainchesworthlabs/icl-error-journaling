@@ -1468,6 +1468,28 @@ void scene_version_time(Phone& phone)
     phone.play();
 }
 
+/// North Site, the location of Today's details, gets a board of its own.
+void scene_board_for_location(Phone& phone)
+{
+    fill_header(phone);
+    phone.choose_tab(SETTINGS_TAB);
+    phone.tap(QStringLiteral("settingsBoardFor"));
+    phone.play();
+    phone.tap(QStringLiteral("boardFor_00000000-0000-4000-8000-0000000000b1"));
+    phone.tap(QStringLiteral("navTrailing"), phone.need(QStringLiteral("boardForBar")));
+    phone.play();
+    REQUIRE(phone.services.root().settings()->moveBoardTile(8, 1).isEmpty());
+    phone.services.settle();
+    phone.play();
+}
+
+void scene_board_locations(Phone& phone)
+{
+    scene_board_for_location(phone);
+    phone.tap(QStringLiteral("settingsBoardFor"));
+    phone.play();
+}
+
 /// The states that have no mock-up: sheets and pages that the design package did not draw.
 std::vector<Scene> extra_scenes()
 {
@@ -1505,6 +1527,10 @@ std::vector<Scene> extra_scenes()
          QStringLiteral("History, Error counts: the errors of each type in the past logs.")},
         {QStringLiteral("CsvExport"), FOUR_DAYS_BACK, scene_csv_export,
          QStringLiteral("History, Export a CSV file, as it opens.")},
+        {QStringLiteral("BoardForLocation"), TODAY, scene_board_for_location,
+         QStringLiteral("Settings with the board of North Site, which has its own.")},
+        {QStringLiteral("BoardLocations"), TODAY, scene_board_locations,
+         QStringLiteral("The Board for sheet; North Site has its own board.")},
     };
 }
 

@@ -132,13 +132,14 @@ SheetHost {
 
                 // Which types are on the board, in one line (Stage 10, 10.6; the mock-up ErrorTypesHelp).
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "boardLine"
                     x: Theme.space.tileGap / 2
                     width: parent.width - 2 * x
                     wrapMode: Text.WordWrap
                     color: Theme.colour.textSecondary
                     font: Theme.font.bodySmall.font
-                    text: qsTr("Types with a position are on the board. The other types are in Other.")
+                    text: root.settings.boardLocationHasOwn ? qsTr("Types with a position are on the board of %1. The other types are in Other.").arg(root.settings.boardLocationName) : qsTr("Types with a position are on the board. The other types are in Other.")
                 }
 
                 Item {

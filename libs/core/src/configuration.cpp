@@ -761,6 +761,69 @@ void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
     }
 }
 
+/// The optional `board` of a location: the error type on each position, by its id, and null for an empty tile. The list
+/// may be shorter than the board. Reads the ids of `error_types`, so that list is read first.
+std::optional<LocationBoard> read_location_board(Reader& r, const QJsonObject& location, const std::string& path,
+                                                 const Configuration& read)
+{
+    const auto value = r.field(location, "board", path, false);
+    if (!value)
+    {
+        return std::nullopt;
+    }
+    const auto here = child(path, "board");
+    if (!value->isArray())
+    {
+        r.add(Code::WRONG_TYPE, here, "this must be a list of ids of error types, with null for an empty tile.");
+        return std::nullopt;
+    }
+    const auto array = value->toArray();
+    if (array.size() > CONFIG_BOARD_POSITIONS)
+    {
+        r.add(Code::OUT_OF_RANGE, here,
+              "this has more than " + std::to_string(CONFIG_BOARD_POSITIONS) +
+                  " entries. The board has one tile for each entry.");
+        return std::nullopt;
+    }
+    // A type that the reader refused is not in the list. Its own problem is reported, and not a second one here.
+    const bool types_are_read = r.m_Errors.empty();
+    LocationBoard board;
+    std::unordered_set<ErrorTypeId> used;
+    for (int i = 0; i < array.size(); ++i)
+    {
+        const auto place = child(here, static_cast<std::size_t>(i));
+        const QJsonValue entry = array.at(i);
+        if (entry.isNull())
+        {
+            continue;
+        }
+        if (!entry.isString())
+        {
+            r.add(Code::WRONG_TYPE, place, "this must be the id of an error type, or null for an empty tile.");
+            continue;
+        }
+        const auto parsed = Uuid::parse(entry.toString().toStdString());
+        if (!parsed || parsed->is_nil())
+        {
+            r.add(Code::BAD_ID, place, shown(entry.toString()) + " is not an id. Use the id of an error type.");
+            continue;
+        }
+        const ErrorTypeId type{*parsed};
+        if (types_are_read && std::ranges::find(read.m_ErrorTypes, type, &ErrorType::m_Id) == read.m_ErrorTypes.end())
+        {
+            r.add(Code::BAD_ID, place, "no error type in this file has the id " + shown(entry.toString()) + ".");
+            continue;
+        }
+        if (!used.insert(type).second)
+        {
+            r.add(Code::DUPLICATE, place, "this error type is already on the board above. Use each type once.");
+            continue;
+        }
+        board[static_cast<std::size_t>(i)] = type;
+    }
+    return board;
+}
+
 void read_locations(Reader& r, const QJsonObject& root, Configuration& out)
 {
     const auto array = r.list(root, "locations");
@@ -811,7 +874,8 @@ void read_locations(Reader& r, const QJsonObject& root, Configuration& out)
         {
             r.check_name_unique(names, *name, entry.m_Retired, path, index, "location");
         }
-        r.reject_unknown(*object, path, {"id", "name", "sort_order", "retired"});
+        entry.m_Board = read_location_board(r, *object, path, out);
+        r.reject_unknown(*object, path, {"id", "name", "sort_order", "retired", "board"});
         if (usable)
         {
             out.m_Locations.push_back(std::move(entry));
@@ -1266,7 +1330,25 @@ std::string export_configuration(const Configuration& configuration)
         out += ",\n      \"name\": ";
         write_string(out, l.m_Name);
         out += ",\n      \"sort_order\": " + std::to_string(l.m_SortOrder);
-        out += std::string(",\n      \"retired\": ") + boolean_text(l.m_Retired) + "\n    }";
+        out += std::string(",\n      \"retired\": ") + boolean_text(l.m_Retired);
+        if (l.m_Board)
+        {
+            out += ",\n      \"board\": [";
+            for (std::size_t place = 0; place < l.m_Board->size(); ++place)
+            {
+                out += place == 0 ? "\n        " : ",\n        ";
+                if ((*l.m_Board)[place])
+                {
+                    write_string(out, (*l.m_Board)[place]->format());
+                }
+                else
+                {
+                    out += "null";
+                }
+            }
+            out += "\n      ]";
+        }
+        out += "\n    }";
     }
     out += configuration.m_Locations.empty() ? "],\n" : "\n  ],\n";
 

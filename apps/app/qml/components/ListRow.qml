@@ -24,6 +24,8 @@ import ErrorJournalingApp
 //                      insets it by the row padding
 // The chevron is the thin one of the mock-ups: 14 pt, stroke 2 on the 24 grid, borderStrong, 8 pt from the value.
 //
+//   detail             a second line under the label, in the small secondary text ("Has its own board")
+//
 // Inside a GroupedList the first and last rows round their pressed highlight with the group, and the last row has no
 // separator.
 Item {
@@ -31,6 +33,7 @@ Item {
 
     required property string text
     property string value: ""
+    property string detail: ""
     // A row of a list of choices is `checkable`; the selected one is `checked` and shows a check mark. A row that opens a
     // page shows a chevron.
     property bool checkable: false
@@ -55,7 +58,8 @@ Item {
     property bool valueChip: false
 
     readonly property bool hasValue: value.length > 0
-    property string accessibleName: value.length > 0 ? qsTr("%1, %2").arg(text).arg(value) : text
+    readonly property string spokenText: detail.length > 0 ? qsTr("%1, %2").arg(text).arg(detail) : text
+    property string accessibleName: value.length > 0 ? qsTr("%1, %2").arg(spokenText).arg(value) : spokenText
 
     readonly property bool pressed: tap.pressed
     readonly property bool isFirst: Positioner.isFirstItem
@@ -71,7 +75,7 @@ Item {
     implicitWidth: Theme.frame.width - 2 * Theme.space.screenMargin
     // In a group the row is as wide as the group.
     width: parent ? parent.width : implicitWidth
-    implicitHeight: Math.max(minimumHeight, Math.max(label.implicitHeight, root.hasValue ? valueBox.height : 0) + Theme.space.sectionGap)
+    implicitHeight: Math.max(minimumHeight, Math.max(label.implicitHeight + detailText.height, root.hasValue ? valueBox.height : 0) + Theme.space.sectionGap + (detailText.visible ? Theme.space.tileGap : 0))
     activeFocusOnTab: tappable
 
     Accessible.role: tappable ? Accessible.Button : Accessible.StaticText
@@ -113,7 +117,7 @@ Item {
         textFormat: Text.PlainText
         objectName: "rowLabel"
         x: leading.visible ? leading.x + leading.width + root.gap : Theme.space.rowPadding
-        y: (root.height - height) / 2
+        y: (root.height - height - detailText.height) / 2
         width: {
             const start = swatch.visible ? swatch.x : valueBox.x;
             const end = root.hasValue ? start - root.gap : markSlot.visible ? markSlot.x - root.gap : root.width - Theme.space.rowPadding;
@@ -122,6 +126,23 @@ Item {
         color: root.labelColour
         font: root.labelFont
         text: root.text
+        wrapMode: Text.WordWrap
+        Accessible.ignored: true
+    }
+
+    Text {
+        id: detailText
+
+        objectName: "rowDetail"
+        x: label.x
+        y: label.y + label.height
+        width: label.width
+        height: visible ? implicitHeight : 0
+        visible: root.detail.length > 0
+        color: Theme.colour.textSecondary
+        font: Theme.font.footnote.font
+        text: root.detail
+        textFormat: Text.PlainText
         wrapMode: Text.WordWrap
         Accessible.ignored: true
     }
