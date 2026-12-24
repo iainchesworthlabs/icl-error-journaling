@@ -150,6 +150,7 @@ SettingsPage {
                 required property var modelData
                 readonly property bool isHeading: modelData.kind === "heading"
 
+                textFormat: Text.PlainText
                 objectName: isHeading ? "licenceHeading" : "licenceParagraph"
                 x: isHeading ? Theme.space.tileGap / 2 : 0
                 width: parent.width - 2 * x

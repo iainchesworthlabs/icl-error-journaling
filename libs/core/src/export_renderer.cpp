@@ -89,7 +89,7 @@ Result<std::string, RenderError> location_name(const ExportContext& context, Loc
     {
         return fail(RenderError::UNKNOWN_LOCATION);
     }
-    return std::string(name);
+    return collapse(name);
 }
 
 Result<std::string, RenderError> error_type_name(const ExportContext& context, ErrorTypeId id)
@@ -99,7 +99,7 @@ Result<std::string, RenderError> error_type_name(const ExportContext& context, E
     {
         return fail(RenderError::UNKNOWN_ERROR_TYPE);
     }
-    return std::string(name);
+    return collapse(name);
 }
 
 /// The name an error entry prints: the snapshot taken at the tap when it has one (a later rename does not touch it),
@@ -108,7 +108,7 @@ Result<std::string, RenderError> entry_type_name(const ExportContext& context, c
 {
     if (!entry.m_ErrorTypeLabel.empty())
     {
-        return entry.m_ErrorTypeLabel;
+        return collapse(entry.m_ErrorTypeLabel);
     }
     return error_type_name(context, entry.m_ErrorType);
 }
@@ -176,7 +176,7 @@ Result<std::string, RenderError> display_value(const ExportContext& context, Hea
     case HeaderField::UNIT_NUMBER:
     {
         const auto unit = UnitNumber::parse_stored(stored);
-        return unit ? unit->format(context.m_UnitPrefix) : collapse(stored);
+        return unit ? unit->format(collapse(context.m_UnitPrefix)) : collapse(stored);
     }
     case HeaderField::LOCATION:
     {
@@ -205,7 +205,7 @@ std::string field_label(const ExportContext& context, HeaderField field)
     switch (field)
     {
     case HeaderField::UNIT_NUMBER:
-        return unit_label(context.m_UnitPrefix);
+        return unit_label(collapse(context.m_UnitPrefix));
     case HeaderField::LOCATION:
         return std::string(export_format::LABEL_LOCATION);
     case HeaderField::SOFTWARE_VERSION:
@@ -331,7 +331,7 @@ Result<std::string, RenderError> render_totals(const Log& log, const ExportConte
     {
         const auto snapshot = std::find_if(snapshots.begin(), snapshots.end(),
                                            [&](const auto& s) { return s.first == ordered[i].first; });
-        const auto name = snapshot != snapshots.end() ? Result<std::string, RenderError>(snapshot->second)
+        const auto name = snapshot != snapshots.end() ? Result<std::string, RenderError>(collapse(snapshot->second))
                                                       : error_type_name(context, ordered[i].first);
         if (!name)
         {
@@ -508,8 +508,8 @@ Result<std::string, RenderError> render_header(const Log& log, const ExportConte
     out += export_format::LINE_END;
     append_labelled(out, export_format::LABEL_DATE, format_date(header.m_LocalDate));
     out += export_format::LINE_END;
-    append_labelled(out, unit_label(context.m_UnitPrefix),
-                    header.m_UnitNumber ? header.m_UnitNumber->format(context.m_UnitPrefix) : std::string{});
+    append_labelled(out, unit_label(collapse(context.m_UnitPrefix)),
+                    header.m_UnitNumber ? header.m_UnitNumber->format(collapse(context.m_UnitPrefix)) : std::string{});
     out += export_format::LINE_END;
     append_labelled(out, export_format::LABEL_LOCATION, location);
     out += export_format::LINE_END;

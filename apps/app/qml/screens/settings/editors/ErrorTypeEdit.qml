@@ -159,6 +159,7 @@ Sheet {
             spacing: 0
 
             Text {
+                textFormat: Text.PlainText
                 x: Theme.space.tileGap / 2
                 width: parent.width - 2 * x
                 color: Theme.colour.textSecondary
@@ -336,6 +337,7 @@ Sheet {
                         width: parent.width - x - Theme.space.rowPadding
 
                         Text {
+                            textFormat: Text.PlainText
                             objectName: "colourName"
                             width: parent.width
                             color: Theme.colour.textPrimary
