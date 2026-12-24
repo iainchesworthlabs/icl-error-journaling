@@ -365,6 +365,7 @@ Item {
                     Text {
                         id: headingText
 
+                        textFormat: Text.PlainText
                         objectName: "historySection"
                         x: Theme.space.tileGap / 2
                         y: heading.above
@@ -539,6 +540,7 @@ Item {
                                 spacing: Theme.border.hairline * 2
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     objectName: "historyPlace"
                                     width: parent.width
                                     color: Theme.colour.textPrimary
@@ -549,6 +551,7 @@ Item {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     objectName: "historyDetail"
                                     width: parent.width
                                     color: Theme.colour.textSecondary
@@ -577,6 +580,7 @@ Item {
                                 Text {
                                     id: statusLabel
 
+                                    textFormat: Text.PlainText
                                     objectName: "historyStatus"
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.min(statusMetrics.advanceWidth, line.width * 0.3)
@@ -661,6 +665,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "historyEmptyTitle"
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter

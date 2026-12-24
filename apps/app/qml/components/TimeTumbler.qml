@@ -235,6 +235,7 @@ Item {
     Text {
         id: message
 
+        textFormat: Text.PlainText
         x: Theme.space.tileGap / 2
         y: card.height
         width: parent.width - 2 * x
@@ -279,6 +280,7 @@ Item {
             Text {
                 id: nowLabel
 
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 color: nowTap.pressed ? Theme.colour.textOnPrimary : Theme.colour.primaryText
                 font: Theme.font.body.selectedFont
@@ -296,6 +298,7 @@ Item {
         Text {
             id: captionText
 
+            textFormat: Text.PlainText
             objectName: "tumblerCaption"
             x: nowChip.visible ? nowChip.width + Theme.space.tileGap + Theme.border.hairline * 2 : 0
             anchors.verticalCenter: parent.verticalCenter

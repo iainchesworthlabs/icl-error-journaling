@@ -83,6 +83,7 @@ Item {
         Text {
             id: caption
 
+            textFormat: Text.PlainText
             objectName: "lastBarCaption"
             x: 0
             // On one row it shares the line's baseline, so the small capitals sit level with the text beside them; stacked,
@@ -97,6 +98,7 @@ Item {
         Text {
             id: line
 
+            textFormat: Text.PlainText
             objectName: "lastBarLine"
             x: root.stacked ? 0 : caption.implicitWidth + root.gap
             y: root.stacked ? root.firstRowHeight + root.gap / 2 : (content.height - implicitHeight) / 2
@@ -112,6 +114,7 @@ Item {
         Text {
             id: count
 
+            textFormat: Text.PlainText
             objectName: "lastBarCount"
             // Beside the caption it has all the room it needs; at the largest text sizes it wraps rather than leave the bar.
             width: Math.min(implicitWidth, Math.max(0, content.width - caption.implicitWidth - chevron.width - 3 * root.gap))

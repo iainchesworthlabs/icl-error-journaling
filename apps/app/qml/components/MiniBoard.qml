@@ -193,6 +193,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: button.label
@@ -355,6 +356,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             objectName: "miniLabel"
                             anchors.fill: parent
                             anchors.margins: Theme.miniBoard.labelInset
@@ -507,6 +509,7 @@ Item {
                     Text {
                         id: selectedName
 
+                        textFormat: Text.PlainText
                         objectName: "miniSelectedName"
                         x: swatch.width + Theme.space.tileGap
                         width: heading.width - x - (heading.oneRow ? selectedPlace.width + Theme.space.tileGap : 0)
@@ -521,6 +524,7 @@ Item {
                     Text {
                         id: selectedPlace
 
+                        textFormat: Text.PlainText
                         objectName: "miniSelectedPlace"
                         x: heading.oneRow ? heading.width - width : selectedName.x
                         y: heading.oneRow ? (selectedName.height - height) / 2 : selectedName.height
@@ -613,6 +617,7 @@ Item {
         Accessible.ignored: true
 
         Text {
+            textFormat: Text.PlainText
             anchors.fill: parent
             anchors.margins: Theme.miniBoard.labelInset
             text: dragState.source ? dragState.source.label : ""

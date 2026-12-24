@@ -146,6 +146,7 @@ Item {
             Text {
                 id: line
 
+                textFormat: Text.PlainText
                 objectName: "toastText"
                 x: tick.width + row.spacing
                 y: row.stacked ? 0 : (row.height - height) / 2
