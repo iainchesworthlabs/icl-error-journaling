@@ -7,6 +7,7 @@
 
 #include <QCoreApplication>
 #include <QGuiApplication>
+#include <QMetaObject>
 #include <QWindow>
 #include <string>
 #include <utility>
@@ -67,10 +68,12 @@ using ej::bridge::ShareResult;
     const id item = [self item];
     if (view == nil || view.window == nil || item == nil)
     {
-        // After the call returns, as the menu does.
-        dispatch_async(dispatch_get_main_queue(), ^{
-          [self finish:ShareResult{ShareOutcome::FAILED, {}, {}}];
-        });
+        // After the call returns, as the menu does. Through Qt and not the main queue, which only the event loop of the
+        // "cocoa" platform serves: the offscreen one of the tests does not.
+        EJShareSession* const session = self;
+        QMetaObject::invokeMethod(
+            QCoreApplication::instance(), [session] { [session finish:ShareResult{ShareOutcome::FAILED, {}, {}}]; },
+            Qt::QueuedConnection);
         return;
     }
     _window = view.window;
