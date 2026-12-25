@@ -2,6 +2,7 @@
 #include "app_root.hpp"
 
 #include "error_journaling/file_journal.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/recovery.hpp"
 #include "error_journaling/sqlite_log_repository.hpp"
 #include "error_journaling/storage_location.hpp"
@@ -129,6 +130,7 @@ public:
         : m_Location(options.m_Root),
           m_Config(options.m_ConfigFile.empty() ? options.m_Root / "configuration.json" : options.m_ConfigFile)
     {
+        EJ_PROFILE_ZONE("storage: start");
         static const SystemClock system_clock;
         const Clock& clock = options.m_Clock != nullptr ? *options.m_Clock : system_clock;
 
@@ -215,6 +217,7 @@ private:
 
 StartedStorage start_sqlite_storage(const StoreOptions& options)
 {
+    EJ_PROFILE_ZONE("app: wait for storage");
     auto handshake = std::make_shared<Handshake>();
     StartedStorage started;
     started.m_Gateway = std::make_unique<vm::ThreadedStorageGateway>(
@@ -364,11 +367,14 @@ AppRoot::AppRoot(const vm::Environment& environment, const AppPlatform& platform
       m_Session(environment, *m_Gateway, m_Registry, m_Settings, m_Feedback, std::move(storage.m_Startup)),
       m_Undo(environment, m_Settings), m_UndoFollower(std::make_unique<UndoFollower>(m_Session, m_Undo)),
       m_Board(m_Settings, m_Session), m_InteractionBoard(m_Settings, m_Session), m_People(environment, *m_Gateway),
-      m_PeopleAdmin(environment, *m_Gateway),
-      m_Picker(m_Settings, m_Session, m_Settings), m_Timeline(environment, m_Settings, platform.m_Clipboard),
+      m_PeopleAdmin(environment, *m_Gateway), m_Picker(m_Settings, m_Session, m_Settings),
+      m_Timeline(environment, m_Settings, platform.m_Clipboard),
       m_Share(environment, m_Session, m_Registry, m_Settings, platform.m_Share, platform.m_ShareAvailable),
       m_Day(environment, m_Session, m_Share),
-      m_History(environment, *m_Gateway, m_Registry, m_Settings, m_Session, platform.m_Clipboard, m_Share)
+      m_History(environment, *m_Gateway, m_Registry, m_Settings, m_Session, platform.m_Clipboard, m_Share),
+      m_ErrorCounts(environment, *m_Gateway, m_Settings),
+      m_CsvExport(environment, *m_Gateway, m_Settings, platform.m_Share, platform.m_ShareAvailable,
+                  platform.m_ExportDirectory)
 {
     m_Timeline.follow(m_Session);
     // A change on the People screen reaches the picker.
@@ -442,7 +448,8 @@ void AppRoot::connect_write_failures()
             {
                 if (!ok)
                 {
-                    emit writeFailed(QStringLiteral("deleteLog"), tr("The log could not be deleted. It is unchanged."));
+                    emit writeFailed(QStringLiteral("deleteLog"),
+                                     tr("The app could not delete the log. The log did not change."));
                 }
             });
 }

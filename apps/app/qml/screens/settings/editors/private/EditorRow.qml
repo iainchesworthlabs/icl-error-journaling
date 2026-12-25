@@ -102,7 +102,7 @@ Item {
             height: parent.height
             Accessible.role: Accessible.Slider
             Accessible.name: root.reorderName
-            Accessible.description: qsTr("Drag up or down. Swipe up to move it later and down to move it earlier.")
+            Accessible.description: qsTr("Drag up or down. Swipe up to move it down the list. Swipe down to move it up the list.")
             Accessible.focusable: true
             Accessible.ignored: !visible
             Accessible.onIncreaseAction: {
@@ -182,6 +182,7 @@ Item {
                 width: parent.width
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     color: root.action ? Theme.colour.primaryText : Theme.colour.textPrimary
                     font: Theme.font.body.font
@@ -196,6 +197,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: root.detail.length > 0
                     color: Theme.colour.textSecondary

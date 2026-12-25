@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/journal_record.hpp"
 
-#include "error_journaling/iso_date.hpp"
+#include "error_journaling/error_details.hpp"
 #include "error_journaling/extra_versions.hpp"
+#include "error_journaling/iso_date.hpp"
 #include "error_journaling/software_version.hpp"
 #include "error_journaling/unit_number.hpp"
 #include "error_journaling/utf8.hpp"
@@ -46,7 +47,7 @@ constexpr std::array<std::uint32_t, 256> make_crc_table()
 
 constexpr std::array<std::uint32_t, 256> CRC_TABLE = make_crc_table();
 
-}  // namespace
+} // namespace
 
 std::uint32_t crc32(std::string_view data, std::uint32_t previous) noexcept
 {
@@ -78,8 +79,15 @@ std::uint32_t journal_version_for(const JournalBody& body)
     {
         entry = &edit->m_Entry;
     }
-    return entry != nullptr && std::holds_alternative<InteractionEntry>(entry->m_Body) ? JOURNAL_VERSION_OBSERVATIONS
-                                                                                       : JOURNAL_VERSION;
+    if (entry == nullptr)
+    {
+        return JOURNAL_VERSION;
+    }
+    if (const auto* error = std::get_if<ErrorEntry>(&entry->m_Body))
+    {
+        return error->m_Details.empty() ? JOURNAL_VERSION : JOURNAL_VERSION_DETAILS;
+    }
+    return std::holds_alternative<InteractionEntry>(entry->m_Body) ? JOURNAL_VERSION_OBSERVATIONS : JOURNAL_VERSION;
 }
 
 std::string_view journal_op_name(JournalOp op)
@@ -136,7 +144,7 @@ constexpr std::size_t CRC_HEX_DIGITS = 8;
 // ,"crc":"1a2b3c4d"}
 constexpr std::size_t CRC_SUFFIX_SIZE = 8 + CRC_HEX_DIGITS + 2;
 
-constexpr std::int64_t MAX_SAFE_INTEGER = 9'007'199'254'740'992;  // 2^53: every integer below it is exact as a double
+constexpr std::int64_t MAX_SAFE_INTEGER = 9'007'199'254'740'992; // 2^53: every integer below it is exact as a double
 
 struct EncodeFailure
 {
@@ -146,11 +154,23 @@ struct EncodeFailure
 class Writer
 {
 public:
-    [[nodiscard]] bool failed() const { return !m_Failure.m_Message.empty(); }
-    [[nodiscard]] const EncodeFailure& failure() const { return m_Failure; }
-    [[nodiscard]] std::string& text() { return m_Text; }
+    [[nodiscard]] bool failed() const
+    {
+        return !m_Failure.m_Message.empty();
+    }
+    [[nodiscard]] const EncodeFailure& failure() const
+    {
+        return m_Failure;
+    }
+    [[nodiscard]] std::string& text()
+    {
+        return m_Text;
+    }
 
-    void raw(std::string_view text) { m_Text.append(text); }
+    void raw(std::string_view text)
+    {
+        m_Text.append(text);
+    }
 
     void key(std::string_view name)
     {
@@ -158,8 +178,14 @@ public:
         m_Text.push_back(':');
     }
 
-    void null() { raw("null"); }
-    void boolean(bool value) { raw(value ? "true" : "false"); }
+    void null()
+    {
+        raw("null");
+    }
+    void boolean(bool value)
+    {
+        raw(value ? "true" : "false");
+    }
 
     void integer(std::int64_t value)
     {
@@ -234,7 +260,10 @@ public:
         }
     }
 
-    void uuid(const Uuid& value) { string(value.format()); }
+    void uuid(const Uuid& value)
+    {
+        string(value.format());
+    }
 
     void fail(std::string message)
     {
@@ -364,6 +393,13 @@ void write_entry(Writer& w, const Entry& entry, bool legacy_interaction_kind)
         w.raw(",");
         w.key("note");
         w.optional_string(error->m_AttachedNote);
+        if (!error->m_Details.empty())
+        {
+            // Only when there are some, so an error without details is written exactly as before.
+            w.raw(",");
+            w.key("details");
+            w.string(stored_error_details(error->m_Details));
+        }
     }
     else if (const auto* note = std::get_if<NoteEntry>(&entry.m_Body))
     {
@@ -500,7 +536,10 @@ void write_body(Writer& w, const JournalBody& body, bool legacy_interaction_kind
             write_millis(m_W, b.m_Utc);
             m_W.raw("}");
         }
-        void operator()(const ArchiveBody&) const { m_W.raw("{}"); }
+        void operator()(const ArchiveBody&) const
+        {
+            m_W.raw("{}");
+        }
         void operator()(const VoidBody& b) const
         {
             m_W.raw("{");
@@ -554,19 +593,22 @@ std::string hex8(std::uint32_t value)
     return text;
 }
 
-}  // namespace
+} // namespace
 
 Result<std::string, StorageError> encode_record(const JournalRecord& record)
 {
     // An observation is version 3; version 2 is the same entry as written before the rename (`interaction`), accepted
-    // so a record read from an old journal encodes to the very bytes it came from. Everything else is version 1.
+    // so a record read from an old journal encodes to the very bytes it came from. An error with details is version 4.
+    // Everything else is version 1.
     const std::uint32_t wanted = journal_version_for(record.m_Body);
     const bool legacy_ok = wanted == JOURNAL_VERSION_OBSERVATIONS && record.m_Version == JOURNAL_VERSION_INTERACTIONS;
     if (record.m_Version != wanted && !legacy_ok)
     {
-        return fail(make_error(StorageErrorKind::INVALID_ARGUMENT,
-                               "the journal version does not match the record: an observation is version 3 "
-                               "(version 2 for one written before the rename), everything else version 1"));
+        return fail(
+            make_error(StorageErrorKind::INVALID_ARGUMENT,
+                       "the journal version does not match the record: an observation is version 3 "
+                       "(version 2 for one written before the rename), an error with details version 4, everything "
+                       "else version 1"));
     }
     auto text = encode_without_crc(record);
     if (!text)
@@ -574,7 +616,7 @@ Result<std::string, StorageError> encode_record(const JournalRecord& record)
         return fail(text.error());
     }
     const std::uint32_t checksum = crc32(*text);
-    text->pop_back();  // the closing brace comes back after the crc
+    text->pop_back(); // the closing brace comes back after the crc
     text->append(CRC_SUFFIX_PREFIX);
     text->append(hex8(checksum));
     text->append("\"}");
@@ -695,7 +737,10 @@ public:
         return value.toBool();
     }
 
-    [[nodiscard]] Uuid uuid(const char* name) const { return parse_uuid(string(name)); }
+    [[nodiscard]] Uuid uuid(const char* name) const
+    {
+        return parse_uuid(string(name));
+    }
 
     [[nodiscard]] std::optional<Uuid> optional_uuid(const char* name) const
     {
@@ -730,7 +775,10 @@ public:
     }
 
     /// A value that parsed as text but is not valid for its type.
-    void bad_field() const { m_Decoder.fail(DecodeError::BAD_FIELD); }
+    void bad_field() const
+    {
+        m_Decoder.fail(DecodeError::BAD_FIELD);
+    }
 
 private:
     [[nodiscard]] Uuid parse_uuid(const std::string& text) const
@@ -828,7 +876,20 @@ Entry read_entry(const Fields& fields)
     {
         const ErrorTypeId type{fields.uuid("type")};
         std::string label = fields.string("label");
-        entry.m_Body = ErrorEntry{type, fields.optional_string("note"), std::move(label)};
+        ErrorEntry error{type, fields.optional_string("note"), std::move(label)};
+        if (fields.has("details"))
+        {
+            auto details = parse_error_details(fields.string("details"));
+            if (details)
+            {
+                error.m_Details = std::move(*details);
+            }
+            else
+            {
+                fields.bad_field();
+            }
+        }
+        entry.m_Body = std::move(error);
     }
     else if (kind == "note")
     {
@@ -917,7 +978,7 @@ JournalBody read_body(JournalOp op, const Fields& body)
         return VoidBody{static_cast<std::uint64_t>(target > 0 ? target : 0)};
     }
     }
-    return ArchiveBody{};  // not reached: every operation is handled above
+    return ArchiveBody{}; // not reached: every operation is handled above
 }
 
 std::optional<JournalOp> op_from_name(std::string_view name)
@@ -938,7 +999,7 @@ bool is_lower_hex(std::string_view text)
     return std::ranges::all_of(text, [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
 }
 
-}  // namespace
+} // namespace
 
 Result<JournalRecord, DecodeError> decode_record(std::string_view line)
 {
@@ -1010,4 +1071,4 @@ Result<JournalRecord, DecodeError> decode_record(std::string_view line)
     return record;
 }
 
-}  // namespace ej
+} // namespace ej

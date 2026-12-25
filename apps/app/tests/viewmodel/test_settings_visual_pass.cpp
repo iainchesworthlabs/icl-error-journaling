@@ -59,18 +59,18 @@ TEST_CASE("A name in use is refused in the words of the designs, for each kind o
     rig.load_sample();
 
     const QString error_type =
-        "There is already an error type called " + curly("Stopped Responding") + ". Names must be different.";
+        "There is an error type with the name " + curly("Stopped Responding") + ". Use a different name.";
     CHECK(rig.m_Settings.addErrorType("Stopped Responding") == error_type);
     CHECK(rig.m_Settings.renameErrorType(WRONG_RESPONSE, "stopped responding") ==
-          "There is already an error type called " + curly("stopped responding") + ". Names must be different.");
+          "There is an error type with the name " + curly("stopped responding") + ". Use a different name.");
 
     CHECK(rig.m_Settings.addLocation("North Site") ==
-          "There is already a location called " + curly("North Site") + ". Names must be different.");
+          "There is a location with the name " + curly("North Site") + ". Use a different name.");
     CHECK(rig.m_Settings.renameLocation("00000000-0000-4000-8000-0000000000b2", "North Site") ==
-          "There is already a location called " + curly("North Site") + ". Names must be different.");
+          "There is a location with the name " + curly("North Site") + ". Use a different name.");
 
     const QString note_template =
-        "There is already a note template called " + curly("Entered room") + ". Names must be different.";
+        "There is a note template with the name " + curly("Entered room") + ". Use a different name.";
     CHECK(rig.m_Settings.addTemplate("Entered room", "Who?", "Seen {value}") == note_template);
     CHECK(rig.m_Settings.renameTemplate(PLAYED_SONG, "Entered room") == note_template);
     CHECK(rig.m_Settings.updateTemplate(PLAYED_SONG, "Entered room", "Who?", "Seen {value}") == note_template);
@@ -81,9 +81,8 @@ TEST_CASE("A line without the answer is refused in the words of the designs", "[
 {
     SettingsRig rig;
     rig.load_sample();
-    const QString expected =
-        "The line needs the answer in it. Tap Insert answer to put it where it goes, for example " +
-        curly("Began task [answer]") + ".";
+    const QString expected = "The answer is missing from the line. Tap Insert answer to add it, for example " +
+                             curly("Began task [answer]") + ".";
 
     CHECK(rig.m_Settings.validatePattern("Played") == expected);
     CHECK(rig.m_Settings.validatePattern("") == expected);
@@ -96,8 +95,9 @@ TEST_CASE("The hint under the unit prefix is the model's", "[viewmodel][settings
 {
     SettingsRig rig;
 
-    CHECK(rig.m_Settings.unit_prefix_hint() == "Added in front of the number you type each day.");
-    CHECK(rig.m_Settings.property("unitPrefixHint").toString() == "Added in front of the number you type each day.");
+    CHECK(rig.m_Settings.unit_prefix_hint() == "The app adds this before the number that you type each day.");
+    CHECK(rig.m_Settings.property("unitPrefixHint").toString() ==
+          "The app adds this before the number that you type each day.");
 }
 
 // ----------------------------------------------------------------------------------------------------- colour names
@@ -147,18 +147,14 @@ TEST_CASE("A template value is previewed as the log line it would make", "[viewm
     SECTION("now, in the zone of the device")
     {
         // The clock of the rig is 08:55 in Melbourne.
-        CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "1") ==
-              "08:55 Began task 1");
+        CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "1") == "08:55 Began task 1");
         rig.m_World.m_DeviceZone.set("Australia/Perth");
-        CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "1", -1) ==
-              "05:55 Began task 1");
+        CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "1", -1) == "05:55 Began task 1");
     }
     SECTION("a blank value is the designs' sample, and the value is trimmed")
     {
-        CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "  ", 37800) ==
-              "10:30 Began task 1");
-        CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "  2 \n", 37800) ==
-              "10:30 Began task 2");
+        CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "  ", 37800) == "10:30 Began task 1");
+        CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "  2 \n", 37800) == "10:30 Began task 2");
     }
     SECTION("the time follows the time format")
     {
@@ -169,7 +165,7 @@ TEST_CASE("A template value is previewed as the log line it would make", "[viewm
     }
     SECTION("a line that is not valid has no example")
     {
-        const QString fix = "Fix the line to see an example.";
+        const QString fix = "Correct the line to see an example.";
         CHECK(rig.m_Settings.previewTemplateLine("Played", "x", 37800) == fix);
         CHECK(rig.m_Settings.previewTemplateLine("", "x") == fix);
         CHECK(rig.m_Settings.previewTemplateLine("Began task {name}", "x") == fix);
@@ -201,8 +197,7 @@ TEST_CASE("The preview works at first launch, before any setup is saved", "[view
     rig.load();
     REQUIRE_FALSE(rig.m_Settings.configured());
 
-    CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "1", 37800) ==
-          "10:30 Began task 1");
+    CHECK(rig.m_Settings.previewTemplateLine("Began task {value}", "1", 37800) == "10:30 Began task 1");
 }
 
 // ----------------------------------------------------------------------------------------------------- template icon
@@ -322,8 +317,8 @@ TEST_CASE("A refused file is described in the plain sentences of the design, in 
 
     REQUIRE(failed.count() == 1);
     CHECK(failed.at(0).at(0).toStringList() ==
-          QStringList{"Error type 3 has no name.", "Locations 1 and 2 are both called North Site.",
-                      "Note template 1: the line in the log has no {value} where the answer goes."});
+          QStringList{"Error type 3 has no name.", "Locations 1 and 2 have the same name, North Site.",
+                      "Note template 1: the line in the log has no {value} for the answer."});
     CHECK_FALSE(rig.m_Settings.configured());
 }
 
@@ -343,11 +338,11 @@ TEST_CASE("An export reports the file name, the title and the message of the ban
     CHECK(result.at(0).at(0).toBool());
     CHECK(result.at(0).at(1).toString() == "Exported to Files");
     CHECK(result.at(0).at(2).toString() == "field-test-setup.ejconfig");
-    CHECK(result.at(0).at(3).toString() == "field-test-setup.ejconfig is ready to send.");
+    CHECK(result.at(0).at(3).toString() == "You can send field-test-setup.ejconfig now.");
     // The older signal says the same, so a screen that listens to it shows the real name too.
     REQUIRE(finished.count() == 1);
     CHECK(finished.at(0).at(0).toBool());
-    CHECK(finished.at(0).at(1).toString() == "field-test-setup.ejconfig is ready to send.");
+    CHECK(finished.at(0).at(1).toString() == "You can send field-test-setup.ejconfig now.");
 }
 
 TEST_CASE("An export that could not be written says so with the name of the file", "[viewmodel][settings]")

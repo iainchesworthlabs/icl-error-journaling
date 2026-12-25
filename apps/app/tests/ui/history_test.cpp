@@ -339,8 +339,9 @@ TEST_CASE("history.refresh: an error keeps the old list and shows a banner", "[u
 
     CHECK(s.list_count() == 4);
     REQUIRE(s.visible("historyNotice"));
-    CHECK(s.notice_title() == QStringLiteral("History could not be updated"));
-    CHECK(s.text("bannerMessage", s.named("historyNotice")) == QStringLiteral("The list of logs could not be read."));
+    CHECK(s.notice_title() == QStringLiteral("The app could not update History"));
+    CHECK(s.text("bannerMessage", s.named("historyNotice")) ==
+          QStringLiteral("The app could not read the list of logs."));
 
     // The banner is closed by its button, and the next read clears it as well.
     s.m_Rig.tap(s.named("bannerClose", s.named("historyNotice")));
@@ -367,11 +368,10 @@ TEST_CASE("history.empty: no archived logs shows an empty state", "[ui][history]
     Screen s(true, false);
 
     REQUIRE(s.visible("historyPlaceholder"));
-    CHECK(s.text("historyEmptyTitle") == QStringLiteral("No past logs yet"));
-    CHECK(
-        s.text("historyEmptyText") ==
-        QStringLiteral(
-            "When you start a new day, yesterday’s log moves here, where you can open it, copy it or share it again."));
+    CHECK(s.text("historyEmptyTitle") == QStringLiteral("There are no past logs"));
+    CHECK(s.text("historyEmptyText") ==
+          QStringLiteral(
+              "When you start a new day, yesterday’s log moves here. You can open it, copy it or share it again."));
     CHECK(s.visible("historyEmptyIcon"));
     // The title stays; the line about newest first goes, as in the design.
     CHECK(s.visible("historyTitle"));
@@ -524,7 +524,7 @@ TEST_CASE("history.open: a log that cannot be read says so and opens nothing", "
 
     CHECK_FALSE(s.review_shown());
     CHECK(s.m_World.history().review_model() == nullptr);
-    CHECK(s.notice_title() == QStringLiteral("The log could not be opened"));
+    CHECK(s.notice_title() == QStringLiteral("The app could not open the log"));
 
     // Asking again works: the screen is not stuck waiting for the first answer.
     s.m_Rig.tap(s.named("bannerClose", s.named("historyNotice")));
@@ -578,7 +578,7 @@ TEST_CASE("history.reshare: a share that fails says so and changes nothing", "[u
     s.m_Rig.settle();
     s.m_Rig.advance(100ms);
 
-    CHECK(s.notice_title() == QStringLiteral("The log was not shared"));
+    CHECK(s.notice_title() == QStringLiteral("The app did not share the log"));
     CHECK(s.status(evening) == QStringLiteral("Not shared"));
 }
 
@@ -637,7 +637,7 @@ TEST_CASE(
 
     // Review says when the log was last shared, and that it has changed since.
     s.open(HistoryWorld::MORNING);
-    CHECK(s.text("reviewSubtitle") == QStringLiteral("5 entries · Changed since sharing on 7 Nov at 17:42"));
+    CHECK(s.text("reviewSubtitle") == QStringLiteral("5 entries · Changed after you shared it on 7 Nov at 17:42"));
 
     // Share log again: the clock of this world is on 8 Nov, 19:10.
     s.m_Rig.tap(s.named("reviewShare"));
@@ -665,7 +665,7 @@ TEST_CASE("history.changed: an edit made in Review turns the check into the ring
     s.m_Rig.settle();
     s.m_Rig.advance(100ms);
 
-    CHECK(s.text("reviewSubtitle") == QStringLiteral("5 entries · Changed since sharing on 7 Nov at 17:42"));
+    CHECK(s.text("reviewSubtitle") == QStringLiteral("5 entries · Changed after you shared it on 7 Nov at 17:42"));
     s.m_Rig.tap(s.named("reviewBack"));
     s.m_Rig.advance(700ms);
     s.m_Rig.settle();
@@ -693,8 +693,8 @@ TEST_CASE("history.delete: Delete asks for confirmation naming the date, the pla
 
     REQUIRE(s.alert_open());
     CHECK(s.text("alertTitle") == QStringLiteral("Delete this log?"));
-    CHECK(s.text("alertMessage") == QStringLiteral("Sat 7 Nov 2026, UNIT-27 at North Site, 6 entries. It is removed "
-                                                   "from this phone and can’t be brought back."));
+    CHECK(s.text("alertMessage") == QStringLiteral("Sat 7 Nov 2026, UNIT-27 at North Site, 6 entries. The app removes "
+                                                   "it from this phone. You cannot get it back."));
     // Nothing has been deleted yet.
     CHECK(s.m_World.stored(HistoryWorld::MORNING));
     CHECK(s.list_count() == 4);
@@ -762,9 +762,9 @@ TEST_CASE("history.delete: a failed delete keeps the row and says why", "[ui][hi
 
     CHECK(s.m_World.stored(HistoryWorld::MORNING));
     CHECK(s.list_count() == 4);
-    CHECK(s.notice_title() == QStringLiteral("The log was not deleted"));
+    CHECK(s.notice_title() == QStringLiteral("The app did not delete the log"));
     CHECK(s.text("bannerMessage", s.named("historyNotice")) ==
-          QStringLiteral("Nothing was changed. It is still in History."));
+          QStringLiteral("The log did not change. It stays in History."));
 
     // Trying again works.
     s.m_Rig.tap(s.named("bannerClose", s.named("historyNotice")));

@@ -542,8 +542,7 @@ TEST_CASE("An edit takes the time of the call, not of the commit, and keeps the 
     rig.gateway().run_all();
     const UtcMillis asked = rig.world().m_Clock.now();
 
-    REQUIRE(
-        rig.document->edit_entry(entry_id(1), sample_error(77, 10, "Wrong Response", "asked for task 2"), {}));
+    REQUIRE(rig.document->edit_entry(entry_id(1), sample_error(77, 10, "Wrong Response", "asked for task 2"), {}));
     rig.world().m_Clock.advance(std::chrono::seconds(30)); // the commit is late
     rig.gateway().run_all();
 
@@ -656,7 +655,7 @@ TEST_CASE("Edits, deletes and shares of an archived log are journalled; new entr
     const auto added = rig.document->add_entry(sample_error(3, 12), Origin::USER, {});
     REQUIRE_FALSE(added.has_value());
     CHECK(added.error().m_Code == DocumentError::Code::REJECTED);
-    CHECK(added.error().m_Message.find("archived") != std::string::npos);
+    CHECK(added.error().m_Message.find("archive") != std::string::npos);
     CHECK_FALSE(
         rig.document->change_header(HeaderField::SOFTWARE_VERSION, "1.5.0", {sample_time(20), "UTC"}, entry_id(4), {})
             .has_value());
@@ -755,7 +754,7 @@ TEST_CASE("edit.mutator_refusal: a refusal at the front of the queue reports and
         auto& body = std::get<InteractionEntry>(entry.m_Body);
         if (body.m_AttachedNote.has_value())
         {
-            return "That entry has a note already.";
+            return "This entry has a note.";
         }
         body.m_AttachedNote = "second";
         return std::nullopt;

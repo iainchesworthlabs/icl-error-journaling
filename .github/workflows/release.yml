@@ -47,7 +47,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
       - name: Check the release has notes
-        uses: iainchesworthlabs/icl-common-infra/actions/release-notes@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/release-notes@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           version: ${{ steps.tag.outputs.version }}
           prerelease: ${{ steps.tag.outputs.prerelease }}
@@ -112,19 +112,23 @@ jobs:
       # The shared action names the secret that is missing, before anything else is downloaded.
       - name: Import the certificate and the provisioning profile
         id: signing
-        uses: iainchesworthlabs/icl-common-infra/actions/import-ios-signing@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/import-ios-signing@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           certificate-base64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
           certificate-password: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
           profile-base64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
           bundle-id: ${{ env.BUNDLE_ID }}
+          # The Lock Screen widget is a bundle of its own. With the secret unset the build has no widget.
+          extra-profiles: ${{ secrets.IOS_WIDGET_PROVISIONING_PROFILE_BASE64 != '' && format('{0}.widget:{1}', env.BUNDLE_ID, secrets.IOS_WIDGET_PROVISIONING_PROFILE_BASE64) || '' }}
           method: app-store
 
       - name: Set up vcpkg
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+        with:
+          cache-key-suffix: profiling
 
       - name: Set up CMake
-        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
 
       # Qt's iOS kit, and the macOS kit that aqtinstall's --autodesktop installs beside it for the host tools a cross build
       # runs (moc, rcc, qmlcachegen, qsb). The version is the `qt` key of .github/toolchain-versions.json, as for every
@@ -141,9 +145,9 @@ jobs:
           version: ${{ steps.qt.outputs.version }}
           host: mac
           target: ios
-          arch: ios
+          arch: ios_device
           dir: ${{ runner.temp }}
-          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+          aqtsource: "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
           cache: false
 
       - name: Name the Qt kits
@@ -151,7 +155,7 @@ jobs:
         env:
           QT_VERSION: ${{ steps.qt.outputs.version }}
         run: |
-          echo "QT_ROOT_DIR=$RUNNER_TEMP/Qt/$QT_VERSION/ios" >> "$GITHUB_ENV"
+          echo "QT_ROOT_DIR=$RUNNER_TEMP/Qt/$QT_VERSION/ios_device" >> "$GITHUB_ENV"
           echo "QT_HOST_PATH=$RUNNER_TEMP/Qt/$QT_VERSION/macos" >> "$GITHUB_ENV"
 
       # Signed for the application alone (apps/app/packaging/ios.cmake says why). CMake makes no Xcode scheme unless asked,
@@ -171,13 +175,25 @@ jobs:
         env:
           TEAM_ID: ${{ steps.signing.outputs.team-id }}
           PROFILE_NAME: ${{ steps.signing.outputs.profile-name }}
+          # `<bundle id>=<profile name>`, or empty.
+          WIDGET_PROFILE: ${{ steps.signing.outputs.extra-profiles }}
           BUILD_NUMBER: ${{ github.run_number }}
-        run: >
-          cmake --preset ios-release
-          -DCMAKE_XCODE_GENERATE_SCHEME=ON
-          -DERROR_JOURNALING_IOS_BUILD_NUMBER="$BUILD_NUMBER"
-          -DERROR_JOURNALING_IOS_SIGNING_TEAM="$TEAM_ID"
-          -DERROR_JOURNALING_IOS_SIGNING_PROFILE="$PROFILE_NAME"
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          widget_profile="${WIDGET_PROFILE#*=}"
+          if [ -z "$widget_profile" ]; then
+            missing="The secret IOS_WIDGET_PROVISIONING_PROFILE_BASE64 is not set, so the build has no Lock Screen widget (docs/releasing.md)."
+            # The notes of a release name the widget, so a release must have it.
+            if [ "$REF_TYPE" = tag ]; then echo "::error::$missing"; exit 1; fi
+            echo "::warning::$missing"
+          fi
+          cmake --preset ios-release \
+            -DCMAKE_XCODE_GENERATE_SCHEME=ON \
+            -DERROR_JOURNALING_IOS_BUILD_NUMBER="$BUILD_NUMBER" \
+            -DERROR_JOURNALING_IOS_SIGNING_TEAM="$TEAM_ID" \
+            -DERROR_JOURNALING_IOS_SIGNING_PROFILE="$PROFILE_NAME" \
+            -DERROR_JOURNALING_IOS_WIDGET_SIGNING_PROFILE="$widget_profile"
 
       - name: Name the package
         id: name
@@ -197,13 +213,14 @@ jobs:
 
       - name: Archive and export the IPA
         id: export
-        uses: iainchesworthlabs/icl-common-infra/actions/export-ios-ipa@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/export-ios-ipa@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           project: ${{ steps.name.outputs.project }}
           scheme: ej_app
           bundle-id: ${{ env.BUNDLE_ID }}
           team-id: ${{ steps.signing.outputs.team-id }}
           profile-name: ${{ steps.signing.outputs.profile-name }}
+          extra-profiles: ${{ steps.signing.outputs.extra-profiles }}
           method: app-store
           output: ${{ steps.name.outputs.ipa }}
 
@@ -215,16 +232,18 @@ jobs:
           IPA: ${{ steps.export.outputs.ipa }}
           VERSION: ${{ steps.name.outputs.version }}
           REF_TYPE: ${{ github.ref_type }}
+          WIDGET_PROFILE: ${{ steps.signing.outputs.extra-profiles }}
         run: |
           set -euo pipefail
           args=(--bundle-id "$BUNDLE_ID" --executable "$EXECUTABLE" --signed --store)
+          if [ -z "$WIDGET_PROFILE" ]; then args+=(--no-widget); fi
           if [ "$REF_TYPE" = tag ]; then args+=(--version "${VERSION%%-*}"); fi
           apps/app/packaging/ios/verify_app.sh "$IPA" "${args[@]}"
 
       # Apple's own check of the icon, the property list, the signature and the privacy declarations; and, for a tag or a
       # manual run that asks, the upload to TestFlight.
       - name: Validate with Apple, and upload to TestFlight
-        uses: iainchesworthlabs/icl-common-infra/actions/upload-testflight@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/upload-testflight@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           ipa: ${{ steps.export.outputs.ipa }}
           key-id: ${{ secrets.APPSTORE_API_KEY_ID }}
@@ -234,7 +253,7 @@ jobs:
 
       - name: Remove the signing keychain and profile
         if: always()
-        uses: iainchesworthlabs/icl-common-infra/actions/import-ios-signing@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+        uses: iainchesworthlabs/icl-common-infra/actions/import-ios-signing@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
           remove: "true"
 
@@ -270,7 +289,11 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    uses: iainchesworthlabs/icl-common-infra/.github/workflows/release-publish.yml@62629d3758e8fb846f6e1d32796d98795d010ebf # v0.1.42
+    uses: iainchesworthlabs/icl-common-infra/.github/workflows/release-publish.yml@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+    with:
+      # A final release stays a draft until the version is on the App Store; the owner then publishes it (docs/releasing.md). A
+      # tag with a suffix is for testers and is published as a pre-release at once.
+      draft: ${{ !contains(github.ref_name, '-') }}
     secrets:
       REPO_GPG_PRIVATE_KEY: ${{ secrets.REPO_GPG_PRIVATE_KEY }}
       REPO_GPG_PASSPHRASE: ${{ secrets.REPO_GPG_PASSPHRASE }}

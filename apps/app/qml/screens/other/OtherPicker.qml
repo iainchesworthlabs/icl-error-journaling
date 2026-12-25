@@ -16,7 +16,7 @@ import ErrorJournalingApp
 // What it binds to:
 //   picker   ErrorPickerModel: the rows (roles typeId, label, section, count, colourSlot), `filter` and `addTypeError`,
 //            and `addType(name)`, which returns the new id or an empty string when the model refuses the name.
-//   session  LogSession: `recordError(typeId)`.
+//   session  LogSession: `recordErrorEntry(typeId)`.
 //   bridge   the haptics: `hapticImpact()`.
 //
 // Choosing a type fires the impact haptic and then records, as a tile does, and closes the sheet; the count, the toast
@@ -37,11 +37,16 @@ Sheet {
     readonly property int offBoardSection: 0
     readonly property int onBoardSection: 1
 
+    // A type was logged as the entry `entryId`: the shell has the Log screen ask for its details, if it has any.
+    signal logged(string entryId, string typeId)
+
     // Choosing a type: the haptic first, then the entry, then the sheet closes. The same two calls as a tile's press.
     function pick(typeId: string): void {
         root.bridge.hapticImpact();
-        root.session.recordError(typeId);
+        const entryId = root.session.recordErrorEntry(typeId);
         root.close();
+        if (entryId.length > 0)
+            root.logged(entryId, typeId);
     }
 
     // The "Add" button, the Return key in the field, and nothing else: ask the model, and show its refusal or finish.
@@ -242,7 +247,7 @@ Sheet {
                     objectName: "pickerAdd"
                     // While the search finds nothing the row offers to add what was typed.
                     readonly property bool offersFilter: root.picker.filter.length > 0 && offRepeater.count + onRepeater.count === 0
-                    text: offersFilter ? qsTr("No match? Add “%1”").arg(root.picker.filter) : qsTr("Add a new error type")
+                    text: offersFilter ? qsTr("Add “%1” as an error type").arg(root.picker.filter) : qsTr("Add a new error type")
                     markWidth: Theme.size.badge * 5 / 6
                     minimumHeight: Theme.size.rowHeightForm
                     labelColour: Theme.colour.primaryText
@@ -349,6 +354,7 @@ Sheet {
             }
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "pickerEmpty"
                 width: parent.width
                 visible: offRepeater.count + onRepeater.count === 0
@@ -356,7 +362,7 @@ Sheet {
                 color: Theme.colour.textSecondary
                 font: Theme.font.body.font
                 wrapMode: Text.WordWrap
-                text: root.picker.filter.length > 0 ? qsTr("No error types match “%1”.").arg(root.picker.filter) : qsTr("There are no error types to choose from.")
+                text: root.picker.filter.length > 0 ? qsTr("No error types match “%1”.").arg(root.picker.filter) : qsTr("There are no error types to select.")
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }

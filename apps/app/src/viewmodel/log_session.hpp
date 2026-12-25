@@ -21,8 +21,8 @@
 
 #include <QObject>
 #include <QString>
-#include <QVariantList>
 #include <QStringList>
+#include <QVariantList>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -64,14 +64,14 @@ class LogSession : public QObject, public OpenLogSource
     // The header in force now (HeaderHistory::at(now)), for the header card. The export's header block is the start
     // values.
     Q_PROPERTY(QString tester READ tester NOTIFY headerChanged)
-    Q_PROPERTY(QString unitText READ unit_text NOTIFY headerChanged)         // "UNIT-27" or "UNIT-27-prod", or empty
-    Q_PROPERTY(QString unitDigits READ unit_digits NOTIFY headerChanged)     // "27", or empty: the number alone
+    Q_PROPERTY(QString unitText READ unit_text NOTIFY headerChanged)     // "UNIT-27" or "UNIT-27-prod", or empty
+    Q_PROPERTY(QString unitDigits READ unit_digits NOTIFY headerChanged) // "27", or empty: the number alone
     // "prod", or empty when the unit has no environment (and when it has no number): the environment alone (PRF-11).
     Q_PROPERTY(QString unitEnvironment READ unit_environment NOTIFY headerChanged)
     Q_PROPERTY(QString locationText READ location_text NOTIFY headerChanged) // the name, resolved from the id
     // The id of the location in force, or empty when it was typed or is not set: for the picker's Everyone row.
     Q_PROPERTY(QString locationId READ location_id NOTIFY headerChanged)
-    Q_PROPERTY(QString versionText READ version_text NOTIFY headerChanged)   // "1.4.2": the components alone
+    Q_PROPERTY(QString versionText READ version_text NOTIFY headerChanged) // "1.4.2": the components alone
     // "a1b2c3d", or empty when the version has no commit (HDR-09): the commit alone.
     Q_PROPERTY(QString commitText READ commit_text NOTIFY headerChanged)
     // "1.4.2" or "1.4.2 (a1b2c3d)": the version as the log prints it, or empty when there is no version.
@@ -80,7 +80,8 @@ class LogSession : public QObject, public OpenLogSource
     Q_PROPERTY(QVariantList extraVersions READ extra_versions NOTIFY headerChanged)
     // "Influencer v4.5.0 · Gateway v2.0.1", or empty when there are none.
     Q_PROPERTY(QString extraVersionsText READ extra_versions_text NOTIFY headerChanged)
-    // The main version first, then the others: "Software v1.2.3 · Influencer v4.5.0". Empty when there is no version at all.
+    // The main version first, then the others: "Software v1.2.3 · Influencer v4.5.0". Empty when there is no version at
+    // all.
     Q_PROPERTY(QString versionsSummary READ versions_summary NOTIFY headerChanged)
     Q_PROPERTY(QString dateText READ date_text NOTIFY headerChanged) // "Sat 7 Nov"
     // HDR-06 banner: keys of empty fields. The keys are those of `header_field_key`, and `software_commit` while the
@@ -174,29 +175,40 @@ public:
     /// BRD-02. False for a type that is unknown or retired, and when the state is not `OPEN`.
     Q_INVOKABLE bool recordError(const QString& errorTypeId);
 
-    /// The same, for a caller that needs to name the entry afterwards (BRD-07: the tile that is held). Returns the id the
-    /// entry has, which is given at the tap and is the id of `entryRecorded` once the commit is through, or an empty
-    /// string when `recordError` would have returned false. The entry is not in the log until it has been committed.
+    /// The same, for a caller that needs to name the entry afterwards (BRD-07: the tile that is held). Returns the id
+    /// the entry has, which is given at the tap and is the id of `entryRecorded` once the commit is through, or an
+    /// empty string when `recordError` would have returned false. The entry is not in the log until it has been
+    /// committed.
     Q_INVOKABLE QString recordErrorEntry(const QString& errorTypeId);
 
-    /// BRD-07 and NOTE-06 with a typed draft: puts the draft, trimmed, on the error entry `entryId` as its attached note,
-    /// and clears the draft when that has been committed. It is one entry with one note, never an error and a separate
-    /// note. Refused (false) for an entry that is not a live error entry of the open log (one that has not been committed
-    /// yet is not in it), one that has a note already, an empty draft, a draft over 10,000 characters, and when the state
-    /// is not `OPEN`. A draft that was changed while the commit ran is kept. The note-saved haptic follows the commit, as
-    /// for a note, and `draftAttached` tells the undo toast, which then hands the draft back when it is undone.
+    /// BRD-07 and NOTE-06 with a typed draft: puts the draft, trimmed, on the error entry `entryId` as its attached
+    /// note, and clears the draft when that has been committed. It is one entry with one note, never an error and a
+    /// separate note. Refused (false) for an entry that is not a live error entry of the open log (one that has not
+    /// been committed yet is not in it), one that has a note already, an empty draft, a draft over 10,000 characters,
+    /// and when the state is not `OPEN`. A draft that was changed while the commit ran is kept. The note-saved haptic
+    /// follows the commit, as for a note, and `draftAttached` tells the undo toast, which then hands the draft back
+    /// when it is undone.
     Q_INVOKABLE bool attachDraft(const QString& entryId);
 
-    /// Stage 14 (I-6). Logs an interaction of the type, with no people and no answer yet: log first, ask second. Returns
-    /// the entry id as `recordErrorEntry` does, or empty for a type that is unknown or retired.
+    /// Stage 14 (I-6). Logs an interaction of the type, with no people and no answer yet: log first, ask second.
+    /// Returns the entry id as `recordErrorEntry` does, or empty for a type that is unknown or retired.
     Q_INVOKABLE QString recordInteractionEntry(const QString& typeId);
 
-    /// Puts these people (ids, in the order picked, at most 20) on the interaction entry `entryId`: one edit. Refused for
-    /// an entry that is not a live interaction entry of the open log, an id that is not an id, and more than 20 people.
+    /// Puts these people (ids, in the order picked, at most 20) on the interaction entry `entryId`: one edit. Refused
+    /// for an entry that is not a live interaction entry of the open log, an id that is not an id, and more than 20
+    /// people.
     Q_INVOKABLE bool setInteractionPeople(const QString& entryId, const QStringList& personIds);
 
     /// Puts the answer (trimmed, not empty, at most 1,000 characters) on the interaction entry `entryId`: one edit.
     Q_INVOKABLE bool setInteractionValue(const QString& entryId, const QString& value);
+
+    /// The details that an error type asks for (docs/plan/v1.1.md, item 7), in order; empty for none.
+    Q_INVOKABLE QStringList detailsFor(const QString& errorTypeId) const;
+
+    /// Puts the answers on the error entry `entryId`, in place of any it has: one edit. `values` go with `names`, in
+    /// order, and a blank value is left out. True with nothing written when all are blank. Refused for an entry that is
+    /// not a live error entry of the open log, and an answer over 200 characters.
+    Q_INVOKABLE bool setErrorDetails(const QString& entryId, const QStringList& names, const QStringList& values);
 
     /// NOTE-01. The text is trimmed; empty text and text over 10,000 characters are refused.
     Q_INVOKABLE bool addNote(const QString& text);
@@ -299,8 +311,8 @@ signals:
     void unsharedChanged();
     /// A tap on an error type could not be saved: the commit failed or too many writes were waiting. Emitted just after
     /// the `writeFailed("recordError", ...)` of the same failure, which is unchanged, so a screen that wants the name
-    /// of the type listens to this one. `title` is "Stopped Responding wasn't saved" and `message` is "Nothing was added to the
-    /// log. Tap Stopped Responding again to log it.", with the typographic apostrophe, both through `tr`.
+    /// of the type listens to this one. `title` is "Stopped Responding wasn't saved" and `message` is "Nothing was
+    /// added to the log. Tap Stopped Responding again to log it.", with the typographic apostrophe, both through `tr`.
     void recordFailed(const QString& errorTypeId, const QString& errorTypeName, const QString& title,
                       const QString& message);
     void newLogStarted(); // Stage 4 opens Today's details

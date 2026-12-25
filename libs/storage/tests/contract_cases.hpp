@@ -76,7 +76,7 @@ concept DeletesWithoutConfirmation = requires(Repository& repository, LogId id) 
 static_assert(!DeletesWithoutConfirmation<LogRepository>);
 static_assert(!std::is_invocable_v<decltype(&LogRepository::hard_delete_log), LogRepository&, LogId, LogId>);
 
-}  // namespace
+} // namespace
 
 TEMPLATE_LIST_TEST_CASE("A store with no log has no open log, no logs and no draft", "[contract][repository]", Fixtures)
 {
@@ -133,13 +133,13 @@ TEMPLATE_LIST_TEST_CASE("Added entries come back whole and in time order, equal 
     start_log(f);
     require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_error(1, 30)));
     require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_note(2, 10, "Began a task")));
-    require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_error(3, 30)));  // the same minute as 1
+    require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_error(3, 30))); // the same minute as 1
     require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_error(4, 20)));
 
     const StoredLog log = f.repo().load_log(log_id(FIRST_LOG)).value();
     CHECK(time_order(log) == std::vector<EntryId>{entry_id(2), entry_id(4), entry_id(1), entry_id(3)});
     REQUIRE(log.m_Log.entries().size() == 4);
-    CHECK(log.m_Log.entries()[0].m_Id == entry_id(1));  // arrival order is the stored order
+    CHECK(log.m_Log.entries()[0].m_Id == entry_id(1)); // arrival order is the stored order
     CHECK(std::get<NoteEntry>(log.m_Log.find(entry_id(2))->m_Body).m_Value == "Began a task");
     CHECK(log.m_Log.find(entry_id(1))->m_Captured.m_Zone == "Australia/Melbourne");
 }
@@ -198,7 +198,7 @@ TEMPLATE_LIST_TEST_CASE("The entries of a log are bounded", "[contract][reposito
     start_log(f);
     f.fill_entries(log_id(FIRST_LOG), MAX_ENTRIES_PER_LOG - 1);
     require_ok(
-        f.repo().add_entry(log_id(FIRST_LOG), sample_error(MAX_ENTRIES_PER_LOG + 1000, 1)));  // the last that fits
+        f.repo().add_entry(log_id(FIRST_LOG), sample_error(MAX_ENTRIES_PER_LOG + 1000, 1))); // the last that fits
     CHECK(failure_of(f.repo().add_entry(log_id(FIRST_LOG), sample_error(MAX_ENTRIES_PER_LOG + 1001, 1))) ==
           StorageErrorKind::LIMIT_EXCEEDED);
     CHECK(f.repo().load_log(log_id(FIRST_LOG)).value().m_Log.entries().size() == MAX_ENTRIES_PER_LOG);
@@ -353,7 +353,7 @@ TEMPLATE_LIST_TEST_CASE("Soft delete hides an entry from the timeline and restor
     StoredLog log = f.repo().load_log(log_id(FIRST_LOG)).value();
     CHECK(time_order(log) == std::vector<EntryId>{entry_id(2)});
     CHECK(time_order(log, true) == std::vector<EntryId>{entry_id(1), entry_id(2)});
-    CHECK(log.m_Log.entries().size() == 2);  // nothing was removed
+    CHECK(log.m_Log.entries().size() == 2); // nothing was removed
 
     require_ok(f.repo().set_entry_deleted(log_id(FIRST_LOG), entry_id(1), false));
     log = f.repo().load_log(log_id(FIRST_LOG)).value();
@@ -372,7 +372,7 @@ TEMPLATE_LIST_TEST_CASE("Correct changes the header and writes no entry; Change 
 
     require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_change(1, 30, HeaderField::SOFTWARE_VERSION, "1.4.3")));
     log = f.repo().load_log(log_id(FIRST_LOG)).value();
-    CHECK(log.m_Log.initial_header().m_SoftwareVersion->format() == "1.4.2");  // the start did not move
+    CHECK(log.m_Log.initial_header().m_SoftwareVersion->format() == "1.4.2"); // the start did not move
     REQUIRE(log.m_Log.entries().size() == 1);
     const auto& change = std::get<HeaderChangeEntry>(log.m_Log.entries()[0].m_Body);
     CHECK(change.m_Field == HeaderField::SOFTWARE_VERSION);
@@ -434,7 +434,7 @@ TEMPLATE_LIST_TEST_CASE("An archived log can still be edited, deleted from, corr
     CHECK(log.m_Log.find(entry_id(1))->m_Deleted);
     CHECK(log.m_Log.initial_header().m_UnitNumber->digits() == "32");
     CHECK(log.m_Meta.m_LastSharedUtc == sample_time(80));
-    CHECK_FALSE(f.repo().open_log().value().has_value());  // editing did not reopen it
+    CHECK_FALSE(f.repo().open_log().value().has_value()); // editing did not reopen it
 
     // Archiving is the boundary for new entries: only the open log accepts one.
     CHECK(failure_of(f.repo().add_entry(log_id(FIRST_LOG), sample_error(2, 20))) == StorageErrorKind::NOT_OPEN_LOG);
@@ -496,7 +496,7 @@ TEMPLATE_LIST_TEST_CASE("Logs are listed newest first by date, then by creation 
     require_ok(f.repo().create_log(log_id(2), day(9)));
     require_ok(f.repo().archive_log(log_id(2)));
     f.clock().set(sample_time(3));
-    require_ok(f.repo().create_log(log_id(3), day(9)));  // a second log on the same date
+    require_ok(f.repo().create_log(log_id(3), day(9))); // a second log on the same date
     require_ok(f.repo().archive_log(log_id(3)));
     f.clock().set(sample_time(4));
     require_ok(f.repo().create_log(log_id(4), day(8)));
@@ -520,7 +520,7 @@ TEMPLATE_LIST_TEST_CASE("The creation time comes from the clock, even when it st
     f.clock().set(sample_time(100));
     start_log(f, 2);
     require_ok(f.repo().archive_log(log_id(2)));
-    f.clock().set(sample_time(50));  // stepped back
+    f.clock().set(sample_time(50)); // stepped back
     start_log(f, 3);
     CHECK(f.repo().load_log(log_id(3)).value().m_Meta.m_CreatedUtc == sample_time(50));
 }
@@ -716,15 +716,47 @@ PersonId person_id(std::uint64_t n)
 
 } // namespace
 
+TEMPLATE_LIST_TEST_CASE("An error entry keeps its details, through an edit and until they are cleared",
+                        "[contract][repository][details]", Fixtures)
+{
+    TestType f;
+    start_log(f);
+    const ErrorDetails two = {{"Expected", "task \"2\""}, {"Actual", "task 3 \xE2\x86\x92 none"}};
+    Entry entry = sample_error(1, 10, "Wrong Response", "asked twice");
+    auto& body = std::get<ErrorEntry>(entry.m_Body);
+    body.m_Details = two;
+    require_ok(f.repo().add_entry(log_id(FIRST_LOG), entry));
+    require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_error(2, 11)));
+    const auto stored = [&f](std::uint64_t number)
+    {
+        const StoredLog log = f.repo().load_log(log_id(FIRST_LOG)).value();
+        return std::get<ErrorEntry>(log.m_Log.find(entry_id(number))->m_Body);
+    };
+    CHECK(stored(1).m_Details == two);
+    CHECK(stored(1).m_AttachedNote == "asked twice");
+    CHECK(stored(2).m_Details.empty());
+
+    body.m_Details = {{"Actual", "task 4"}};
+    require_ok(f.repo().edit_entry(log_id(FIRST_LOG), entry, sample_time(20)));
+    CHECK(stored(1).m_Details == body.m_Details);
+    body.m_Details.clear();
+    require_ok(f.repo().edit_entry(log_id(FIRST_LOG), entry, sample_time(21)));
+    CHECK(stored(1).m_Details.empty());
+
+    body.m_Details = {{"Expected", ""}};
+    CHECK(failure_of(f.repo().edit_entry(log_id(FIRST_LOG), entry, sample_time(22))) ==
+          StorageErrorKind::INVALID_ARGUMENT);
+}
+
 TEMPLATE_LIST_TEST_CASE("An interaction entry comes back whole, with its people in the order they were picked",
                         "[contract][repository][interaction]", Fixtures)
 {
     TestType f;
     start_log(f);
     require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_error(1, 30)));
-    require_ok(f.repo().add_entry(log_id(FIRST_LOG),
-                                  sample_interaction_entry(2, 20, {person_id(7), person_id(3), person_id(9)},
-                                                           "1", "asked about the schedule")));
+    require_ok(f.repo().add_entry(
+        log_id(FIRST_LOG),
+        sample_interaction_entry(2, 20, {person_id(7), person_id(3), person_id(9)}, "1", "asked about the schedule")));
     require_ok(f.repo().add_entry(log_id(FIRST_LOG), sample_interaction_entry(3, 10)));
 
     const StoredLog log = f.repo().load_log(log_id(FIRST_LOG)).value();

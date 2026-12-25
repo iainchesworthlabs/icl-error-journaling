@@ -189,9 +189,8 @@ TEST_CASE("newday.text: the new date and the old day come from the model and are
     CHECK(s.m_World.watcher().new_date_text() == QStringLiteral("Sunday 8 November"));
 
     CHECK(s.text("alertTitle") == QStringLiteral("It’s Sunday 8 November"));
-    CHECK(s.text("alertMessage") ==
-          QStringLiteral(
-              "Saturday’s log has 7 entries and hasn’t been shared yet. Starting a new log keeps it in History."));
+    CHECK(s.text("alertMessage") == QStringLiteral("Saturday’s log has 7 entries. You did not share it. When you start "
+                                                   "a new log, this log stays in History."));
     CHECK(s.label_of("alertConfirm") == QStringLiteral("Start a new log"));
     CHECK(s.label_of("alertAlternate") == QStringLiteral("Share Saturday’s log first"));
     CHECK(s.label_of("alertCancel") == QStringLiteral("Keep Saturday’s log open"));
@@ -213,9 +212,8 @@ TEST_CASE("newday.text: one entry is one entry, and a day that was already share
     {
         Screen s(1);
         s.raise();
-        CHECK(s.text("alertMessage") ==
-              QStringLiteral(
-                  "Saturday’s log has 1 entry and hasn’t been shared yet. Starting a new log keeps it in History."));
+        CHECK(s.text("alertMessage") == QStringLiteral("Saturday’s log has 1 entry. You did not share it. When you "
+                                                       "start a new log, this log stays in History."));
     }
 
     SECTION("a log with no entry is never called unshared")
@@ -225,7 +223,7 @@ TEST_CASE("newday.text: one entry is one entry, and a day that was already share
         REQUIRE(s.is_open());
         CHECK_FALSE(s.m_World.watcher().unshared());
         CHECK(s.text("alertMessage") ==
-              QStringLiteral("Saturday’s log has 0 entries. Starting a new log keeps it in History."));
+              QStringLiteral("Saturday’s log has 0 entries. When you start a new log, this log stays in History."));
         CHECK_FALSE(s.has_button("alertAlternate"));
     }
 }
@@ -237,7 +235,7 @@ TEST_CASE("newday.unshared: the warning and the share-first choice go the moment
     REQUIRE(s.is_open());
     REQUIRE(s.m_World.watcher().unshared());
     CHECK(s.has_button("alertAlternate"));
-    CHECK(s.text("alertMessage").contains(QStringLiteral("hasn’t been shared yet")));
+    CHECK(s.text("alertMessage").contains(QStringLiteral("You did not share it")));
 
     // The log is shared from elsewhere while the prompt is up.
     REQUIRE(s.m_World.share().shareOpenLog());
@@ -249,7 +247,7 @@ TEST_CASE("newday.unshared: the warning and the share-first choice go the moment
     CHECK(s.is_open());
     CHECK_FALSE(s.has_button("alertAlternate"));
     CHECK(s.text("alertMessage") ==
-          QStringLiteral("Saturday’s log has 7 entries. Starting a new log keeps it in History."));
+          QStringLiteral("Saturday’s log has 7 entries. When you start a new log, this log stays in History."));
     CHECK(s.has_button("alertConfirm"));
     CHECK(s.has_button("alertCancel"));
 }
@@ -268,7 +266,7 @@ TEST_CASE("newday.changed: a log shared and then added to says it changed, and o
         REQUIRE(s.is_open());
         CHECK_FALSE(s.m_World.watcher().unshared());
         CHECK(s.text("alertMessage") ==
-              QStringLiteral("Saturday’s log has 3 entries. Starting a new log keeps it in History."));
+              QStringLiteral("Saturday’s log has 3 entries. When you start a new log, this log stays in History."));
         CHECK_FALSE(s.has_button("alertAlternate"));
         CHECK(s.has_button("alertConfirm"));
     }
@@ -282,10 +280,8 @@ TEST_CASE("newday.changed: a log shared and then added to says it changed, and o
         REQUIRE(s.is_open());
         CHECK(s.m_World.watcher().unshared());
         CHECK(s.m_World.watcher().changed_since_share());
-        CHECK(
-            s.text("alertMessage") ==
-            QStringLiteral("Saturday’s log has 4 entries and has changed since it was last shared. Starting a new log "
-                           "keeps it in History."));
+        CHECK(s.text("alertMessage") == QStringLiteral("Saturday’s log has 4 entries. It changed after you shared it. "
+                                                       "When you start a new log, this log stays in History."));
         CHECK(s.label_of("alertAlternate") == QStringLiteral("Share Saturday’s log first"));
 
         // Sharing again takes the warning away.
@@ -294,7 +290,7 @@ TEST_CASE("newday.changed: a log shared and then added to says it changed, and o
         s.m_Rig.advance(100ms);
         CHECK_FALSE(s.m_World.watcher().unshared());
         CHECK(s.text("alertMessage") ==
-              QStringLiteral("Saturday’s log has 4 entries. Starting a new log keeps it in History."));
+              QStringLiteral("Saturday’s log has 4 entries. When you start a new log, this log stays in History."));
         CHECK_FALSE(s.has_button("alertAlternate"));
     }
 
@@ -308,10 +304,8 @@ TEST_CASE("newday.changed: a log shared and then added to says it changed, and o
         s.m_Rig.advance(500ms);
         REQUIRE(s.is_open());
         CHECK(s.text("alertTitle") == QStringLiteral("It’s Tuesday 10 November"));
-        CHECK(
-            s.text("alertMessage") ==
-            QStringLiteral("Saturday’s log has 4 entries and has changed since it was last shared. Starting a new log "
-                           "keeps it in History."));
+        CHECK(s.text("alertMessage") == QStringLiteral("Saturday’s log has 4 entries. It changed after you shared it. "
+                                                       "When you start a new log, this log stays in History."));
         CHECK(s.has_button("alertAlternate"));
     }
 
@@ -363,7 +357,7 @@ TEST_CASE("newday.actions: Start a new log that is refused keeps the prompt and 
     CHECK(s.m_World.watcher().prompt_visible());
     CHECK(s.is_open());
     CHECK(s.text("alertMessage") ==
-          QStringLiteral("A new log could not be started. Nothing was changed, and Saturday’s log is still open."));
+          QStringLiteral("The app could not start a new log. Saturday’s log did not change and stays open."));
     CHECK(s.has_button("alertConfirm"));
 
     // The refused attempt did nothing else: once the first new log is committed the prompt goes.

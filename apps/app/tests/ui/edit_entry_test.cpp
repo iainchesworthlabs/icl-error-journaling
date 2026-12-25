@@ -240,6 +240,41 @@ TEST_CASE("edit.fields: the sheet shows the entry and each field edits on its ow
     }
 }
 
+TEST_CASE("edit.details: the details of an error follow the type and are saved", "[ui][edit][details]")
+{
+    Editor e;
+    const QString wrong = QString::fromStdString(type_named(e.m_World.configuration(), "Wrong Response").format());
+    REQUIRE(e.m_World.settings()
+                .updateErrorType(wrong, QStringLiteral("Wrong Response"), {}, {"Expected", "Actual"})
+                .isEmpty());
+    e.commit();
+    const auto fields = [&e] { return all_named(e.m_Rig, QStringLiteral("editDetail"), e.sheet()); };
+
+    e.open(4);
+    CHECK(fields().empty());
+    e.choose_type(QStringLiteral("Wrong Response"));
+    REQUIRE(fields().size() == 2);
+    CHECK(fields().at(0)->property("label").toString() == QStringLiteral("Expected"));
+
+    // The field keeps its cursor from one letter to the next.
+    QQuickItem* input = require_in(e.m_Rig, QStringLiteral("formInput"), fields().at(1));
+    e.m_Rig.tap(input);
+    e.m_Rig.type(QStringLiteral("task 3"));
+    CHECK(input->hasActiveFocus());
+    CHECK(e.preview() == QStringLiteral("11:02 T| Wrong Response (Actual: task 3) – asked for task 2"));
+    e.save();
+    e.commit();
+    CHECK(e.lines()[3] == QStringLiteral("11:02 T| Wrong Response (Actual: task 3) – asked for task 2"));
+
+    // Another type does not ask for it, and the first one gives it back while the sheet is open.
+    e.open(4);
+    e.choose_type(QStringLiteral("Stopped Responding"));
+    CHECK(fields().empty());
+    e.choose_type(QStringLiteral("Wrong Response"));
+    REQUIRE(fields().size() == 2);
+    CHECK(fields().at(0)->property("text").toString() == QStringLiteral("task 3"));
+}
+
 TEST_CASE("edit.preview: the line is previewLine of the edit, and saving puts exactly that line in the list",
           "[ui][edit]")
 {
@@ -409,7 +444,7 @@ TEST_CASE("edit.validation: an empty note is refused by the model and Save is of
     Editor e;
     e.open(3);
     e.set_note(QString());
-    CHECK(e.text("editRefusal") == QStringLiteral("A note cannot be empty."));
+    CHECK(e.text("editRefusal") == QStringLiteral("A note must have text."));
     CHECK_FALSE(e.can_save());
     const std::size_t posted = e.m_World.gateway().posted();
     e.save();

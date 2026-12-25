@@ -61,7 +61,7 @@ constexpr auto UNIT = R"(
         width: host.width - 2 * Theme.space.screenMargin
         label: "UNIT number"
         prefixText: "UNIT-"
-        hint: "Type the number only."
+        hint: "Type only the number."
         inputMethodHints: Qt.ImhDigitsOnly
     })";
 
@@ -252,7 +252,7 @@ TEST_CASE("form_field.accessibility: the label is the name of an edit field, whi
     REQUIRE(iface != nullptr);
     CHECK(iface->role() == QAccessible::EditableText);
     CHECK(iface->text(QAccessible::Name) == QStringLiteral("UNIT number"));
-    CHECK(iface->text(QAccessible::Description) == QStringLiteral("Type the number only."));
+    CHECK(iface->text(QAccessible::Description) == QStringLiteral("Type only the number."));
 
     // The visible label (capitals), prefix and message are the field's name and description, so they are not elements
     // too.

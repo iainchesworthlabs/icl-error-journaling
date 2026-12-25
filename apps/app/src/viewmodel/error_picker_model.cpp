@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/error_picker_model.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "viewmodel/log_document.hpp"
 
 #include <QList>
@@ -65,6 +66,7 @@ QHash<int, QByteArray> ErrorPickerModel::roleNames() const
 
 void ErrorPickerModel::set_filter(const QString& filter)
 {
+    EJ_PROFILE_ZONE("picker: search");
     if (filter == m_Filter)
     {
         return;
@@ -101,11 +103,11 @@ void ErrorPickerModel::set_add_type_error(QString message)
 std::vector<ErrorPickerModel::Row> ErrorPickerModel::build() const
 {
     const Configuration& configuration = m_Configuration.configuration();
-    const BoardLayout layout = board_layout(configuration);
+    const LogDocument* document = m_Log.document();
+    const BoardLayout layout = board_layout(configuration, location_of(document));
     const QString needle = m_Filter.trimmed().toCaseFolded();
 
     std::unordered_map<ErrorTypeId, int> counts;
-    const LogDocument* document = m_Log.document();
     if (document != nullptr && document->ready())
     {
         counts = live_error_counts(document->log());
@@ -141,6 +143,7 @@ std::vector<ErrorPickerModel::Row> ErrorPickerModel::build() const
 
 void ErrorPickerModel::refresh()
 {
+    EJ_PROFILE_ZONE("picker: refresh");
     std::vector<Row> next = build();
 
     bool same_rows = next.size() == m_Rows.size();
@@ -191,10 +194,10 @@ void ErrorPickerModel::on_open_log_event(const LogChange& change)
     case Kind::ENTRY_EDITED:
     case Kind::ENTRY_DELETED:
     case Kind::ENTRY_RESTORED:
+    case Kind::HEADER_CORRECTED: // another location can have another board
+    case Kind::HEADER_CHANGED:
         refresh();
         break;
-    case Kind::HEADER_CORRECTED:
-    case Kind::HEADER_CHANGED:
     case Kind::SHARED:
         break;
     }

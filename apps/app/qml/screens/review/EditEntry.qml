@@ -64,6 +64,10 @@ Sheet {
     property var chosenPeople: []
     property var personNames: ({})
     property string answerValue
+    // An error: its details as {name, value}, for the type that is chosen. `detailRows` makes the fields and changes with
+    // the type only, so that a field keeps its cursor while the person types.
+    property var details: []
+    property var detailRows: []
     // The interaction types the entry can be changed to ({typeId, name}).
     property var interactionTypes: []
     // The last Save or Delete was refused by the model.
@@ -138,6 +142,7 @@ Sheet {
         };
         if (kind === "error") {
             edit.errorTypeId = chosenTypeId;
+            edit.details = details;
             edit.attachedNote = noteValue;
         } else if (kind === "note") {
             edit.noteText = noteValue;
@@ -196,6 +201,7 @@ Sheet {
             answerValue = "";
             interactionTypes = [];
         }
+        showDetails(data.details ?? []);
         localSeconds = data.localSeconds;
         noteValue = data.attachedNote ?? data.noteText ?? data.newValue ?? "";
         saveFailed = false;
@@ -203,6 +209,21 @@ Sheet {
         page = "main";
         timeOpen = false;
         open();
+    }
+
+    function showDetails(list: var): void {
+        details = list;
+        detailRows = list;
+    }
+
+    function setDetail(index: int, value: string): void {
+        const next = details.slice();
+        next[index] = {
+            "name": next[index].name,
+            "value": value
+        };
+        details = next;
+        saveFailed = false;
     }
 
     // Opens the sheet on `id` with the cursor in the note.
@@ -229,6 +250,8 @@ Sheet {
     }
 
     function chooseType(id: string, name: string, slot: int): void {
+        if (kind === "error" && id !== chosenTypeId)
+            showDetails(timeline.detailsForType(entryId, id));
         chosenTypeId = id;
         chosenTypeName = name;
         chosenSlot = slot;
@@ -341,6 +364,7 @@ Sheet {
                     visible: root.showsAnswer
 
                     Text {
+                        textFormat: Text.PlainText
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
                         height: implicitHeight + Theme.space.tileGap
@@ -389,11 +413,29 @@ Sheet {
                     }
                 }
 
+                // The details of an error that has some, or whose type asks for some.
+                Repeater {
+                    model: root.detailRows
+
+                    delegate: FormField {
+                        required property int index
+                        required property var modelData
+
+                        objectName: "editDetail"
+                        width: column.width
+                        surface: Theme.colour.surfaceRaised
+                        label: modelData.name
+                        text: modelData.value
+                        onTextEdited: text => root.setDetail(index, text)
+                    }
+                }
+
                 // The note, or the new value of a header change.
                 Column {
                     width: parent.width
 
                     Text {
+                        textFormat: Text.PlainText
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
                         height: implicitHeight + Theme.space.tileGap
@@ -447,6 +489,7 @@ Sheet {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         objectName: "editRefusal"
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
@@ -466,6 +509,7 @@ Sheet {
                     width: parent.width
 
                     Text {
+                        textFormat: Text.PlainText
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
                         height: implicitHeight + Theme.space.tileGap
@@ -487,6 +531,7 @@ Sheet {
                         Text {
                             id: previewText
 
+                            textFormat: Text.PlainText
                             objectName: "editPreview"
                             x: Theme.space.rowPadding
                             y: Theme.space.rowPadding
@@ -495,7 +540,7 @@ Sheet {
                             font: Theme.font.previewText.font
                             lineHeightMode: Text.FixedHeight
                             lineHeight: Theme.font.previewText.linePitch
-                            text: root.preview.length > 0 ? root.preview : qsTr("The line cannot be shown until the entry is valid.")
+                            text: root.preview.length > 0 ? root.preview : qsTr("The app can show the line when the entry is correct.")
                             wrapMode: Text.WordWrap
                             Accessible.ignored: true
                         }
@@ -503,6 +548,7 @@ Sheet {
 
                     // Where and when it was logged, under the line: 10 pt below it and 4 pt in.
                     Text {
+                        textFormat: Text.PlainText
                         objectName: "editFootnote"
                         x: Theme.space.tileGap / 2
                         width: parent.width - 2 * x
@@ -528,7 +574,7 @@ Sheet {
                         verticalAlignment: Text.AlignBottom
                         color: Theme.colour.destructive
                         font: Theme.font.caption.font
-                        text: qsTr("The change could not be saved. Try again.")
+                        text: qsTr("The app could not save the change. Try again.")
                         wrapMode: Text.WordWrap
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text

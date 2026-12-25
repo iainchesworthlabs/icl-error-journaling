@@ -253,6 +253,8 @@ Other.
 | `name` | Required | The text on the tile and in the shared log. | Text, a maximum of 200 characters. |
 | `retired` | Optional | A retired type is a type that you do not use now. It has no tile on the board. | `true` or `false`. Without this key: `false`. |
 | `board_position` | Optional | The position of the type on the board (11 tiles). | A whole number from 1 to 11. Two types that are not retired cannot have the same position. A retired type keeps its number, but it is not on the board. |
+| `export_phrase` | Optional | The text that the log shows in place of the name, for example `{unit} gave a wrong response`. This key is for version 1.1 of the app or later. An earlier version does not accept a file with this key. | Text, a maximum of 500 characters. You can use `{unit}` one time. To show a curly bracket in the log, write `{{` or `}}`. Other placeholders are not permitted. Without this key: the log shows the name. |
+| `details` | Optional | The data that the app asks for after it logs the error, for example `["Expected", "Actual"]`. This key is for version 1.1 of the app or later. An earlier version does not accept a file with this key. | A list of a maximum of 2 different names. Each name is on one line and has a maximum of 40 characters. Without this key: the app does not ask for data. |
 
 ## Locations
 
@@ -264,6 +266,7 @@ Other.
 | `name` | Required | The text in Today's details, for example "North Site". | Text, a maximum of 200 characters. |
 | `sort_order` | Optional | The position of the location in the list. The lowest number is first. | A whole number from -1,000,000 to 1,000,000. Without this key: 0. |
 | `retired` | Optional | A retired location is a location that you do not use now. | `true` or `false`. Without this key: `false`. |
+| `board` | Optional | A board for this location only, in the sequence of the tiles. This key is for version 1.1 of the app or later. An earlier version does not accept a file with this key. | A list of a maximum of 11 entries. Each entry is the `id` of an error type in this file, or `null` for an empty tile. You can use each `id` one time. Without this key: the location uses the `board_position` of each error type. |
 
 ## Note templates
 
@@ -315,10 +318,10 @@ message shows where the error is. This table has the types of message.
 | <!-- code:MISSING_FIELD --> A required key is missing | The key is not in the file, or its value is `null`. | Add the key and its value. |
 | <!-- code:UNKNOWN_FIELD --> A key that the app does not know | The spelling of the key is incorrect, or the key is from a different tool. | Remove the key, or correct the spelling. |
 | <!-- code:UNSUPPORTED_VERSION --> A newer file | `schema_version` is higher than the app can read. | Update the app, then import the file again. |
-| <!-- code:DUPLICATE --> Used two times | Two entries have the same id or name, or two types on the board have the same position. | Give each entry a different id, name or position. For a name or a position, you can also set one entry to retired. |
+| <!-- code:DUPLICATE --> Used two times | Two entries have the same id or name, or two types on the board have the same position. As an alternative, the `board` of a location has a type two times, or the `details` of an error type have a name two times. | Give each entry a different id, name or position. For a name or a position, you can also set one entry to retired. Use each type one time in a `board`, and each name one time in `details`. |
 | <!-- code:OUT_OF_RANGE --> Out of limits | The value is blank, too long, too small or too large, or it is not one of the options. | Use a value that the tables above permit. |
-| <!-- code:BAD_PATTERN --> An incorrect line | The `output_pattern` of a template or the `line_pattern` of an observation type is incorrect. | See the next table. |
-| <!-- code:BAD_ID --> Not an identifier | An `id` is not 8-4-4-4-12 hexadecimal digits, or is all zeros. | Make a new id. |
+| <!-- code:BAD_PATTERN --> An incorrect line | The `output_pattern` of a template, the `line_pattern` of an observation type or the `export_phrase` of an error type is incorrect. | See the next table. |
+| <!-- code:BAD_ID --> Not an identifier | An `id` is not 8-4-4-4-12 hexadecimal digits, or is all zeros. As an alternative, the `board` of a location has the `id` of a type that is not in the file. | Make a new id. In a `board`, use the `id` of an error type in the file. |
 
 For some of these errors, the app shows a different message, with the number of the entry in its list:
 
@@ -331,8 +334,8 @@ For some of these errors, the app shows a different message, with the number of 
 | <!-- problem:POSITION_TAKEN --> Position used two times | Two types that are not retired have the same board position. | Give each type a different position from 1 to 11. |
 | <!-- problem:NO_PLACEHOLDER --> No answer in the line | The line of a template has no `{value}`. | Put `{value}` in the position of the answer, for example `Began task {value}`. |
 | <!-- problem:STRAY_BRACE --> One curly bracket without its pair | A `{` or `}` does not have its pair. | To show a curly bracket in the log, write `{{` or `}}`. Make sure that each `{value}` has its two brackets. |
-| <!-- problem:UNKNOWN_PLACEHOLDER --> An unknown placeholder | The line has a placeholder that the app does not know. | In a template, use only `{value}`. In an observation type, use only `{person}` and `{value}`. |
-| <!-- problem:REPEATED_PLACEHOLDER --> A placeholder used two times | The line of an observation type has `{person}` or `{value}` more than one time. | Use each a maximum of one time. |
+| <!-- problem:UNKNOWN_PLACEHOLDER --> An unknown placeholder | The line has a placeholder that the app does not know. | In a template, use only `{value}`. In an observation type, use only `{person}` and `{value}`. In an error type, use only `{unit}`. |
+| <!-- problem:REPEATED_PLACEHOLDER --> A placeholder used two times | The line of an observation type has `{person}` or `{value}` more than one time, or the phrase of an error type has `{unit}` more than one time. | Use each a maximum of one time. |
 | <!-- problem:PEOPLE_IN_FILE --> People in the file | The file has a `people` or `residents` key. A setup file cannot contain people. | Remove the key. Add people in the app. |
 
 ## Keeping the file out of the wrong hands

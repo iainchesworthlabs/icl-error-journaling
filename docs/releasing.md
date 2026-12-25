@@ -7,6 +7,9 @@
    first job without it. A pre-release (`v1.2.0-rc.1`) can skip this step: its notes are the fragments
    still in `changelog.d/`, which stay there for the final release. `changelog_tool.py notes --version 1.2.0
    --allow-pending` prints the notes a release would get.
+   The What's New sheet and the changelog page of the app have their own short list, `apps/app/qml/components/WhatsNewNotes.qml`. Give the new
+   version its lines there, and the same lines, each after `- `, in `store/appstore/en-AU/release_notes.txt`. A test
+   compares the two when the project has that version.
 3. Tag the merge commit: `git tag -s v1.2.0 && git push origin v1.2.0`. The tag must point at a
    commit on `develop` and must be semantic version form; a suffix such as `-rc.1` makes a pre-release.
    The version before the suffix must equal `VERSION` in `project()` in `CMakeLists.txt` and `version`
@@ -14,26 +17,26 @@
    pull request that assembles the changelog.
 4. The Release workflow archives the source at the tag (the only asset of the GitHub release) and, when
    `SIGN_IOS_UPLOAD` is `true`, builds, signs and uploads the iOS application to TestFlight (below). No desktop package
-   is built: macOS and Linux are development and CI platforms only, and Windows is not supported.
+   is released yet: `desktop-build.yml` builds unsigned ones to try (`docs/plan/desktop.md`).
 5. The publish job waits for approval in the `release` environment, then writes `SHA512SUMS`,
    detached GPG signatures, an SPDX SBOM and build provenance, creates the GitHub Release, and for a
-   final release fast-forwards `main` to the tag.
+   final release fast-forwards `main` to the tag. The GitHub Release of a final version is a draft.
+6. When the version is on the App Store, publish the draft on the Releases page, so that the latest release on GitHub is the
+   version that people can install. A pre-release is published at once.
 
-`main` only ever moves by that fast-forward. The docs site does not wait for a release, and a merge to `develop` does not publish it either: the owner approves it ([below](#publishing-the-documentation)).
+`main` only ever moves by that fast-forward. The docs site does not wait for a release, and a merge to `develop` that changes it publishes it ([below](#publishing-the-documentation)).
 
 ## Publishing the documentation
 
 The documentation site, at {{ site_url }}, is published from the branch `site`, not from a release, so a change to the
-pages can go up on its own and a release does not carry it. **A merge that changes the site previews itself, and your
-approval publishes it:**
+pages can go up on its own and a release does not carry it. **A merge that changes the site publishes it:**
 
-1. Merge the change into `develop`. The `Docs stage` run on that push builds the site and deploys it to a preview address
-   (`/_preview/field-test/stage-<commit>/` on the company site), which the run summary and the run's deployment name.
-2. Look at the preview. Open the run, choose **Review deployments**, tick `release` and **Approve**. (Reject, or do nothing,
-   and the live site stays as it is. A newer merge replaces a run that is waiting.)
-3. The approved job moves `site` to that commit, the push starts `docs.yml`, and the live site follows in a few minutes.
+1. Look at the preview of the pull request. Its address is in a comment on the pull request.
+2. Merge the change into `develop`. The `Docs stage` run on that push builds the site, deploys it to a preview address
+   (`/_preview/field-test/stage-<commit>/` on the company site) and moves `site` to that commit.
+3. The push to `site` starts `docs.yml`, and the live site follows in a few minutes.
 
-To publish what `develop` holds at once, with no preview and no approval, run:
+To publish what `develop` holds at once, with no preview, run:
 
 ```sh
 gh workflow run publish-site.yml --ref develop
@@ -117,9 +120,13 @@ kit's. The iPhone is portrait only and the iPad turns to all four orientations a
   declares no tracking, no tracking domains and no collected data, and gives a reason for each required-reason API the
   executable calls (Qt is static, so the reasons for Qt's calls are the application's). `tools/ci/check_ios_plist.py`
   checks the keys and the reason codes. `verify_app.sh` scans the built executable's imports and names, fails when it
-  calls an API of a category the manifest does not declare, or carries the Tracy profiler. Qt QML links Qt Network, so
+  calls an API of a category the manifest does not declare, or has no Tracy profiler. Qt QML links Qt Network, so
   the executable carries network code the application never calls; `verify_app.sh` reports it, and
-  `tools/ci/check_no_network.py` keeps the application's own code free of network use and remote URLs (Stage 11, 11.2).
+  `tools/ci/check_no_network.py` keeps the application's own code, except the profiler
+  (`libs/profiling`), free of network use and remote URLs (Stage 11, 11.2).
+- **The profiler.** TestFlight and the App Store get the same build, so both have Tracy. It starts by itself in TestFlight
+  and in the copy that Apple's reviewers install, where iOS can ask to allow the local network. In the App Store build it
+  starts only from the hidden Developer page ([Profiling](profiling.md)). The review notes, the store text and the privacy page must say so.
 - **The setup file type.** The property list exports one type of its own, `com.iainchesworthlabs.fieldtest.config`
   (extension `ejconfig`, conforming to `public.data` and `public.content` and not to `public.json`, which the system
   previews instead of opening the application from AirDrop), names it in `CFBundleDocumentTypes` with the handler rank Owner,
@@ -134,16 +141,23 @@ kit's. The iPhone is portrait only and the iPad turns to all four orientations a
   build fail to sign. `verify_app.sh --signed` checks the profile and the signature for the exact value, and refuses an
   iCloud, app group or associated domain entitlement. The files also get the class one by one (`libs/storage`), so the
   entitlement is the declaration in the signed binary, not the only protection.
+- **The Lock Screen widget.** It is an extension: a bundle of its own in `PlugIns/`, with the identifier
+  `com.iainchesworthlabs.fieldtest.widget`, the application's two version numbers and a provisioning profile of its own. It
+  needs no capability, because it shares no data with the application. With `IOS_WIDGET_PROVISIONING_PROFILE_BASE64` unset, a
+  run of the `ios` job makes the application without the widget and warns; a tag stops, because the release notes name it.
 - **Signing names.** The signing needs, by name only: the organisation secrets `IOS_DIST_CERT_P12_BASE64`,
   `IOS_DIST_CERT_PASSWORD`, `APPSTORE_API_KEY_ID`, `APPSTORE_API_ISSUER_ID` and `APPSTORE_API_PRIVATE_KEY` (shared with
-  the repository), the repository secret `IOS_PROVISIONING_PROFILE_BASE64`, and the repository variable `SIGN_IOS_UPLOAD`.
+  the repository), the repository secrets `IOS_PROVISIONING_PROFILE_BASE64` and `IOS_WIDGET_PROVISIONING_PROFILE_BASE64`,
+  and the repository variable `SIGN_IOS_UPLOAD`.
 
 What the owner does in Apple's developer portal and App Store Connect, once per application (details in
 `docs/ios-signing.md` of `icl-common-infra`):
 
 1. Identifiers: register an explicit App ID for the bundle identifier.
 2. Profiles, Distribution: an **App Store Connect** profile for that App ID and the Apple Distribution certificate, with no
-   devices. Its base64 is the secret `IOS_PROVISIONING_PROFILE_BASE64`.
+   devices. Its base64 is the secret `IOS_PROVISIONING_PROFILE_BASE64`. The widget needs the same two steps: an explicit App
+   ID for `com.iainchesworthlabs.fieldtest.widget` with no capability, and a profile whose base64 is the secret
+   `IOS_WIDGET_PROVISIONING_PROFILE_BASE64`.
 3. App Store Connect, Apps, New App: iOS, the bundle identifier, a name that is unique across the App Store (the name
    under the icon comes from `CFBundleDisplayName`, which is `ERROR_JOURNALING_DISPLAY_NAME`), any SKU.
 4. TestFlight tab: an Internal Testing group with the testers.

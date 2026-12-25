@@ -3,6 +3,7 @@
 
 #include "error_journaling/configuration.hpp"
 #include "error_journaling/entry.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/time_format.hpp"
 #include "error_journaling/timestamp.hpp"
 
@@ -220,6 +221,7 @@ void UndoController::dismiss()
 
 bool UndoController::undo()
 {
+    EJ_PROFILE_ZONE("undo: undo");
     expire_if_due();
     if (!m_Active || m_Undoing || m_Document == nullptr)
     {
@@ -259,6 +261,7 @@ bool UndoController::undo()
 void UndoController::finish_undo(std::uint64_t serial, bool is_note, const std::string& note_text,
                                  const Result<void, StorageError>& result)
 {
+    EJ_PROFILE_ZONE("undo: finished");
     const bool same_toast = m_Active && m_Serial == serial;
     if (result)
     {
@@ -279,7 +282,7 @@ void UndoController::finish_undo(std::uint64_t serial, bool is_note, const std::
         m_Undoing = false;
         emit toastChanged();
     }
-    emit writeFailed(QStringLiteral("undo"), QStringLiteral("That could not be undone. Try again."));
+    emit writeFailed(QStringLiteral("undo"), QStringLiteral("The app could not undo this. Try again."));
 }
 
 // ------------------------------------------------------------------------------------------------------ wording

@@ -63,11 +63,11 @@ class SettingsModel : public QObject, public ConfigurationSource, public Configu
     // Empty, or why the saved file was not used at launch ("update the app", a damaged file). The file is kept.
     Q_PROPERTY(QString loadProblem READ load_problem NOTIFY configurationChanged)
     Q_PROPERTY(bool saving READ saving NOTIFY savingChanged)
-    Q_PROPERTY(QString tester READ tester NOTIFY configurationChanged) // PRF-01
-    Q_PROPERTY(QString unitPrefix READ unit_prefix NOTIFY configurationChanged)  // PRF-02
+    Q_PROPERTY(QString tester READ tester NOTIFY configurationChanged)          // PRF-01
+    Q_PROPERTY(QString unitPrefix READ unit_prefix NOTIFY configurationChanged) // PRF-02
     // The choices of the environment picker on Today's details, in order, without "None" (PRF-11). Never empty.
     Q_PROPERTY(QStringList unitEnvironments READ unit_environments NOTIFY configurationChanged)
-    Q_PROPERTY(QString timeStyle READ time_style NOTIFY timeFormatChanged)       // PRF-07: "24h" or "12h"
+    Q_PROPERTY(QString timeStyle READ time_style NOTIFY timeFormatChanged) // PRF-07: "24h" or "12h"
     Q_PROPERTY(bool timeSeconds READ time_seconds NOTIFY timeFormatChanged)
     Q_PROPERTY(QString timeMeridiem READ time_meridiem NOTIFY timeFormatChanged) // "upper" or "lower"
     // One value that changes whenever the time format does ("12h-seconds-lower"). A QML binding that calls `formatTime`
@@ -80,6 +80,16 @@ class SettingsModel : public QObject, public ConfigurationSource, public Configu
     Q_PROPERTY(QAbstractItemModel* locations READ locations CONSTANT)              // PRF-03
     Q_PROPERTY(QAbstractItemModel* templates READ templates CONSTANT)              // PRF-06
     Q_PROPERTY(QAbstractItemModel* boardLayout READ board_layout CONSTANT)         // PRF-05
+    // The board that Settings shows and changes (docs/plan/v1.1.md, item 8): the id of a location, or "" for the board
+    // of all locations. `boardLayout` and the positions in `errorTypes` follow it. An id that is not a location in use
+    // gives "". It is not saved.
+    Q_PROPERTY(QString boardLocation READ board_location WRITE set_board_location NOTIFY boardLocationChanged)
+    Q_PROPERTY(QString boardLocationName READ board_location_name NOTIFY boardLocationChanged) // "" for all locations
+    // Whether there is a location in use: without one there is nothing to select a board for.
+    Q_PROPERTY(bool hasLocations READ has_locations NOTIFY configurationChanged)
+    // Whether that location has a board of its own. Without one it shows the common board, and the first change to a
+    // tile gives it a copy of its own.
+    Q_PROPERTY(bool boardLocationHasOwn READ board_location_has_own NOTIFY boardLocationChanged)
     /// The miniature board of the second board: the same shape as `boardLayout`, over the interaction types in force.
     Q_PROPERTY(QAbstractItemModel* interactionLayout READ interaction_layout CONSTANT)
     // The interaction types of the second board that are not retired (Stage 14, 4.5).
@@ -88,7 +98,7 @@ class SettingsModel : public QObject, public ConfigurationSource, public Configu
     Q_PROPERTY(QString unitPrefixHint READ unit_prefix_hint CONSTANT)
     // The first board position (1 to 11) with no type on it, or 0 when the board is full: where `addErrorType` puts a
     // new type.
-    Q_PROPERTY(int firstEmptyPosition READ first_empty_position NOTIFY configurationChanged)
+    Q_PROPERTY(int firstEmptyPosition READ first_empty_position NOTIFY boardLocationChanged)
     // The colour slot (1 to 11) the next new error type gets: its colour follows from its place in the master list.
     Q_PROPERTY(int nextColourSlot READ next_colour_slot NOTIFY configurationChanged)
 
@@ -127,6 +137,11 @@ public:
     [[nodiscard]] QAbstractItemModel* locations() const;
     [[nodiscard]] QAbstractItemModel* templates() const;
     [[nodiscard]] QAbstractItemModel* board_layout() const;
+    [[nodiscard]] QString board_location() const;
+    void set_board_location(const QString& id);
+    [[nodiscard]] QString board_location_name() const;
+    [[nodiscard]] bool board_location_has_own() const;
+    [[nodiscard]] bool has_locations() const;
     [[nodiscard]] QAbstractItemModel* interaction_layout() const;
     [[nodiscard]] QAbstractItemModel* interaction_types() const;
     [[nodiscard]] QString unit_prefix_hint() const;
@@ -174,8 +189,8 @@ public:
 
     // The environments of a unit, which Today's details offers (PRF-11). `unitEnvironments` lists them in the order the
     // picker shows them. A name is lower-case letters, digits and dashes, at most 20 characters, not starting or ending
-    // with a dash; upper case is lowered; none is listed twice; at least one stays. Each call returns "" on success or the
-    // refusal in plain words. `from` and `to` are rows of `unitEnvironments`.
+    // with a dash; upper case is lowered; none is listed twice; at least one stays. Each call returns "" on success or
+    // the refusal in plain words. `from` and `to` are rows of `unitEnvironments`.
     Q_INVOKABLE QString addUnitEnvironment(const QString& name);
     Q_INVOKABLE QString renameUnitEnvironment(const QString& from, const QString& to);
     Q_INVOKABLE QString moveUnitEnvironment(int from, int to);
@@ -184,18 +199,43 @@ public:
 
     /// A new type goes to the end of the master list and onto the first empty board position, in the same change (one
     /// save); when the board is full it is not on the board. `errorTypeAdded` says where it went once it is in force.
-    Q_INVOKABLE QString addErrorType(const QString& name);
+    ///
+    /// `phrase` is the phrase for the log (docs/plan/v1.1.md, item 3) as the field shows it, with [unit] where the unit
+    /// goes; empty writes the name.
+    Q_INVOKABLE QString addErrorType(const QString& name, const QString& phrase = {}, const QStringList& details = {});
     /// A new type that goes onto the board at `position` (1 to 11), in one change: the board setup's "New error type".
     /// A type that was on that position goes off the board, as `assignBoardTile` does with a type that was not on it.
-    Q_INVOKABLE QString addErrorTypeAt(const QString& name, int position);
+    Q_INVOKABLE QString addErrorTypeAt(const QString& name, int position, const QString& phrase = {},
+                                       const QStringList& details = {});
     Q_INVOKABLE QString renameErrorType(const QString& id, const QString& name);
+    /// The name, the phrase and the details of a type in one change, from its sheet.
+    Q_INVOKABLE QString updateErrorType(const QString& id, const QString& name, const QString& phrase,
+                                        const QStringList& details);
+
+    /// The id of the error type in use that `text` names, by its id or by its name in any case; empty when there is
+    /// none. For a request from outside the app (`bridge::LogRequests`).
+    Q_INVOKABLE QString errorTypeFor(const QString& text) const;
+
+    /// The names of the details that a type asks for, in order.
+    Q_INVOKABLE QStringList errorDetails(const QString& id) const;
+    /// What is wrong with the name at `index`; empty when it can be saved, as a blank one can (it is left out).
+    Q_INVOKABLE QString validateErrorDetail(const QStringList& details, int index) const;
+
     Q_INVOKABLE QString retireErrorType(const QString& id);
+    /// The phrase of a type as the field shows it; empty when it has none.
+    Q_INVOKABLE QString errorPhrase(const QString& id) const;
+    /// What is wrong with a phrase; empty when it can be saved, as an empty one can.
+    Q_INVOKABLE QString validateErrorPhrase(const QString& phrase) const;
+    /// The line that an error of this type makes in a shared log, for a sample unit at 10:05: "10:05 T| UNIT-27 gave a
+    /// wrong response".
+    Q_INVOKABLE QString previewErrorLine(const QString& name, const QString& phrase,
+                                         const QStringList& details = {}) const;
 
     // ---- Interaction types (Stage 14, 4.5; the tiles of the second board) ----
-    // `line` is what the "Line in the log" field shows: "Paired with [person]", "Began task [answer]", or empty (the line is
-    // then the type's name). A type with [person] asks who after it is logged, one with [answer] asks a question, and
-    // the others log at once. Each call returns "" on success or the refusal in plain words. A new type goes to the first
-    // empty tile of the second board in the same save, or is in Other when the board is full.
+    // `line` is what the "Line in the log" field shows: "Paired with [person]", "Began task [answer]", or empty (the
+    // line is then the type's name). A type with [person] asks who after it is logged, one with [answer] asks a
+    // question, and the others log at once. Each call returns "" on success or the refusal in plain words. A new type
+    // goes to the first empty tile of the second board in the same save, or is in Other when the board is full.
     Q_INVOKABLE QString addInteractionType(const QString& name, const QString& line);
     Q_INVOKABLE QString updateInteractionType(const QString& id, const QString& name, const QString& line);
     Q_INVOKABLE QString retireInteractionType(const QString& id);
@@ -216,6 +256,10 @@ public:
     /// Puts the type on the tile. A type that is on the board elsewhere swaps places with the tile's type; one that is
     /// not takes the tile and sends the tile's type off the board.
     Q_INVOKABLE QString assignBoardTile(int position, const QString& errorTypeId);
+    /// Whether the location has a board of its own.
+    Q_INVOKABLE bool locationHasBoard(const QString& id) const;
+    /// Takes the board of `boardLocation` away, so that the location uses the common one again. The types stay.
+    Q_INVOKABLE QString removeLocationBoard();
 
     Q_INVOKABLE QString addTemplate(const QString& name, const QString& prompt, const QString& pattern);
     Q_INVOKABLE QString renameTemplate(const QString& id, const QString& name);
@@ -264,6 +308,7 @@ public:
 signals:
     /// Anything the properties show changed, or `load()` finished.
     void configurationChanged();
+    void boardLocationChanged();
     void savingChanged();
     /// The time format differs from what it was: tells a binding on `formatTime` to run again. Not emitted for a change
     /// of anything else.
@@ -297,6 +342,12 @@ private:
         FIRST_EMPTY, // Settings, Error types
         AT_POSITION  // the board setup's picker
     };
+    /// What the sheet of an error type sets beside its name, as the file stores it.
+    struct ErrorTypeWords
+    {
+        std::optional<std::string> m_Phrase;
+        std::vector<std::string> m_Details;
+    };
     struct Added
     {
         ErrorTypeId m_Id;
@@ -314,9 +365,16 @@ private:
     [[nodiscard]] QString change_message(const QString& operation, const Edit& edit);
     [[nodiscard]] std::expected<void, ConfigEditError> commit(Configuration candidate, const QString& operation);
     [[nodiscard]] std::expected<Added, ConfigEditError> add_type(const QString& name, bool needs_configured,
-                                                                 Placement placement, int position = 0);
+                                                                 Placement placement, int position = 0,
+                                                                 ErrorTypeWords words = {});
+    [[nodiscard]] static std::expected<ErrorTypeWords, QString> checked_words(const QString& phrase,
+                                                                              const QStringList& details);
     /// `addErrorType` and `addErrorTypeAt`: adds, and tells `errorTypeAdded` when the change is in force.
-    [[nodiscard]] QString add_and_announce(const QString& name, Placement placement, int position);
+    [[nodiscard]] QString add_and_announce(const QString& name, Placement placement, int position,
+                                           const QString& phrase, const QStringList& details);
+    /// Today at `local_seconds` after midnight where the device is, for the example of a line; none if there is no such
+    /// time.
+    [[nodiscard]] std::optional<Timestamp> sample_time(int local_seconds) const;
 
     void finish_load(Result<std::optional<std::string>, StorageError> result);
     void finish_save(Configuration saved, const QString& operation, const Result<void, StorageError>& result);
@@ -344,6 +402,9 @@ private:
     std::optional<std::pair<QString, int>> m_PendingAdded;
 
     ObserverList<ConfigurationObserver> m_Observers;
+
+    /// The location whose board Settings shows, or none for the common one.
+    std::optional<LocationId> m_BoardLocation;
 
     ErrorTypeListModel* m_ErrorTypes;
     LocationListModel* m_Locations;

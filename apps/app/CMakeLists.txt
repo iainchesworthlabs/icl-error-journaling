@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The application: an empty Qt Quick window. On iOS (the product) Xcode builds the bundle; on a Mac it is a desktop
-# program for iterating on the user interface; on Linux it is built and tested in CI, and installed nowhere.
+# The application. On iOS Xcode builds the bundle, on Android Gradle builds the package, and on Windows and Linux CPack makes
+# the packages of packaging/desktop.cmake. On a Mac it is a desktop program for iterating on the user interface.
 
 # Sql: ej_storage links Qt Sql privately and a static library's dependencies have to be declared where it is linked.
-find_package(Qt6 6.9 REQUIRED COMPONENTS Core Quick Sql)
+# GuiPrivate: QRhi, for the GPU's time of a frame (src/profiling/frame_profiler.cpp).
+find_package(Qt6 6.9 REQUIRED COMPONENTS Core GuiPrivate Quick Sql)
 qt_standard_project_setup(REQUIRES 6.9)
 
 # The view-model layer: the thin QObject layer between the core and storage on one side
@@ -21,7 +22,7 @@ target_include_directories(ej_viewmodel PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURREN
 target_compile_features(ej_viewmodel PUBLIC cxx_std_23)
 target_link_libraries(ej_viewmodel
     PUBLIC ej_core ej_storage ej_ios_bridge Qt6::Core
-    PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
+    PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
 icl_relax_generated_warnings(ej_viewmodel)
 
 # The composition root (Stage 3, 3.11): AppRoot builds the services and wires them, and start_sqlite_storage opens the
@@ -32,12 +33,70 @@ target_include_directories(ej_app_root PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT
 target_compile_features(ej_app_root PUBLIC cxx_std_23)
 target_link_libraries(ej_app_root
     PUBLIC ej_viewmodel ej_core ej_storage ej_ios_bridge Qt6::Core
-    PRIVATE icl::warnings icl::hardening icl::tracy icl::coverage)
+    PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
 icl_relax_generated_warnings(ej_app_root)
 
+# What a computer leaves to the application and a phone does not: one running copy, the end of the session, the day that
+# turns under an open window, and the place of the window. A library, so that its tests can link it.
+set(ej_shell_platform mobile)
+if(NOT IOS AND NOT ANDROID)
+    set(ej_shell_platform desktop)
+    # The directories of src/desktop/platform and tests/desktop/platform: one for the system, and posix/ for what the Mac
+    # and Linux have in common.
+    set(ej_desktop_platforms ${ICL_PLATFORM})
+    if(NOT ICL_PLATFORM STREQUAL "windows")
+        list(APPEND ej_desktop_platforms posix)
+    endif()
+    find_package(Qt6 6.9 REQUIRED COMPONENTS Gui)
+    file(GLOB ej_desktop_sources CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/*.hpp")
+    foreach(platform IN LISTS ej_desktop_platforms)
+        file(GLOB ej_desktop_platform_sources CONFIGURE_DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/platform/${platform}/*.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/platform/${platform}/*.mm")
+        list(APPEND ej_desktop_sources ${ej_desktop_platform_sources})
+    endforeach()
+    add_library(ej_desktop STATIC ${ej_desktop_sources})
+    add_library(error_journaling::desktop ALIAS ej_desktop)
+    target_include_directories(ej_desktop PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>")
+    target_compile_features(ej_desktop PUBLIC cxx_std_23)
+    target_link_libraries(ej_desktop
+        PUBLIC ej_storage ej_ios_bridge Qt6::Gui
+        PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
+    icl_relax_generated_warnings(ej_desktop)
+    if(ICL_PLATFORM STREQUAL "macos")
+        # Objective-C++ with reference counting, for the share menu.
+        set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/platform/macos/share_menu.mm"
+            PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+        target_link_libraries(ej_desktop
+            PRIVATE "$<LINK_LIBRARY:FRAMEWORK,AppKit>" "$<LINK_LIBRARY:FRAMEWORK,UniformTypeIdentifiers>")
+    endif()
+endif()
+
+# Where the data is kept differs on Windows only.
+set(ej_app_platform default)
+if(ICL_PLATFORM STREQUAL "windows")
+    set(ej_app_platform windows)
+endif()
 # qt_clipboard needs QtGui (Qt6::Quick brings it), which ej_viewmodel and ej_app_root do not link.
-qt_add_executable(ej_app src/main.cpp src/qt_clipboard.cpp src/qt_clipboard.hpp)
-# The executable is named error-journaling while the target is ej_app.
+qt_add_executable(ej_app
+    src/main.cpp
+    src/data_folder.hpp
+    "src/platform/${ej_app_platform}/data_folder.cpp"
+    src/profiling/frame_profiler.cpp
+    src/profiling/frame_profiler.hpp
+    src/qt_clipboard.cpp
+    src/qt_clipboard.hpp
+    src/shell_behaviour.hpp
+    "src/platform/${ej_shell_platform}/shell_behaviour.cpp")
+if(TARGET ej_desktop)
+    target_link_libraries(ej_app PRIVATE ej_desktop)
+endif()
+# 0 or 1, read as a value (main.cpp), never by #if.
+target_compile_definitions(ej_app PRIVATE EJ_DEBUG_BUILD=$<CONFIG:Debug>)
+# The executable is named error-journaling while the target is ej_app. The Windows and Linux packages name it field-test
+# (packaging/windows.cmake, packaging/linux.cmake).
 set_target_properties(ej_app PROPERTIES OUTPUT_NAME error-journaling)
 
 # QML is compiled ahead of time by qmlcachegen. The URI must differ from the executable name: the module gets a
@@ -51,23 +110,24 @@ qt_add_qml_module(ej_app
     QML_FILES ${ej_qml_files})
 
 target_link_libraries(ej_app
-    PRIVATE ej_app_root ej_viewmodel ej_core ej_storage ej_ios_bridge ej_qml_bridge Qt6::Quick icl::warnings icl::hardening icl::coverage)
+    PRIVATE ej_app_root ej_viewmodel ej_core ej_storage ej_ios_bridge ej_qml_bridge ej_profiling Qt6::GuiPrivate Qt6::Quick icl::warnings icl::hardening icl::coverage)
 # qmlcachegen, rcc and moc write C++ files that the strict warning set rejects with some compilers.
 icl_relax_generated_warnings(ej_app)
 
 if(IOS)
+    # The App Intent and the Lock Screen widget. Here and not in ios.cmake: a script test includes that file, and a script
+    # cannot enable a language.
+    enable_language(Swift)
     include("${CMAKE_CURRENT_SOURCE_DIR}/packaging/ios.cmake")
     ej_configure_ios_app(ej_app)
 elseif(ANDROID)
     include("${CMAKE_CURRENT_SOURCE_DIR}/packaging/android.cmake")
     ej_configure_android_app(ej_app)
 else()
-    # Installs the program and copies the Qt libraries, plugins and QML modules next to it (macOS: a bundle). Desktop
-    # builds are for development and CI; nothing is released from them (docs/releasing.md).
-    icl_install_qt_app(ej_app
-        BUNDLE_IDENTIFIER ${ERROR_JOURNALING_APPLICATION_ID}
-        DISPLAY_NAME "${ERROR_JOURNALING_DISPLAY_NAME}"
-        NOTICE_EXCLUDE catch2)
+    # What is installed, and the Windows and Linux packages.
+    include("${CMAKE_CURRENT_SOURCE_DIR}/packaging/desktop.cmake")
+    ej_configure_desktop_app(ej_app)
+    ej_configure_desktop_package()
 endif()
 
 # The About page's build-time facts: the commit and date, and the licences of what the program links,
@@ -84,6 +144,11 @@ if(ERROR_JOURNALING_BUILD_TESTS)
         # The prebuilt Qt libraries are not instrumented; the file says why.
         list(APPEND ej_app_test_environment
             "TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan.supp")
+    endif()
+
+    # The tests of what a computer leaves to the application, in tests/desktop.
+    if(TARGET ej_desktop)
+        add_subdirectory(tests/desktop)
     endif()
 
     # The tests of the QML, in tests/ui.

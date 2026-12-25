@@ -104,10 +104,11 @@ TEST_CASE("legacy.db_upgrade: a version 4 database of the old build migrates wit
     REQUIRE(report.has_value());
     CHECK(report->m_Outcome == MigrationOutcome::MIGRATED);
     CHECK(report->m_FromVersion == 4);
-    CHECK(report->m_ToVersion == 5);
-    CHECK(report->m_Steps == std::vector<std::string>{"rename interactions to observations"});
+    CHECK(report->m_ToVersion == SQLITE_SCHEMA_VERSION);
+    CHECK(report->m_Steps ==
+          std::vector<std::string>{"rename interactions to observations", "add error_entry.details"});
 
-    CHECK(user_version(store.database()) == 5);
+    CHECK(user_version(store.database()) == SQLITE_SCHEMA_VERSION);
     CHECK(count_of(store.database(), QStringLiteral("SELECT count(*) FROM entry WHERE kind = 'interaction'")) == 0);
     CHECK(count_of(store.database(), QStringLiteral("SELECT count(*) FROM entry WHERE kind = 'observation'")) == 5);
     CHECK(count_of(store.database(), QStringLiteral("SELECT count(*) FROM entry")) == 8);
@@ -188,9 +189,7 @@ TEST_CASE("legacy.db_upgrade: a kill at any point of the rename leaves version 4
             return {};
         }
         snapshots.emplace_back();
-        std::filesystem::copy(store.root(), snapshots.back().path(),
-                              std::filesystem::copy_options::recursive |
-                                  std::filesystem::copy_options::overwrite_existing);
+        copy_open_store(store.root(), snapshots.back().path());
         return {};
     };
     REQUIRE(

@@ -51,7 +51,7 @@ import ErrorJournalingApp
 //
 // What it asks the shell for, by signal:
 //   todaysDetailsRequested()   the header card was tapped (Today's details, 4.9)
-//   reviewRequested()          the "Last" bar was tapped, or "Check the log in Review" on the recovery banner (4.10)
+//   reviewRequested()          the "Last" bar was tapped, or "Look at the log in Review" on the recovery banner (4.10)
 //   otherRequested()           the Other tile was tapped, once (the picker, 4.8); nothing was recorded
 //   boardSetupRequested(position)  an empty tile was tapped (its position, 1 to 11), or "Add error types" of the empty
 //                              board (0): the board setup in Settings, with the picker open for that position when there
@@ -234,7 +234,25 @@ Item {
         if (isOther)
             return;
         bridge.hapticImpact();
-        pressedEntries[row] = session.recordErrorEntry(typeId);
+        const entryId = session.recordErrorEntry(typeId);
+        pressedEntries[row] = entryId;
+        askForDetails(entryId, typeId);
+    }
+
+    // An error that was asked for from outside the app (AppShell): the same haptic, entry and questions as its tile.
+    function logType(typeId: string): void {
+        bridge.hapticImpact();
+        askForDetails(session.recordErrorEntry(typeId), typeId);
+    }
+
+    // The details of an error are asked for when it has been committed (`entryRecorded`), so it is in the log whatever happens to
+    // the sheet. Also for a type that the Other picker logged, which the shell tells this screen.
+    function askForDetails(entryId: string, typeId: string): void {
+        if (entryId.length === 0 || session.detailsFor(typeId).length === 0)
+            return;
+        askEntry = entryId;
+        askType = typeId;
+        askLeft = "details";
     }
 
     // The impact, then the entry, when a tile of the Interactions board asks for it. The sheets that ask about it open when the
@@ -261,6 +279,15 @@ Item {
     function askNext(): void {
         if (askEntry.length === 0)
             return;
+        if (askLeft === "details") {
+            const entry = timeline.entryForEdit(askEntry);
+            detailsSheetLoader.active = true;
+            const sheet = detailsSheetLoader.item as ErrorDetailsSheet;
+            sheet.typeName = entry.errorTypeName ?? "";
+            sheet.timeText = entry.timeText ?? "";
+            sheet.begin(session.detailsFor(askType));
+            return;
+        }
         if (askLeft === "person" && people !== null) {
             personPickerLoader.active = true;
             const picker = personPickerLoader.item as PersonPicker;
@@ -317,6 +344,11 @@ Item {
         if (entryId.length === 0)
             return;
         const how = hasDraft ? "draft" : "sheet";
+        // The Edit entry sheet has the details too.
+        if (how === "sheet") {
+            askEntry = "";
+            askLeft = "";
+        }
         if (timeline.rowOf(entryId) >= 0)
             finishHold(entryId, how);
         else
@@ -382,7 +414,7 @@ Item {
         if (session.addTemplatedNote(activeTemplate.templateId, value))
             templateSheet.close();
         else
-            templateSheet.errorText = value.trim().length === 0 ? qsTr("Type something to add.") : qsTr("That note could not be added.");
+            templateSheet.errorText = value.trim().length === 0 ? qsTr("Type the text to add.") : qsTr("The app could not add the note.");
     }
 
     onFailureMessageChanged: {
@@ -395,7 +427,7 @@ Item {
         if (tipShown)
             help.noteTipShown();
         if (session.recoveryNotice.length > 0)
-            Accessible.announce(qsTr("Your log was repaired. %1").arg(session.recoveryNotice));
+            Accessible.announce(qsTr("The app repaired your log. %1").arg(session.recoveryNotice));
     }
 
     implicitWidth: Theme.frame.width
@@ -439,6 +471,8 @@ Item {
                     (personPickerLoader.item as PersonPicker).close();
                 if (answerSheetLoader.isOpen)
                     (answerSheetLoader.item as TemplateValueSheet).close();
+                if (detailsSheetLoader.isOpen)
+                    (detailsSheetLoader.item as ErrorDetailsSheet).close();
             }
         }
 
@@ -525,9 +559,9 @@ Item {
                 visible: root.session.recoveryNotice.length > 0 && !root.recoveryDismissed
                 tone: Banner.Warning
                 floating: true
-                title: qsTr("Your log was repaired")
+                title: qsTr("The app repaired your log")
                 message: root.session.recoveryNotice
-                actionText: qsTr("Check the log in Review")
+                actionText: qsTr("Look at the log in Review")
                 maximumHeight: root.height / 2
                 onActionTriggered: {
                     root.recoveryDismissed = true;
@@ -586,9 +620,9 @@ Item {
 
             function onDictationEnded(reason: string): void {
                 if (reason === "denied")
-                    root.dictationMessage = qsTr("Voice input is turned off for this app. To use it, allow Microphone and Speech Recognition for it in your phone's Settings.");
+                    root.dictationMessage = qsTr("Voice input is off for this app. To use it, go to your phone's Settings. Then set Microphone and Speech Recognition to on for this app.");
                 else if (reason === "unavailable")
-                    root.dictationMessage = qsTr("This phone cannot turn speech into text on the phone itself, so voice input is not available.");
+                    root.dictationMessage = qsTr("Voice input is not available. This phone cannot change speech into text without a connection.");
                 else if (reason === "failed")
                     root.dictationMessage = qsTr("Voice input stopped. Tap the microphone to try again.");
                 else
@@ -615,7 +649,7 @@ Item {
             sourceComponent: FirstRunTip {
                 objectName: "logFirstRunTip"
                 title: qsTr("Three things to know")
-                message: qsTr("Double-tap a tile to log it.\nHold a tile to log it with a note.\nUndo is on the message that appears.")
+                message: qsTr("Double-tap a tile to log it.\nHold a tile to log it with a note.\nTo remove the entry, tap Undo on the message.")
                 closeLabel: qsTr("Close")
                 onCloseRequested: root.help.closeTip()
             }
@@ -718,7 +752,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         color: Theme.colour.textSecondary
                         font: Theme.font.bodySmall.font
-                        text: qsTr("Add the error types you log. Each one becomes a tile here.")
+                        text: qsTr("Add the error types that you log. Each type becomes a tile here.")
                         wrapMode: Text.WordWrap
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text
@@ -891,7 +925,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         color: Theme.colour.textSecondary
                         font: Theme.font.bodySmall.font
-                        text: qsTr("Add the observation types you log. Each one becomes a tile here.")
+                        text: qsTr("Add the observation types that you log. Each type becomes a tile here.")
                         wrapMode: Text.WordWrap
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text
@@ -929,8 +963,9 @@ Item {
             onTileHeld: row => root.holdInteractionTile(row)
             onTileSingleTapped: root.showTapHint()
             onTileTapped: (row, typeId, isOther) => {
-                if (isOther)
-                    otherInteractionsLoader.active = true;
+                if (!isOther)
+                    return;
+                otherInteractionsLoader.active = true;
                 (otherInteractionsLoader.item as InteractionOtherSheet).begin();
             }
             onEmptyTapped: position => root.interactionSetupRequested()
@@ -1087,7 +1122,7 @@ Item {
             objectName: "logInteractionAnswerSheet"
             templateName: root.interactionBoard !== null ? root.interactionBoard.typeName(root.askType) : ""
             valuePrompt: qsTr("Answer")
-            footerText: qsTr("Cancel leaves the observation in the log as it is.")
+            footerText: qsTr("Cancel does not change the observation in the log.")
             previewText: root.interactionBoard !== null ? root.interactionBoard.previewLine(root.askType, answerSheet.value) : ""
             onAddRequested: value => {
                 if (root.session.setInteractionValue(root.askEntry, value)) {
@@ -1095,8 +1130,35 @@ Item {
                     root.askLeft = "";
                     answerSheet.close();
                 } else {
-                    answerSheet.errorText = value.trim().length === 0 ? qsTr("Type something to add.") : qsTr("That answer could not be added.");
+                    answerSheet.errorText = value.trim().length === 0 ? qsTr("Type the text to add.") : qsTr("The app could not add the answer.");
                 }
+            }
+            onClosed: {
+                root.askEntry = "";
+                root.askLeft = "";
+            }
+        }
+    }
+
+    // The details of an error whose type asks for some.
+    Loader {
+        id: detailsSheetLoader
+
+        objectName: "logErrorDetailsLoader"
+        parent: root.sheetLayer
+        anchors.fill: parent
+        active: false
+        readonly property bool isOpen: (item as ErrorDetailsSheet)?.isOpen ?? false
+        sourceComponent: ErrorDetailsSheet {
+            id: detailsSheet
+
+            objectName: "logErrorDetails"
+            typeName: ""
+            onDoneRequested: values => {
+                if (root.session.setErrorDetails(root.askEntry, detailsSheet.names, values))
+                    detailsSheet.close();
+                else
+                    detailsSheet.errorText = qsTr("The details could not be added. Use up to 200 characters for each.");
             }
             onClosed: {
                 root.askEntry = "";

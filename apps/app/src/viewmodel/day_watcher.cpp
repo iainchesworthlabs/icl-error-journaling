@@ -2,6 +2,7 @@
 #include "viewmodel/day_watcher.hpp"
 
 #include "error_journaling/day_prompt.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/timestamp.hpp"
 
 #include <QDate>
@@ -41,7 +42,7 @@ int live_entry_count(const LogDocument& document)
         std::count_if(entries.begin(), entries.end(), [](const Entry& entry) { return !entry.m_Deleted; }));
 }
 
-}  // namespace
+} // namespace
 
 DayWatcher::DayWatcher(const Environment& environment, LogSession& session, ShareService& share, QObject* parent)
     : QObject(parent), m_Environment(environment), m_Session(session), m_Share(share),
@@ -77,6 +78,7 @@ bool DayWatcher::shareFirst()
 
 void DayWatcher::check()
 {
+    EJ_PROFILE_ZONE("day: check");
     if (ready_document() == nullptr)
     {
         // The log is still loading (or there is none yet): the check is made once the session is `OPEN`.
@@ -137,7 +139,7 @@ void DayWatcher::report_failure()
         return;
     }
     m_FailureReported = true;
-    emit checkFailed(tr("The date could not be checked."));
+    emit checkFailed(tr("The app could not examine the date."));
 }
 
 const LogDocument* DayWatcher::ready_document() const
@@ -224,4 +226,4 @@ void DayWatcher::show(Prompt prompt)
     emit promptChanged();
 }
 
-}  // namespace ej::viewmodel
+} // namespace ej::viewmodel

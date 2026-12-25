@@ -7,6 +7,9 @@ libs/core/            ej_core: QtCore only; the domain model (Stage 1), namespac
                              timestamp.hpp, time_zone_provider.hpp (Qt implementation in src/qt_time_zone_provider.cpp,
                              the only file that includes QTimeZone), time_format.hpp, day_prompt.hpp,
                              configuration.hpp (the configuration file: schema, import, export)
+                             error_phrase.hpp (the phrase of an error type, with {unit}), csv_export.hpp (one CSV row for
+                             each entry, from the same words as the log), error_counts.hpp (errors by type over days),
+                             error_details.hpp (the answers an error entry keeps, and the one text that stores them)
                              The optional interactions board: interaction.hpp
                              (`InteractionType`, the line patterns with {person} and {value}, the 20-person pick rule),
                              person.hpp (`Person`, the name rules, the name levels full, initials and hidden, and the
@@ -39,12 +42,14 @@ libs/storage/         ej_storage: the repositories behind `LogRepository` and th
                              journal_file.hpp (`JournalFile`, the interface under the writer), recovery.hpp
                              (`Recovery::run`, called at launch before the board appears), crash_point.hpp
                              (`CrashPoint` and `CrashHook`, the places the kill harness ends the process),
+                             store_lock.hpp (`StoreLock`: one running copy for each data folder),
                              draft_store.hpp (`DraftStore` and the `DraftTimer` interface under it: the note draft,
                              written at most 300 ms after it changes), migrator.hpp (`Migrator`: schema migrations with a
-                             backup copy and a marker; the product's steps take version 1 to 5: `day_log.changed_since_share`,
+                             backup copy and a marker; the product's steps take version 1 to 6: `day_log.changed_since_share`,
                              `day_log.extra_versions`, and the interaction entries with the `person` cache, which rebuilds
                              `entry` so that its kind may be `interaction`, and the rename of Interactions to Observations in
-                             version 5, which rebuilds `entry` again and renames the three tables), people_journal.hpp (the records of
+                             version 5, which rebuilds `entry` again and renames the three tables, and
+                             `error_entry.details` in version 6), people_journal.hpp (the records of
                              `people.jsonl`: add, rename, retire, touch, move (`set_person_location`) and forget a person, their CRC and the state they
                              fold to) and people_store.hpp (`PeopleStore`: the list of people, a journal of its own with
                              its own sequence numbers and lock, and `PeopleCache`, which the SQLite repository implements for
@@ -77,6 +82,8 @@ libs/storage/         ej_storage: the repositories behind `LogRepository` and th
                              (a store the build before the rename of Interactions to Observations wrote: the step from
                              4 to 5, a lost database rebuilt from old journals, old records under new; `integration`); people_names.hpp (the stand-ins the tests use as people);
                              helpers: temp_dir.hpp, raw_db.hpp (a second connection), recording_journal.hpp
+libs/profiling/       ej_profiling: Tracy's zones and the switch that starts the profiler, or empty ones (profiling.md), namespace
+                      `ej::profiling`. Its Tracy port is in cmake/ports/, the window's frames in apps/app/src/profiling/
 libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one small interface per capability, namespace
                       `ej::bridge`
   include/error_journaling/
@@ -98,6 +105,7 @@ libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one sm
     accessibility_settings.hpp       AccessibilitySettings (Stage 4, 4.3): text scale from the content size category,
                                      Reduce Motion, Increase Contrast, Bold Text, VoiceOver, and a change notice; the
                                      category-to-scale table is portable
+    build_channel.hpp                BuildChannel: a Debug, TestFlight, App Store or other release build, for the profiler's default
     document_types.hpp               the setup file's type identifier, extension, description and size limit, one
                                      constant each; tools/ci/check_ios_plist.py compares Info.plist.in with them
     dictation.hpp                    Dictation: speech to text on the device only; `available()` is false where the device
@@ -118,12 +126,16 @@ libs/ios_bridge/      ej_ios_bridge: what Qt does not cover on an iPhone, one sm
                                      store is ready; at quit, flush. Plain C++ over functions, so a test needs no model
     lifecycle_adapter.hpp            LifecycleAdapter: the only code that listens to Qt for it (applicationStateChanged,
                                      aboutToQuit)
+    shortcuts.hpp                    Shortcuts: the error types that the "Log an error" action offers (Shortcuts app, Action
+                                     Button), and what it asks for. iOS only; shortcuts_hooks.h is the C between it and Swift
+    log_requests.hpp                 LogRequests: what the action and the Lock Screen widget ask the app to log, queued until
+                                     the shell can log it as a tile does; reads the widget's address (fieldtest://log)
     haptic_policy.hpp                HapticPolicy: when to prepare the generators (board visible, application active, an
                                      optional keep-alive), against an injected clock
     perf_marks.hpp, launch_tracker.hpp
                                      PerfMarks (os_signpost marks for Instruments, the launch log line) and LaunchTracker
                                      (when the board is usable, reported once)
-    timing_stats.hpp                 the last, median and worst of the tap times that the About page shows
+    timing_stats.hpp                 the last, median and worst of the tap times that the changelog page shows
     qml_bridge.hpp                   QmlBridge, the QObject QML sees, over the capabilities (ej_qml_bridge)
   src/platform/ios/      Objective-C++ (.mm, -fobjc-arc), built for iOS: share.mm, haptics.mm, perf_marks.mm, accessibility_settings.mm, document_picker.mm, background_tasks.mm, dictation.mm, window_limits.mm and the internal
                          top_view_controller.mm shared by the presenters
@@ -138,6 +150,12 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
                       found by a glob (qml/qml_files.cmake). theme/ holds the token singleton `Theme`, `SafeFrame` and the `Keyboard` singleton;
                       components/, screens/ and shell/ hold the interface. Main.qml is the window and
                       shell/AppShell.qml is everything in it; platform/<ios|desktop>/ holds what differs by platform
+  src/platform/       data_folder.cpp, the folder the data is kept in: windows/ and default/ (every other system).
+                      shell_behaviour.cpp, what the application does itself on a computer: desktop/, and mobile/ (nothing)
+  src/desktop/        ej_desktop, not built for a phone: running_copy.* (one copy for each data folder), day_turn.* (the day
+                      check in a window that stays open), session_end.* (the draft is kept at sign-out), window_memory.*
+                      (the size and place). platform/<system>/ holds the signals, the right to come to the
+                      front and the Mac's share menu (share_menu.mm); posix/ is for the Mac and Linux
   src/                main.cpp (builds the root and hands the models to QML), app_root.* (`ej_app_root`: the composition root,
                       the product's environment and the opening of the store), qt_clipboard.* (the QtGui clipboard)
   src/viewmodel/      ej_viewmodel: the thin QObject layer between the core and storage and QML (Stage 3), namespace
@@ -162,7 +180,11 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
                       cross-cutting checks, the main), stubs/ (QML used by the rig's own tests), perf-budget.json
   tests/viewmodel/    test_*.cpp (`unit`), integration/*.cpp (`integration`), perf/*.cpp (`perf`, built only when the
                       directory has files), support/: the test support (docs/testing.md)
+  packaging/desktop.cmake  what is installed and packaged on Windows (windows.cmake, windows/), Linux (linux.cmake, linux/) and
+                         a Mac (macos.cmake, macos/)
   packaging/ios.cmake    bundle properties, signing and the plugin defaults of Qt's iOS kit
+  packaging/ios/intents/ the "Log an error" action (Swift, in the application target)
+  packaging/ios/widget/  the Lock Screen widget (Swift, an extension with its own bundle and profile; it shares no data)
   packaging/ios/         Info.plist.in, asset catalogue (icon, launch colour, launch image), verify_app.sh
 cmake/icl/            vendored CMake modules from icl-common-infra (do not edit)
 tools/                project scripts, baselines and coverage floors (ci/check_ios_plist.py, ci/check_platform_layout.py)
@@ -175,13 +197,15 @@ tools/                project scripts, baselines and coverage floors (ci/check_i
 
 | Target | Kind | Depends on |
 |---|---|---|
-| `ej_core` | static library, C++23 | QtCore |
+| `ej_profiling` | static library: the profiling macros and the control of the profiler (`docs/profiling.md`) | Tracy, QtCore and QtNetwork where the preset has Tracy; otherwise nothing |
+| `ej_core` | static library, C++23 | QtCore, `ej_profiling` |
 | `ej_storage` | static library: the in-memory and SQLite repositories, the journal files, recovery, the note draft and migrations | `ej_core`, QtSql |
 | `ej_ios_bridge` | static library; Objective-C++ on iOS, C++ with JNI on Android, a stub elsewhere | the system's frameworks on iOS; QtCore and QtGui on Android; nothing elsewhere |
 | `ej_qml_bridge` | static library; the `QmlBridge` QObject QML calls, over the `ej_ios_bridge` capabilities, and `SetupFiles` | `ej_ios_bridge`, QtCore, QtGui |
 | `ej_viewmodel` | static library: the view-model layer of Stage 3; no Qt Quick and no QtGui, so its tests run without a display | `ej_core`, `ej_storage`, `ej_ios_bridge`, QtCore |
 | `ej_app_root` | static library: `app::AppRoot` (the composition root), `ProductionEnvironment`, `start_sqlite_storage`; QtCore only, so the headless tests build the app the way `main.cpp` does | `ej_viewmodel`, QtCore |
-| `ej_app` | Qt Quick executable (`error-journaling`) | the libraries above, `ej_viewmodel`, Qt Quick |
+| `ej_desktop` | static library, not built for a phone: what a computer leaves to the application (`src/desktop/`) | `ej_storage`, `ej_profiling`, QtGui |
+| `ej_app` | Qt Quick executable (`error-journaling`) | the libraries above, Qt Quick |
 
 `apps/app/CMakeLists.txt` finds the sources of `ej_viewmodel` with `file(GLOB ... CONFIGURE_DEPENDS)` over `src/viewmodel/`,
 and `apps/app/tests/viewmodel/CMakeLists.txt` does the same for the tests, so a work package adds its files without
@@ -192,9 +216,21 @@ succeeded.
 
 Each library has tests with the `unit` label. `ej_ui_tests` tests the QML, and two more `ui` tests run the program itself (`app.smoke`
 starts it, with a data folder of its own, without a display and waits for the first frame; `app.version` answers `--version`). The application is the iPhone
-application on iOS (portrait only on the phone, any orientation and window size on an iPad, laid out inside `SafeArea.margins`) and a desktop program on macOS and Linux, built
-to iterate on the user interface and to be tested in CI; no desktop package is released. The Android application is built and
-smoke-tested in CI and is not released.
+application on iOS (portrait only on the phone, any orientation and window size on an iPad, laid out inside `SafeArea.margins`) and a desktop program on macOS, Windows
+and Linux. The desktop packages and the Mac bundle are built and tested in CI and are not released yet
+([Building](building.md#desktop-packages)). The Android application is built and smoke-tested in CI and is not released.
+
+### One running copy
+
+The first copy takes the lock on `running.lock` in the data folder (`StoreLock`, `libs/storage`) before recovery, and holds it until
+the process ends. A later copy finds the lock held, puts a request in `requests/` and ends when the running copy has taken it. The
+running copy watches that folder and brings its window to the front. Files are used because the application has no network code apart from the profiler, and
+Qt's local sockets are part of Qt Network. On a phone the system runs one copy, so nothing is locked there.
+
+A setup file that is opened on a computer (`field-test <file>`, or an open event on a Mac) goes the same way: the request holds its full
+path, and the running copy offers it to the import. Each request is a file of its own, so two files that are opened together both
+arrive. The shell gets the file through `AppShell.openedFiles`. On a phone the file chooser gives it, together with the files of the
+document picker.
 
 ## Composition
 
@@ -215,7 +251,7 @@ main.cpp                                   Rig (tests)
 **Observations and people in the store**. An observation is an entry kind
 in the same `entry` table and the same log journal as an error or a note: tables `observation_entry` and
 `observation_entry_person` (the people of an entry by id and position, never a name), and the record, kind `observation`, is
-written at journal version 3 (`journal_version_for`; every other record stays at 1). The board was called Interactions
+written at journal version 3 (`journal_version_for`; an error with details is at 4, every other record stays at 1). The board was called Interactions
 before 1.0, and what that build stored stays readable for ever: a record at version 2 with kind `interaction` decodes to the
 same entry and encodes back to the same bytes, the database step from 4 to 5 (`rename_interactions_to_observations`)
 rebuilds `entry` with the new kind and copies the three `interaction_*` tables into `observation_*`, the setup file reads
@@ -230,7 +266,7 @@ a new file that replaces the old by a rename) and blanks the table's row; entrie
 that shipped before interactions does with a `"v":2` line is what it does with any version it does not know: it counts the
 line as unsupported and bad, the accepted run ends before it, and the records after it are kept aside and not applied
 (`test_journal_reader.cpp`, T-I2-9). A build that old would therefore read a log only as far as its first interaction, which
-is why a downgrade is not supported. The same holds for a `"v":4` line, which this build does not know.
+is why a downgrade is not supported. The same holds for a `"v":5` line, which this build does not know.
 
 **The store.** `start_sqlite_storage` starts the `ThreadedStorageGateway`. Its factory runs on the storage thread: it makes
 the folders, runs `Recovery::run`, opens the `FileJournal`, the `SqliteLogRepository` and the `FileConfigStore`, and hands the
@@ -241,7 +277,20 @@ opened (a newer schema, a file that is not ours) is repository calls that all an
 **Order.** `AppRoot` builds, and destroys in the reverse order: the gateway, `SettingsModel` (then `load()`),
 `DocumentRegistry`, `PlatformFeedbackSink` (over the bridge's haptics), `LogSession` (then `load()`), `UndoController`, the
 follower that keeps the controller on the open document, `BoardModel`, `InteractionBoardModel`, `PeopleModel`, `PeopleAdminModel`, `ErrorPickerModel`, `TimelineModel` (which follows the
-open log), `ShareService`, `DayWatcher` and `HistoryModel`.
+open log), `ShareService`, `DayWatcher`, `HistoryModel`, `ErrorCountsModel` and `CsvExportModel`.
+
+**Boards for each location.** `board_layout(configuration, location)` is the one place that decides which types are on the board: a
+location in use with a `Location::m_Board` has its own, and every other one has the common board of `ErrorType::m_BoardPosition`.
+The Log screen and Other ask for the location of the open log (`location_of`), and Settings for `SettingsModel::boardLocation`.
+
+**Details of an error.** `ErrorType::m_Details` names what to ask for and `ErrorEntry::m_Details` holds the answers, each with a
+snapshot of its name, as the entry holds the name of its type. The error is logged first, as every tap is; the sheet of the Log
+screen then puts the answers on it with `LogSession::setErrorDetails`, which is an edit. `stored_error_details` makes the one text
+that both the journal and `error_entry.details` hold, and an entry with no details is written as it was before version 1.1.
+
+**Counts and CSV.** `ErrorCountsModel` and `CsvExportModel` read a range of dates through `LogRangeReader`, which loads one log
+for each storage job, so a tap that is logged during a long read waits for one log at most. The CSV goes to the export folder as a
+file of its own and to the share sheet; it does not mark a log as shared.
 
 **Lifetime contract.** A model dies before the documents it observes. The open document is held by `LogSession`, which is
 built before every model; an archived log is held by `HistoryModel`, which is built after `UndoController`. `LogSession` tells
@@ -256,10 +305,12 @@ listens. An undone note goes back to the composer through `LogSession`'s draft. 
 **What QML sees.** The window takes the services as properties, most of them `required`: `session`
 (`LogSession`), `undo` (`UndoController`), `board` (`BoardModel`), `picker` (`ErrorPickerModel`), `timeline`
 (`TimelineModel`), `history` (`HistoryModel`), `day` (`DayWatcher`), `settings` (`SettingsModel`), `share` (`ShareService`) and
-`bridge` (`QmlBridge`), with `appRoot` for `writeFailed`. The second board adds `interactionBoard` (`InteractionBoardModel`), `people`
+`bridge` (`QmlBridge`), with `appRoot` for `writeFailed`. The pages behind History take `errorCounts`
+(`ErrorCountsModel`) and `csvExport` (`CsvExportModel`). The second board adds `interactionBoard` (`InteractionBoardModel`), `people`
 (`PeopleModel`), `peopleAdmin` (`PeopleAdminModel`), `boards` (`BoardState`) and `exportPreferences` (`ExportPreferences`); the About
-pages and the help add `about` (`AboutModel`) and `help` (`HelpState`). `AppRoot` has the services and the three models of the
-second board as constant properties; `main.cpp` makes the other four and passes them all as the initial properties of the engine. The engine is declared after the root and the bridge, so QML is destroyed first.
+pages, the help and What's New add `about` (`AboutModel`), `help` (`HelpState`) and `whatsNew` (`WhatsNewState`), the Developer page `developer`
+(`DeveloperModel`), and the "Log an error" action `logRequests` (`LogRequests`). `AppRoot` has the services, the two models behind
+History and the three of the second board as constant properties; `main.cpp` makes the other seven and passes them all as the initial properties of the engine. The engine is declared after the root and the bridge, so QML is destroyed first.
 
 ## QML
 
@@ -292,12 +343,22 @@ own models itself), and the Undo toast is the Log screen's, and the shell's for 
 shell's size and gives the layout class: Compact (a phone), Regular (centred columns, an iPad in portrait) or Wide (the board and
 the log side by side).
 
-**What differs by platform.** `qml/platform/desktop/FileChooser.qml` (Qt's file dialogs, the one place they are used) and
+**What's New.** `components/WhatsNewNotes.qml` holds the notes of each version. The `WhatsNewSheet` in the shell shows the new
+ones once after an update, when the board can be used and no prompt or import is open. The changelog page, behind the Version
+row of About, shows them all. `WhatsNewState` keeps the version seen last in `whats-new.ini` beside the data; without that file
+the version is taken to be 1.0.1, and a first launch marks the current version as seen.
+
+**What differs by platform.** `qml/platform/desktop/FileChooser.qml` (Qt's file dialogs) and
 `qml/platform/ios/FileChooser.qml` (the document picker and the share sheet, through `SetupFiles`) have the same type name. The
 build takes `ios/` for an iOS build and `desktop/` for every other, Android included (`qml_files.cmake`), so no screen asks which
 platform it is on. Import and export rows emit `importRequested()` and `exportRequested()`, and the shell answers them with the
 chooser. A chosen file goes to `ImportFlow.begin(path, name)`. An export goes to `settings.exportTo(path)` on a desktop; on iOS
 `SetupFiles.exportSetup()` writes a temporary file and opens the share sheet.
+
+Windows and Linux have no share sheet for a desktop program. There `ShareDesk` (`src/desktop/`) takes the place of the bridge's
+`Share`, and `qml/platform/desktop/SharePanel.qml` asks: copy the text, or save it as a file. Both count as shared, so the screens and
+`ShareService` are the same everywhere. A Mac shows the system's share menu (`make_share_menu`), with the same two entries added,
+because the menu has none that saves a file.
 
 ## Platform code
 

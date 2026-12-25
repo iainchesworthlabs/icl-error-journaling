@@ -6,9 +6,14 @@ import ErrorJournalingApp
 // screen declares one and opens it with `openForNew()` or `openFor(typeId, name, colourSlot)`; the board setup of Settings
 // declares one and opens it with `openForPosition(position)` (ErrorTypeNewOnBoard).
 //
-//   Name     a field; Save asks the view model (`addErrorType` or `renameErrorType`). A refusal (an empty name, a name that
+//   Name     a field; Save asks the view model (`addErrorType` or `updateErrorType`). A refusal (an empty name, a name that
 //            is already used by another type, ignoring case, a name over 200 characters, 500 types) is shown under the
 //            field, which then has a red border, and Save is dimmed until the person edits the name.
+//   Phrase   optional: what a shared log writes in place of the name (docs/plan/v1.1.md, item 3; ErrorTypeDetails.dc.html).
+//            "Insert unit" puts [unit] at the cursor. The view model checks the phrase while the person types, and the example
+//            under it is a line that the renderer made.
+//   Details  optional: the names of up to two answers that the app asks for after it has logged the error (item 7). A blank one
+//            is left out. The example has them with sample answers.
 //   Colour   the swatch the type keeps. It is not chosen: the colour follows from the type's place in the master list. A
 //            new type shows the colour it will get (`settings.nextColourSlot`) and, under it, where it goes on the board:
 //            the position it was opened for (`addErrorTypeAt`), else the first empty one (`addErrorType` puts it there),
@@ -31,8 +36,20 @@ Sheet {
 
     // What the field shows, and why the view model refused it.
     property string draftName: ""
+    property string draftPhrase: ""
+    property string draftDetail1: ""
+    property string draftDetail2: ""
     property string refusal: ""
     property string retireRefusal: ""
+
+    readonly property string unitToken: "[unit]"
+    // What is wrong with the phrase, shown under the field; empty for one that can be saved.
+    readonly property string phraseMessage: root.settings.validateErrorPhrase(root.draftPhrase)
+
+    readonly property var draftDetails: [root.draftDetail1, root.draftDetail2]
+    readonly property string detail1Message: root.settings.validateErrorDetail(root.draftDetails, 0)
+    readonly property string detail2Message: root.settings.validateErrorDetail(root.draftDetails, 1)
+    readonly property bool canSave: root.refusal.length === 0 && root.phraseMessage.length === 0 && root.detail1Message.length === 0 && root.detail2Message.length === 0
 
     readonly property bool adding: typeId.length === 0
     // The name of the colour the type keeps, such as "Periwinkle".
@@ -68,6 +85,10 @@ Sheet {
 
     function start(): void {
         root.draftName = root.typeName;
+        root.draftPhrase = root.adding ? "" : root.settings.errorPhrase(root.typeId);
+        const details = root.adding ? [] : root.settings.errorDetails(root.typeId);
+        root.draftDetail1 = details[0] ?? "";
+        root.draftDetail2 = details[1] ?? "";
         root.refusal = "";
         root.retireRefusal = "";
         root.open();
@@ -75,15 +96,15 @@ Sheet {
     }
 
     function save(): void {
-        if (root.refusal.length > 0)
+        if (!root.canSave)
             return;
         let message = "";
         if (!root.adding)
-            message = root.settings.renameErrorType(root.typeId, root.draftName);
+            message = root.settings.updateErrorType(root.typeId, root.draftName, root.draftPhrase, root.draftDetails);
         else if (root.boardPosition > 0)
-            message = root.settings.addErrorTypeAt(root.draftName, root.boardPosition);
+            message = root.settings.addErrorTypeAt(root.draftName, root.boardPosition, root.draftPhrase, root.draftDetails);
         else
-            message = root.settings.addErrorType(root.draftName);
+            message = root.settings.addErrorType(root.draftName, root.draftPhrase, root.draftDetails);
         if (message.length === 0)
             root.close();
         else
@@ -99,12 +120,8 @@ Sheet {
     }
 
     accessibleName: root.adding ? qsTr("New error type") : qsTr("Error type")
-    // The mock-up's sheet starts 120 pt from the top of the window, below the large sheet's 54: its height is fixed, and the
-    // content area is what is left under the grabber and above the home indicator.
-    detent: Sheet.Content
-    contentImplicitHeight: root.height - root.sheetTopOffset - root.grabberZone - root.bottomInset
-    // The sheet's distance from the top of the window, on the design frame (ErrorTypeEdit.dc.html).
-    readonly property real sheetTopOffset: 120 // literal-ok: the mock-up's own sheet height; there is no token for it
+    // ErrorTypeDetails draws the sheet up to the top safe area: it has a field, an example and the colour to show.
+    detent: Sheet.Large
 
     NavBar {
         id: bar
@@ -117,7 +134,7 @@ Sheet {
         title: root.adding ? qsTr("New error type") : qsTr("Error type")
         leadingText: qsTr("Cancel")
         trailingText: qsTr("Save")
-        trailingEnabled: root.refusal.length === 0
+        trailingEnabled: root.canSave
         onLeadingTriggered: root.close()
         onTrailingTriggered: root.save()
     }
@@ -142,6 +159,7 @@ Sheet {
             spacing: 0
 
             Text {
+                textFormat: Text.PlainText
                 x: Theme.space.tileGap / 2
                 width: parent.width - 2 * x
                 color: Theme.colour.textSecondary
@@ -175,11 +193,118 @@ Sheet {
                 height: root.refusal.length > 0 ? Theme.space.sectionGap : Theme.space.sectionGap * 5 / 3
             }
 
+            FormField {
+                id: phraseField
+
+                objectName: "phraseField"
+                compact: true
+                surface: Theme.colour.surfaceRaised
+                label: qsTr("Phrase in the log (optional)")
+                text: root.draftPhrase
+                errorText: root.phraseMessage
+                inputMethodHints: Qt.ImhNoPredictiveText
+                onTextEdited: text => root.draftPhrase = text
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.space.tileGap
+            }
+
+            PrimaryButton {
+                objectName: "insertUnitButton"
+                width: Math.min(implicitWidth, parent.width)
+                variant: PrimaryButton.Secondary
+                compact: true
+                iconKind: "plus"
+                text: qsTr("Insert unit")
+                accessibleName: qsTr("Insert unit")
+                Accessible.description: qsTr("Puts %1 in the phrase at the cursor. The unit in the log takes its place.").arg(root.unitToken)
+                onClicked: phraseField.insertAtCursor(root.unitToken)
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.space.sectionGap * 5 / 3
+            }
+
+            FormField {
+                id: detail1Field
+
+                objectName: "detailField1"
+                compact: true
+                surface: Theme.colour.surfaceRaised
+                label: qsTr("Details to ask for (optional)")
+                accessibleName: qsTr("First detail to ask for (optional)")
+                text: root.draftDetail1
+                errorText: root.detail1Message
+                onTextEdited: text => root.draftDetail1 = text
+                onAccepted: detail2Field.focusField()
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.space.tileGap
+            }
+
+            FormField {
+                id: detail2Field
+
+                objectName: "detailField2"
+                compact: true
+                labelVisible: false
+                surface: Theme.colour.surfaceRaised
+                label: qsTr("Second detail to ask for (optional)")
+                hint: qsTr("The app logs the error first, then asks for these.")
+                text: root.draftDetail2
+                errorText: root.detail2Message
+                onTextEdited: text => root.draftDetail2 = text
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.space.sectionGap * 5 / 3
+            }
+
+            GroupedList {
+                objectName: "phraseExample"
+                width: parent.width
+                title: qsTr("Example")
+                surface: Theme.colour.surfaceRaised
+
+                Item {
+                    width: parent.width
+                    height: exampleText.height + 2 * Theme.space.rowPadding
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: qsTr("Example: %1").arg(exampleText.text)
+
+                    Text {
+                        id: exampleText
+
+                        objectName: "phraseExampleText"
+                        x: Theme.space.rowPadding
+                        y: Theme.space.rowPadding
+                        width: parent.width - 2 * x
+                        color: root.phraseMessage.length > 0 ? Theme.colour.textSecondary : Theme.colour.textPrimary
+                        font: Theme.font.messageText.font
+                        text: root.settings.previewErrorLine(root.draftName, root.draftPhrase, root.draftDetails)
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WordWrap
+                        Accessible.ignored: true
+                    }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.space.sectionGap * 5 / 3
+            }
+
             GroupedList {
                 objectName: "colourGroup"
                 width: parent.width
                 title: qsTr("Colour")
-                footer: !root.adding ? "" : root.targetPosition > 0 ? qsTr("It goes on the board at position %1.").arg(root.targetPosition) : qsTr("The board is full, so it goes in Other. Tap a tile in Settings to put it on the board.")
+                footer: !root.adding ? "" : root.targetPosition > 0 ? qsTr("The app puts it on the board at position %1.").arg(root.targetPosition) : qsTr("The board is full. Thus, the app puts the type in Other. To put it on the board, tap a tile in Settings.")
                 surface: Theme.colour.surfaceRaised
 
                 Item {
@@ -189,7 +314,7 @@ Sheet {
                     width: parent.width
                     height: Math.max(Theme.size.listRowHeight, colourText.height + Theme.space.sectionGap)
                     Accessible.role: Accessible.StaticText
-                    Accessible.name: qsTr("Colour %1. It stays with the type when the board is reordered.").arg(root.colourName)
+                    Accessible.name: qsTr("Colour %1. The type keeps this colour when you change the sequence of the board.").arg(root.colourName)
 
                     Rectangle {
                         objectName: "editSwatch"
@@ -212,6 +337,7 @@ Sheet {
                         width: parent.width - x - Theme.space.rowPadding
 
                         Text {
+                            textFormat: Text.PlainText
                             objectName: "colourName"
                             width: parent.width
                             color: Theme.colour.textPrimary
@@ -230,7 +356,7 @@ Sheet {
                             width: parent.width
                             color: Theme.colour.textSecondary
                             font: Theme.font.caption.font
-                            text: qsTr("Stays with the type when the board is reordered")
+                            text: qsTr("The type keeps this colour when you change the sequence of the board")
                             wrapMode: Text.WordWrap
                             Accessible.ignored: true
                         }
@@ -247,7 +373,7 @@ Sheet {
                 width: parent.width
                 visible: !root.adding
                 surface: Theme.colour.surfaceRaised
-                footer: root.retireRefusal.length > 0 ? root.retireRefusal : qsTr("A retired type disappears from the board and from Other. It stays on entries already logged.")
+                footer: root.retireRefusal.length > 0 ? root.retireRefusal : qsTr("The app removes a retired type from the board and from Other. The type stays on the entries that you logged before.")
 
                 // The mock-up's button: a 54 pt card with the label centred, 17/600, in the destructive colour.
                 Item {

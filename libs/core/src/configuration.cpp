@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/configuration.hpp"
 
+#include "error_journaling/error_details.hpp"
+#include "error_journaling/error_phrase.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/unit_number.hpp"
 
 #include <QByteArray>
@@ -335,9 +338,8 @@ public:
         if (!parsed || parsed->is_nil())
         {
             add(Code::BAD_ID, here,
-                shown(value->toString()) +
-                    " is not an id. Use 8-4-4-4-12 hexadecimal digits, for example "
-                    "0f8fad5b-d9cb-469f-a165-70867728950e, and not all zeros.");
+                shown(value->toString()) + " is not an id. Use 8-4-4-4-12 hexadecimal digits, for example "
+                                           "0f8fad5b-d9cb-469f-a165-70867728950e, and not all zeros.");
             return std::nullopt;
         }
         const Id result{*parsed};
@@ -365,8 +367,7 @@ public:
             detail.m_Value = name.toStdString();
             add(Code::DUPLICATE, child(path, "name"),
                 std::string("another ") + what + " (number " + std::to_string(it->second + 1) +
-                    " in the list) is already called " + shown(name) +
-                    ". Rename one of them, or mark one as retired.",
+                    " in the list) is already called " + shown(name) + ". Rename one of them, or mark one as retired.",
                 std::move(detail));
         }
     }
@@ -553,8 +554,8 @@ void read_unit_environments(Reader& r, const QJsonObject& preferences, Configura
     }
 }
 
-/// The optional `error_prefix` (PRF-13): text, which may be empty, of at most 12 characters on one line. Spaces at either
-/// end are dropped. A file without the key keeps the default.
+/// The optional `error_prefix` (PRF-13): text, which may be empty, of at most 12 characters on one line. Spaces at
+/// either end are dropped. A file without the key keeps the default.
 void read_error_prefix(Reader& r, const QJsonObject& object, Configuration& out)
 {
     const std::string path = "/preferences";
@@ -606,7 +607,8 @@ void read_preferences(Reader& r, const QJsonObject& root, Configuration& out)
     const auto object = value->toObject();
     const std::string path = "/preferences";
 
-    if (const auto tester = r.text(object, "facilitator", path, true, MAX_NAME)) // legacy name: the setup file key stays "facilitator"
+    if (const auto tester =
+            r.text(object, "facilitator", path, true, MAX_NAME)) // legacy name: the setup file key stays "facilitator"
     {
         out.m_Tester = tester->toStdString();
     }
@@ -648,6 +650,93 @@ void read_preferences(Reader& r, const QJsonObject& root, Configuration& out)
     r.reject_unknown(object, path,
                      {"facilitator", "unit_prefix", "unit_environments", "time_format", "include_totals",
                       "error_prefix", "observations_board_enabled", "interactions_board_enabled"});
+}
+
+void report_error_phrase(Reader& r, const std::string& path, const QString& phrase, ErrorPhraseError error)
+{
+    switch (error)
+    {
+    case ErrorPhraseError::EMPTY:
+        r.add(Code::OUT_OF_RANGE, path, "this is empty. Enter some text.", empty_detail());
+        break;
+    case ErrorPhraseError::UNBALANCED_BRACE:
+        r.add(Code::BAD_PATTERN, path,
+              shown(phrase) + " has a stray brace. Write {{ or }} for a literal brace, and close {unit}.",
+              problem_detail(ConfigError::Problem::STRAY_BRACE));
+        break;
+    case ErrorPhraseError::UNKNOWN_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(phrase) + " uses a placeholder the app does not know. Only {unit} is allowed.",
+              problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
+        break;
+    case ErrorPhraseError::REPEATED_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path, shown(phrase) + " has {unit} more than once. Use it at most once.",
+              problem_detail(ConfigError::Problem::REPEATED_PLACEHOLDER));
+        break;
+    }
+}
+
+/// The optional `details` of an error type: the names of what the app asks for after a tap.
+std::vector<std::string> read_details(Reader& r, const QJsonObject& type, const std::string& path)
+{
+    const auto value = r.field(type, "details", path, false);
+    if (!value)
+    {
+        return {};
+    }
+    const auto here = child(path, "details");
+    if (!value->isArray())
+    {
+        r.add(Code::WRONG_TYPE, here, "this must be a list of names, such as [\"Expected\", \"Actual\"].");
+        return {};
+    }
+    const auto array = value->toArray();
+    if (static_cast<std::size_t>(array.size()) > MAX_ERROR_DETAILS)
+    {
+        r.add(Code::OUT_OF_RANGE, here,
+              "this has more than " + std::to_string(MAX_ERROR_DETAILS) + " entries. An error type asks for at most " +
+                  std::to_string(MAX_ERROR_DETAILS) + " details.");
+        return {};
+    }
+    std::vector<std::string> names;
+    for (int i = 0; i < array.size(); ++i)
+    {
+        const auto place = child(here, static_cast<std::size_t>(i));
+        const QJsonValue entry = array.at(i);
+        if (!entry.isString())
+        {
+            r.add(Code::WRONG_TYPE, place, "this must be text.");
+            continue;
+        }
+        std::string name = entry.toString().trimmed().toStdString();
+        if (const auto checked = validate_detail_name(name); !checked)
+        {
+            if (checked.error() == ErrorDetailsProblem::EMPTY)
+            {
+                r.add(Code::OUT_OF_RANGE, place, "this is empty. Enter some text.", empty_detail());
+            }
+            else if (checked.error() == ErrorDetailsProblem::TOO_LONG)
+            {
+                Detail detail = problem_detail(ConfigError::Problem::TOO_LONG);
+                detail.m_Limit = static_cast<int>(MAX_DETAIL_NAME_CODE_POINTS);
+                r.add(Code::OUT_OF_RANGE, place,
+                      "this is longer than " + std::to_string(MAX_DETAIL_NAME_CODE_POINTS) + " characters. Shorten it.",
+                      std::move(detail));
+            }
+            else
+            {
+                r.add(Code::OUT_OF_RANGE, place, "this has a line break or a tab in it. Write it on one line.");
+            }
+            continue;
+        }
+        if (std::ranges::find(names, name) != names.end())
+        {
+            r.add(Code::DUPLICATE, place, "this detail is already in the list above. Use each name once.");
+            continue;
+        }
+        names.push_back(std::move(name));
+    }
+    return names;
 }
 
 void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
@@ -697,6 +786,20 @@ void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
         {
             entry.m_BoardPosition = *position;
         }
+        if (const auto phrase = r.text(*object, "export_phrase", path, false, MAX_PATTERN))
+        {
+            const auto checked = validate_error_phrase(phrase->toStdString());
+            if (checked)
+            {
+                entry.m_ExportPhrase = phrase->toStdString();
+            }
+            else
+            {
+                usable = false;
+                report_error_phrase(r, child(path, "export_phrase"), *phrase, checked.error());
+            }
+        }
+        entry.m_Details = read_details(r, *object, path);
         if (name)
         {
             r.check_name_unique(names, *name, entry.m_Retired, path, index, "error type");
@@ -715,12 +818,75 @@ void read_error_types(Reader& r, const QJsonObject& root, Configuration& out)
                       std::move(detail));
             }
         }
-        r.reject_unknown(*object, path, {"id", "name", "retired", "board_position"});
+        r.reject_unknown(*object, path, {"id", "name", "retired", "board_position", "export_phrase", "details"});
         if (usable)
         {
             out.m_ErrorTypes.push_back(std::move(entry));
         }
     }
+}
+
+/// The optional `board` of a location: the error type on each position, by its id, and null for an empty tile. The list
+/// may be shorter than the board. Reads the ids of `error_types`, so that list is read first.
+std::optional<LocationBoard> read_location_board(Reader& r, const QJsonObject& location, const std::string& path,
+                                                 const Configuration& read)
+{
+    const auto value = r.field(location, "board", path, false);
+    if (!value)
+    {
+        return std::nullopt;
+    }
+    const auto here = child(path, "board");
+    if (!value->isArray())
+    {
+        r.add(Code::WRONG_TYPE, here, "this must be a list of ids of error types, with null for an empty tile.");
+        return std::nullopt;
+    }
+    const auto array = value->toArray();
+    if (array.size() > CONFIG_BOARD_POSITIONS)
+    {
+        r.add(Code::OUT_OF_RANGE, here,
+              "this has more than " + std::to_string(CONFIG_BOARD_POSITIONS) +
+                  " entries. The board has one tile for each entry.");
+        return std::nullopt;
+    }
+    // A type that the reader refused is not in the list. Its own problem is reported, and not a second one here.
+    const bool types_are_read = r.m_Errors.empty();
+    LocationBoard board;
+    std::unordered_set<ErrorTypeId> used;
+    for (int i = 0; i < array.size(); ++i)
+    {
+        const auto place = child(here, static_cast<std::size_t>(i));
+        const QJsonValue entry = array.at(i);
+        if (entry.isNull())
+        {
+            continue;
+        }
+        if (!entry.isString())
+        {
+            r.add(Code::WRONG_TYPE, place, "this must be the id of an error type, or null for an empty tile.");
+            continue;
+        }
+        const auto parsed = Uuid::parse(entry.toString().toStdString());
+        if (!parsed || parsed->is_nil())
+        {
+            r.add(Code::BAD_ID, place, shown(entry.toString()) + " is not an id. Use the id of an error type.");
+            continue;
+        }
+        const ErrorTypeId type{*parsed};
+        if (types_are_read && std::ranges::find(read.m_ErrorTypes, type, &ErrorType::m_Id) == read.m_ErrorTypes.end())
+        {
+            r.add(Code::BAD_ID, place, "no error type in this file has the id " + shown(entry.toString()) + ".");
+            continue;
+        }
+        if (!used.insert(type).second)
+        {
+            r.add(Code::DUPLICATE, place, "this error type is already on the board above. Use each type once.");
+            continue;
+        }
+        board[static_cast<std::size_t>(i)] = type;
+    }
+    return board;
 }
 
 void read_locations(Reader& r, const QJsonObject& root, Configuration& out)
@@ -760,8 +926,8 @@ void read_locations(Reader& r, const QJsonObject& root, Configuration& out)
         {
             usable = false;
         }
-        if (const auto order = r.integer(*object, "sort_order", path, -MAX_SORT_ORDER, MAX_SORT_ORDER,
-                                         "between -1000000 and 1000000"))
+        if (const auto order =
+                r.integer(*object, "sort_order", path, -MAX_SORT_ORDER, MAX_SORT_ORDER, "between -1000000 and 1000000"))
         {
             entry.m_SortOrder = *order;
         }
@@ -773,7 +939,8 @@ void read_locations(Reader& r, const QJsonObject& root, Configuration& out)
         {
             r.check_name_unique(names, *name, entry.m_Retired, path, index, "location");
         }
-        r.reject_unknown(*object, path, {"id", "name", "sort_order", "retired"});
+        entry.m_Board = read_location_board(r, *object, path, out);
+        r.reject_unknown(*object, path, {"id", "name", "sort_order", "retired", "board"});
         if (usable)
         {
             out.m_Locations.push_back(std::move(entry));
@@ -785,49 +952,50 @@ void report_pattern(Reader& r, const std::string& path, const QString& pattern, 
 {
     switch (error)
     {
-        case PatternError::MISSING_PLACEHOLDER:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) +
-                      " has no {value}. Put {value} where the typed text should go, for example \"Began task {value}\".",
-                  problem_detail(ConfigError::Problem::NO_PLACEHOLDER));
-            break;
-        case PatternError::UNBALANCED_BRACE:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) + " has a stray brace. Write {{ or }} for a literal brace, and close every {value}.",
-                  problem_detail(ConfigError::Problem::STRAY_BRACE));
-            break;
-        case PatternError::UNKNOWN_PLACEHOLDER:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) + " uses a placeholder the app does not know. Only {value} is allowed.",
-                  problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
-            break;
+    case PatternError::MISSING_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) +
+                  " has no {value}. Put {value} where the typed text should go, for example \"Began task {value}\".",
+              problem_detail(ConfigError::Problem::NO_PLACEHOLDER));
+        break;
+    case PatternError::UNBALANCED_BRACE:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) + " has a stray brace. Write {{ or }} for a literal brace, and close every {value}.",
+              problem_detail(ConfigError::Problem::STRAY_BRACE));
+        break;
+    case PatternError::UNKNOWN_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) + " uses a placeholder the app does not know. Only {value} is allowed.",
+              problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
+        break;
     }
 }
 
-void report_interaction_pattern(Reader& r, const std::string& path, const QString& pattern, InteractionPatternError error)
+void report_interaction_pattern(Reader& r, const std::string& path, const QString& pattern,
+                                InteractionPatternError error)
 {
     switch (error)
     {
-        case InteractionPatternError::EMPTY:
-            r.add(Code::OUT_OF_RANGE, path, "this is empty. Enter a line, for example \"Paired with {person}\".",
-                  empty_detail());
-            break;
-        case InteractionPatternError::UNBALANCED_BRACE:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) +
-                      " has a stray brace. Write {{ or }} for a literal brace, and close every {person} and {value}.",
-                  problem_detail(ConfigError::Problem::STRAY_BRACE));
-            break;
-        case InteractionPatternError::UNKNOWN_PLACEHOLDER:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) + " uses a placeholder the app does not know. Only {person} and {value} are allowed.",
-                  problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
-            break;
-        case InteractionPatternError::REPEATED_PLACEHOLDER:
-            r.add(Code::BAD_PATTERN, path,
-                  shown(pattern) + " has {person} or {value} more than once. Use each at most once.",
-                  problem_detail(ConfigError::Problem::REPEATED_PLACEHOLDER));
-            break;
+    case InteractionPatternError::EMPTY:
+        r.add(Code::OUT_OF_RANGE, path, "this is empty. Enter a line, for example \"Paired with {person}\".",
+              empty_detail());
+        break;
+    case InteractionPatternError::UNBALANCED_BRACE:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) +
+                  " has a stray brace. Write {{ or }} for a literal brace, and close every {person} and {value}.",
+              problem_detail(ConfigError::Problem::STRAY_BRACE));
+        break;
+    case InteractionPatternError::UNKNOWN_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) + " uses a placeholder the app does not know. Only {person} and {value} are allowed.",
+              problem_detail(ConfigError::Problem::UNKNOWN_PLACEHOLDER));
+        break;
+    case InteractionPatternError::REPEATED_PLACEHOLDER:
+        r.add(Code::BAD_PATTERN, path,
+              shown(pattern) + " has {person} or {value} more than once. Use each at most once.",
+              problem_detail(ConfigError::Problem::REPEATED_PLACEHOLDER));
+        break;
     }
 }
 
@@ -1005,8 +1173,8 @@ void read_templates(Reader& r, const QJsonObject& root, Configuration& out)
                                      "\"list\".");
             }
         }
-        if (const auto order = r.integer(*object, "sort_order", path, -MAX_SORT_ORDER, MAX_SORT_ORDER,
-                                         "between -1000000 and 1000000"))
+        if (const auto order =
+                r.integer(*object, "sort_order", path, -MAX_SORT_ORDER, MAX_SORT_ORDER, "between -1000000 and 1000000"))
         {
             entry.m_SortOrder = *order;
         }
@@ -1063,32 +1231,32 @@ void write_string(std::string& out, std::string_view text)
         const auto byte = static_cast<unsigned char>(c);
         switch (c)
         {
-            case '"':
-                out += "\\\"";
-                break;
-            case '\\':
-                out += "\\\\";
-                break;
-            case '\n':
-                out += "\\n";
-                break;
-            case '\r':
-                out += "\\r";
-                break;
-            case '\t':
-                out += "\\t";
-                break;
-            default:
-                if (byte < 0x20)
-                {
-                    out += "\\u00";
-                    out += hex[byte >> 4];
-                    out += hex[byte & 0xF];
-                }
-                else
-                {
-                    out += c;
-                }
+        case '"':
+            out += "\\\"";
+            break;
+        case '\\':
+            out += "\\\\";
+            break;
+        case '\n':
+            out += "\\n";
+            break;
+        case '\r':
+            out += "\\r";
+            break;
+        case '\t':
+            out += "\\t";
+            break;
+        default:
+            if (byte < 0x20)
+            {
+                out += "\\u00";
+                out += hex[byte >> 4];
+                out += hex[byte & 0xF];
+            }
+            else
+            {
+                out += c;
+            }
         }
     }
     out += '"';
@@ -1099,10 +1267,11 @@ const char* boolean_text(bool value)
     return value ? "true" : "false";
 }
 
-}  // namespace
+} // namespace
 
 Result<Configuration, std::vector<ConfigError>> import_configuration(std::string_view json)
 {
+    EJ_PROFILE_ZONE("setup: read");
     Reader r;
     if (json.size() > CONFIG_MAX_BYTES)
     {
@@ -1157,6 +1326,7 @@ Result<Configuration, std::vector<ConfigError>> import_configuration(std::string
 
 std::string export_configuration(const Configuration& configuration)
 {
+    EJ_PROFILE_ZONE("setup: write text");
 
     std::string out;
     out += "{\n  \"schema_version\": " + std::to_string(CONFIG_SCHEMA_VERSION) + ",\n";
@@ -1206,6 +1376,21 @@ std::string export_configuration(const Configuration& configuration)
         {
             out += ",\n      \"board_position\": " + std::to_string(*e.m_BoardPosition);
         }
+        if (e.m_ExportPhrase)
+        {
+            out += ",\n      \"export_phrase\": ";
+            write_string(out, *e.m_ExportPhrase);
+        }
+        if (!e.m_Details.empty())
+        {
+            out += ",\n      \"details\": [";
+            for (std::size_t detail = 0; detail < e.m_Details.size(); ++detail)
+            {
+                out += detail == 0 ? "" : ", ";
+                write_string(out, e.m_Details[detail]);
+            }
+            out += "]";
+        }
         out += "\n    }";
     }
     out += configuration.m_ErrorTypes.empty() ? "],\n" : "\n  ],\n";
@@ -1220,7 +1405,25 @@ std::string export_configuration(const Configuration& configuration)
         out += ",\n      \"name\": ";
         write_string(out, l.m_Name);
         out += ",\n      \"sort_order\": " + std::to_string(l.m_SortOrder);
-        out += std::string(",\n      \"retired\": ") + boolean_text(l.m_Retired) + "\n    }";
+        out += std::string(",\n      \"retired\": ") + boolean_text(l.m_Retired);
+        if (l.m_Board)
+        {
+            out += ",\n      \"board\": [";
+            for (std::size_t place = 0; place < l.m_Board->size(); ++place)
+            {
+                out += place == 0 ? "\n        " : ",\n        ";
+                if ((*l.m_Board)[place])
+                {
+                    write_string(out, (*l.m_Board)[place]->format());
+                }
+                else
+                {
+                    out += "null";
+                }
+            }
+            out += "\n      ]";
+        }
+        out += "\n    }";
     }
     out += configuration.m_Locations.empty() ? "],\n" : "\n  ],\n";
 
@@ -1308,7 +1511,7 @@ ErrorPrefixProblem error_prefix_problem(std::string_view trimmed)
         }
     }
     return characters > export_format::MAX_ERROR_PREFIX_CHARACTERS ? ErrorPrefixProblem::TOO_LONG
-                                                                    : ErrorPrefixProblem::NONE;
+                                                                   : ErrorPrefixProblem::NONE;
 }
 
-}  // namespace ej
+} // namespace ej

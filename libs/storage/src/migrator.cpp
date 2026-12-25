@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "error_journaling/migrator.hpp"
 
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/sqlite_log_repository.hpp"
 #include "platform/durable_sync.hpp"
 #include "protect.hpp"
@@ -555,6 +556,7 @@ std::vector<MigrationStep> product_migration_steps()
     // version stays the main one and nothing is rewritten.
     // 3 to 4: the interaction entries and the person cache; `entry` is rebuilt (`add_interactions`).
     // 4 to 5: Interactions become Observations in the stored names (`rename_interactions_to_observations`).
+    // 5 to 6: the details of an error. Every entry that exists gets NULL, which reads as none.
     return {MigrationStep{1, "add day_log.changed_since_share",
                           [](MigrationConnection& sql) -> Result<void, StorageError>
                           {
@@ -565,7 +567,9 @@ std::vector<MigrationStep> product_migration_steps()
             MigrationStep{2, "add day_log.extra_versions", [](MigrationConnection& sql) -> Result<void, StorageError>
                           { return sql.exec("ALTER TABLE day_log ADD COLUMN extra_versions TEXT"); }},
             MigrationStep{3, "add interaction entries and people", &add_interactions},
-            MigrationStep{4, "rename interactions to observations", &rename_interactions_to_observations}};
+            MigrationStep{4, "rename interactions to observations", &rename_interactions_to_observations},
+            MigrationStep{5, "add error_entry.details", [](MigrationConnection& sql) -> Result<void, StorageError>
+                          { return sql.exec("ALTER TABLE error_entry ADD COLUMN details TEXT"); }}};
 }
 
 std::string_view migration_outcome_name(MigrationOutcome outcome)
@@ -597,6 +601,7 @@ Migrator::Migrator(StorageLocation location, const Clock& clock, std::vector<Mig
 
 Result<MigrationReport, StorageError> Migrator::resume(const StorageLocation& location, const Clock& clock)
 {
+    EJ_PROFILE_ZONE("store: resume migration");
     MigrationReport report;
     report.m_Outcome = MigrationOutcome::NO_MARKER;
     if (!std::filesystem::exists(location.migration_marker()))
@@ -662,6 +667,7 @@ Result<MigrationReport, StorageError> Migrator::resume(const StorageLocation& lo
 
 Result<MigrationReport, StorageError> Migrator::run()
 {
+    EJ_PROFILE_ZONE("store: migrate");
     MigrationReport report;
     report.m_ToVersion = m_Target;
 

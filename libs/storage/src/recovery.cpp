@@ -5,6 +5,7 @@
 #include "error_journaling/journal_reader.hpp"
 #include "error_journaling/migrator.hpp"
 #include "error_journaling/people_journal.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/sqlite_log_repository.hpp"
 #include "error_journaling/stored_log.hpp"
 #include "journal_seed.hpp"
@@ -128,6 +129,7 @@ private:
 
 void RecoveryRun::migrate_database()
 {
+    EJ_PROFILE_ZONE("recovery: migrate");
     const std::filesystem::path path = m_Location.database_path();
     std::error_code code;
     if (!std::filesystem::exists(path, code) || std::filesystem::file_size(path, code) == 0)
@@ -161,12 +163,19 @@ Result<void, StorageError> RecoveryRun::at_crash_point()
 
 Result<void, StorageError> RecoveryRun::find_journals()
 {
+    EJ_PROFILE_ZONE("recovery: find journals");
     std::map<LogId, JournalInfo> found;
     for (const bool archived : {false, true})
     {
         const std::filesystem::path folder = archived ? m_Location.archived_journal_dir() : m_Location.journal_dir();
         std::error_code code;
-        for (const auto& entry : std::filesystem::directory_iterator(folder, code))
+        const std::filesystem::directory_iterator listing(folder, code);
+        if (code && code != std::errc::no_such_file_or_directory)
+        {
+            // Taken for an empty folder, this would write the journals again without the records only they hold.
+            return Failure(io_error("a journal folder could not be listed", code));
+        }
+        for (const auto& entry : listing)
         {
             if (!entry.is_regular_file(code))
             {
@@ -218,6 +227,7 @@ Result<void, StorageError> RecoveryRun::find_journals()
 
 Result<void, StorageError> RecoveryRun::scan_journal_file(JournalInfo& info)
 {
+    EJ_PROFILE_ZONE("recovery: scan journal");
     auto source = open_file_source(info.m_Path);
     if (!source)
     {
@@ -316,11 +326,13 @@ LogPlan RecoveryRun::plan_for(JournalInfo& info, std::uint64_t applied_seq) cons
     {
         if (!apply_record(*folded, plan.m_Records[i], ApplyMode::REPLAY))
         {
-            // A record of the accepted run that cannot be applied: counted, and the journal is rewritten without it.
+            // A record of the accepted run that cannot be applied: counted, and the journal is rewritten without it. It
+            // is lost only when the database does not have it either.
+            const std::uint64_t skipped_seq = plan.m_Records[i].m_Seq;
             plan.m_Records.erase(plan.m_Records.begin() + static_cast<std::ptrdiff_t>(i));
             --i;
             ++plan.m_Skipped;
-            if (plan.m_Records.empty() || plan.m_Records[std::min(i, plan.m_Records.size() - 1)].m_Seq > applied_seq)
+            if (skipped_seq > applied_seq)
             {
                 ++plan.m_Lost;
             }
@@ -469,6 +481,7 @@ void RecoveryRun::count(const LogPlan& plan)
 
 Result<RecoveryRun::DatabaseState, StorageError> RecoveryRun::classify_database()
 {
+    EJ_PROFILE_ZONE("recovery: check database");
     const std::filesystem::path path = m_Location.database_path();
     std::error_code code;
     const bool has_journals = !m_Journals.empty();
@@ -548,6 +561,7 @@ Result<RecoveryRun::DatabaseState, StorageError> RecoveryRun::classify_database(
 
 Result<void, StorageError> RecoveryRun::finish_journals(std::vector<LogPlan>& plans, SqliteLogRepository* repository)
 {
+    EJ_PROFILE_ZONE("recovery: finish journals");
     for (LogPlan& plan : plans)
     {
         const bool usable_file = plan.m_Journal != nullptr && !plan.m_Journal->m_Foreign;
@@ -629,6 +643,7 @@ bool same_row(const Person& a, const Person& b)
 /// report or the notes.
 Result<void, StorageError> RecoveryRun::recover_people()
 {
+    EJ_PROFILE_ZONE("recovery: people");
     const std::filesystem::path file = m_Location.people_path();
     std::error_code code;
     std::filesystem::path stale = file;
@@ -764,6 +779,7 @@ Result<void, StorageError> RecoveryRun::recover_people()
 
 Result<void, StorageError> RecoveryRun::heal()
 {
+    EJ_PROFILE_ZONE("recovery: heal");
     auto applied_result = m_Repository->applied_seqs();
     if (!applied_result)
     {
@@ -944,6 +960,7 @@ Result<void, StorageError> RecoveryRun::heal()
 
 Result<void, StorageError> RecoveryRun::rebuild(const std::string& reason, bool database_existed)
 {
+    EJ_PROFILE_ZONE("recovery: rebuild");
     note("the database was rebuilt from the journals: " + reason);
     for (JournalInfo& info : m_Journals)
     {
@@ -1254,6 +1271,7 @@ Result<RecoveryReport, StorageError> RecoveryRun::execute()
 Result<RecoveryReport, StorageError> Recovery::run(const StorageLocation& location, const Clock& clock,
                                                    RecoveryOptions options)
 {
+    EJ_PROFILE_ZONE("recovery: run");
     return RecoveryRun(location, clock, std::move(options)).execute();
 }
 

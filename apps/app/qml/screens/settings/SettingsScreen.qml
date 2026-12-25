@@ -16,6 +16,9 @@ import ErrorJournalingApp
 //                    `settings.assignBoardTile(position, typeId)`. Its "New error type…" opens the name sheet, whose Save
 //                    calls `settings.addErrorTypeAt(name, position)`: the type is made and put on the tile in one change.
 //                    Positions are 1 to 11 and Other is 12. The page does not scroll while a tile is being dragged.
+//   the board for    the row above the board opens a sheet that selects whose board it is: the one of all locations, or
+//                    the one of a location (`settings.boardLocation`). The screen starts on the board that the Log screen
+//                    shows, which is the one of `currentLocationId` when that location has its own.
 //   the pages        the tester, the time format, the import and export page and the About pages (the build, the
 //                    licence, the open-source components and each licence text) are pushed on the screen's own
 //                    stack, with a Back in the title bar. The tester page also holds "In the shared log": the row
@@ -33,8 +36,9 @@ import ErrorJournalingApp
 //   helpRequested                                                  show the help sheet of a topic (Stage 10, 10.6)
 //
 // The shell may show an editor on the screen's stack with `pushPage` (the Back of the title bar then returns to the list),
-// and goes back to the list with `popToRoot` when the Settings tab is tapped again. The sheet of this screen covers the
-// screen and not the tab bar.
+// and goes back to the list with `popToRoot` when the Settings tab is tapped again. The shell
+// sets `sheetLayer` to the layer of its own SheetHost, so that the two sheets of this screen cover the tab bar as well;
+// without it they stay in the screen's own SheetHost, which ends above the tab bar.
 Item {
     id: root
 
@@ -44,10 +48,20 @@ Item {
     property var boards: null
     // How shared text is written (ExportPreferences): `nameExport`. Null leaves the Names row out.
     property var exportPreferences: null
-    // The About pages (PRF-12): the AboutModel, and the bridge's timing line that five taps on the Version row show. Without a
+    // The About pages (PRF-12): the AboutModel, and the bridge's timing line that five taps on the changelog's first heading show. Without a
     // model there is no About row.
     property var about: null
     property string timingText
+    // The location in Today's details (`session.locationId`), or "" for none or one that was typed.
+    property string currentLocationId: ""
+    // The layer of the window's SheetHost, when the shell has one; null keeps the sheets in the screen's own.
+    property Item sheetLayer: null
+    // The Developer page behind About (docs/profiling.md): the DeveloperModel. Without it About has no Developer row.
+    property var developer: null
+    // Whether the timing line is shown on the changelog page, and with it the Developer row of the About page.
+    property bool timingShown: false
+    // Which versions this app has (WhatsNewState), for the changelog behind the Version row of the About page. Null: no changelog.
+    property var whatsNew: null
 
     signal errorTypesRequested
     // The interaction types editor and the People screen (Stage 14, 4.5): the second board's setup.
@@ -89,7 +103,43 @@ Item {
     // The choice of a type for the empty tile at `position` (1 to 11): the shell's way in from an empty tile of the Log
     // screen.
     function addTypeAt(position: int): void {
+        showCurrentBoard();
         picker.openFor(position, "");
+    }
+
+    // Shows the board that the Log screen shows now.
+    function showCurrentBoard(): void {
+        settings.boardLocation = settings.locationHasBoard(currentLocationId) ? currentLocationId : "";
+    }
+
+    // Puts the sheets in the shell's layer, the picker first, so that the name sheet is over it.
+    function placeSheets(): void {
+        if (sheetLayer === null)
+            return;
+        picker.parent = sheetLayer;
+        newType.parent = sheetLayer;
+        boardFor.parent = sheetLayer;
+    }
+
+    onSheetLayerChanged: placeSheets()
+    onCurrentLocationIdChanged: showCurrentBoard()
+    Component.onCompleted: {
+        placeSheets();
+        showCurrentBoard();
+    }
+
+    // The locations are known when the setup has been read.
+    Connections {
+        target: root.settings
+
+        property bool waiting: root.settings.loading
+
+        function onConfigurationChanged(): void {
+            if (waiting && !root.settings.loading) {
+                waiting = false;
+                root.showCurrentBoard();
+            }
+        }
     }
 
     SafeFrame {
@@ -113,6 +163,7 @@ Item {
             SettingsTypePicker {
                 id: picker
 
+                objectName: "settingsTypePicker"
                 settings: root.settings
                 overrideInsets: root.overrideInsets
                 overrideTop: root.overrideTop
@@ -120,6 +171,18 @@ Item {
                 overrideLeft: root.overrideLeft
                 overrideRight: root.overrideRight
                 onNewTypeRequested: position => newType.openForPosition(position)
+            },
+            SettingsBoardForSheet {
+                id: boardFor
+
+                objectName: "settingsBoardForSheet"
+                settings: root.settings
+                currentLocationId: root.currentLocationId
+                overrideInsets: root.overrideInsets
+                overrideTop: root.overrideTop
+                overrideBottom: root.overrideBottom
+                overrideLeft: root.overrideLeft
+                overrideRight: root.overrideRight
             },
             ErrorTypeEdit {
                 id: newType
@@ -160,6 +223,7 @@ Item {
             onErrorPrefixRequested: stack.push(errorPrefixPage)
             onTimeFormatRequested: stack.push(timeFormatPage)
             onNamesRequested: stack.push(namesPage)
+            onBoardLocationRequested: boardFor.open()
             onImportExportRequested: stack.push(importExportPage)
             onQuickHelpRequested: stack.push(quickHelpPage)
             onHelpTopicRequested: topic => root.helpRequested(topic)
@@ -237,13 +301,40 @@ Item {
 
         SettingsAboutPage {
             about: root.about
-            timingText: root.timingText
+            developer: root.developer
+            developerShown: root.timingShown
+            onDeveloperRequested: stack.push(developerPage)
+            changelogAvailable: root.whatsNew !== null
+            onChangelogRequested: stack.push(changelogPage)
             topInset: frame.topInset
             onCloseRequested: stack.pop()
             onOpenUrlRequested: url => root.openUrlRequested(url)
             onLicenceRequested: licenceId => stack.push(licencePage, {
                     "licenceId": licenceId
                 })
+        }
+    }
+
+    Component {
+        id: developerPage
+
+        SettingsDeveloperPage {
+            developer: root.developer
+            topInset: frame.topInset
+            onCloseRequested: stack.pop()
+        }
+    }
+
+    Component {
+        id: changelogPage
+
+        SettingsChangelogPage {
+            whatsNew: root.whatsNew
+            timingText: root.timingText
+            timingShown: root.timingShown
+            topInset: frame.topInset
+            onCloseRequested: stack.pop()
+            onTimingToggled: root.timingShown = !root.timingShown
         }
     }
 

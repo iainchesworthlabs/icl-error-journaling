@@ -115,7 +115,7 @@ EditorPage {
                 width: parent.width
                 visible: root.refusal.length > 0
                 tone: Banner.Error
-                title: qsTr("This template was not saved")
+                title: qsTr("The app did not save this template")
                 message: root.refusal
                 closable: false
             }
@@ -134,7 +134,7 @@ EditorPage {
                 font: Theme.font.description.font
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Theme.font.description.linePitch
-                text: qsTr("Templates are quick notes you log often. Tap one on the Log screen and answer one question.")
+                text: qsTr("Templates are quick notes that you log frequently. Tap a template on the Log screen and answer one question.")
                 wrapMode: Text.WordWrap
             }
 
@@ -149,7 +149,7 @@ EditorPage {
                 border: true
                 label: qsTr("Name")
                 text: root.draftName
-                hint: qsTr("This is what the chip on the Log screen says.")
+                hint: qsTr("This text is on the chip on the Log screen.")
                 inputMethodHints: Qt.ImhNoPredictiveText
                 onTextEdited: text => root.nameEdited(text)
             }
@@ -165,7 +165,7 @@ EditorPage {
                 border: true
                 label: qsTr("Question to ask")
                 text: root.draftPrompt
-                hint: qsTr("This is what you are asked when you tap the chip.")
+                hint: qsTr("The app shows this question when you tap the chip.")
                 onTextEdited: text => {
                     root.promptEdited = true;
                     root.draftPrompt = text;
@@ -186,7 +186,7 @@ EditorPage {
                 border: true
                 label: qsTr("Line in the log")
                 text: root.draftLine
-                hint: qsTr("This is what gets written. Tap Insert answer to put %1 where the answer goes.").arg(root.answerToken)
+                hint: qsTr("The app writes this text. Tap Insert answer to put %1 in the line.").arg(root.answerToken)
                 errorText: root.draftLine.length > 0 ? root.patternMessage : ""
                 inputMethodHints: Qt.ImhNoPredictiveText
                 onTextEdited: text => {
@@ -210,7 +210,7 @@ EditorPage {
                 iconKind: "plus"
                 text: qsTr("Insert answer")
                 accessibleName: qsTr("Insert answer")
-                Accessible.description: qsTr("Puts %1 in the line at the cursor. It is replaced by the answer you type when you tap the chip.").arg(root.answerToken)
+                Accessible.description: qsTr("Puts %1 in the line at the cursor. When you tap the chip, the answer that you type replaces %1.").arg(root.answerToken)
                 onClicked: lineField.insertAtCursor(root.answerToken)
             }
 
@@ -221,6 +221,7 @@ EditorPage {
             }
 
             Text {
+                textFormat: Text.PlainText
                 x: Theme.space.tileGap / 2
                 width: parent.width - 2 * x
                 color: Theme.colour.textSecondary
@@ -250,6 +251,7 @@ EditorPage {
                 Text {
                     id: previewLabel
 
+                    textFormat: Text.PlainText
                     objectName: "previewText"
                     x: Theme.space.rowPadding
                     y: Theme.space.rowPadding

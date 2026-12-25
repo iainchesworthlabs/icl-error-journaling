@@ -48,9 +48,11 @@ target_compile_definitions(ej_ui_tests PRIVATE
     EJ_TOKENS_JSON="${PROJECT_SOURCE_DIR}/docs/design/tokens.json"
     EJ_PERF_BUDGET="${CMAKE_CURRENT_SOURCE_DIR}/perf-budget.json"
     EJ_SAMPLE_CONFIG="${PROJECT_SOURCE_DIR}/config/sample-config.json"
+    EJ_STORE_RELEASE_NOTES="${PROJECT_SOURCE_DIR}/store/appstore/en-AU/release_notes.txt"
     EJ_SCREENS_JSON="${PROJECT_SOURCE_DIR}/tools/ej_screenshots/screens.json"
     EJ_QML_SCREENS_DIR="${PROJECT_SOURCE_DIR}/apps/app/qml/screens")
-target_link_libraries(ej_ui_tests PRIVATE ej_ui_test_support Qt6::Quick Qt6::Test Catch2::Catch2 icl::warnings icl::coverage)
+# ej_qml_bridge: the LogRequests that the shell reads.
+target_link_libraries(ej_ui_tests PRIVATE ej_ui_test_support ej_qml_bridge Qt6::Quick Qt6::Test Catch2::Catch2 icl::warnings icl::coverage)
 icl_relax_generated_warnings(ej_ui_tests)
 
 # The test main sets the platform and the renderer itself, so the one thing the environment has to carry is the TSan
@@ -58,6 +60,21 @@ icl_relax_generated_warnings(ej_ui_tests)
 set(ej_ui_test_properties "")
 if(ICL_SANITIZERS MATCHES "thread")
     set(ej_ui_test_properties ENVIRONMENT "TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/tools/sanitizers/tsan.supp")
+endif()
+# The offscreen platform on Windows looks for fonts only in the Qt kit, which has none, and then every character is a box as
+# wide as it is tall and the texts wrap in the wrong places. So the tests get a folder with one family of Windows, Arial: it
+# has the metrics of the Liberation Sans of a Linux runner. One family, so that the match does not depend on the machine.
+if(WIN32)
+    set(ej_ui_font_dir "${CMAKE_CURRENT_BINARY_DIR}/fonts")
+    file(TO_CMAKE_PATH "$ENV{SystemRoot}/Fonts" ej_windows_fonts)
+    foreach(font IN ITEMS arial.ttf arialbd.ttf)
+        if(EXISTS "${ej_windows_fonts}/${font}")
+            file(COPY "${ej_windows_fonts}/${font}" DESTINATION "${ej_ui_font_dir}")
+        else()
+            message(WARNING "${ej_windows_fonts}/${font} was not found: tests that measure text can fail")
+        endif()
+    endforeach()
+    set(ej_ui_test_properties ENVIRONMENT "QT_QPA_FONTDIR=${ej_ui_font_dir}")
 endif()
 # Cases tagged [perf] have the label perf and run in the last phase; the others are ui. screenshots.render renders every
 # screen in every mode (tools/ej_screenshots), which takes longer than one case is given, so it has a timeout of its own.

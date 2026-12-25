@@ -9,8 +9,10 @@
 // off.
 // clang-format off
 #include "settings_rig.hpp"
+#include "support/fake_profiler.hpp"
 #include "support/fake_sources.hpp"
 #include "viewmodel/board_model.hpp"
+#include "viewmodel/whats_new_state.hpp"
 
 #include "about_support.hpp"
 #include "board_test_support.hpp"
@@ -28,6 +30,7 @@
 #include <QSignalSpy>
 #include <QString>
 #include <QStyleHints>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QVariant>
 #include <algorithm>
@@ -69,6 +72,7 @@ public:
     {
         QVariantMap given{
             {QStringLiteral("settings"), QVariant::fromValue(static_cast<QObject*>(&m_Models.m_Settings))},
+            {QStringLiteral("whatsNew"), QVariant::fromValue(static_cast<QObject*>(&m_WhatsNew))},
             {QStringLiteral("timingText"), QString::fromLatin1(TIMING_LINE)}};
         if (m_WithAbout)
         {
@@ -116,7 +120,8 @@ public:
             if (content != nullptr && content->isAncestorOf(item))
             {
                 const double top = item->mapToItem(content, QPointF(0, 0)).y();
-                const double most = std::max(0.0, flickable->property("contentHeight").toDouble() - flickable->height());
+                const double most =
+                    std::max(0.0, flickable->property("contentHeight").toDouble() - flickable->height());
                 flickable->setProperty("contentY", std::clamp(top - flickable->height() / 3, 0.0, most));
                 m_Ui.layout();
             }
@@ -230,6 +235,8 @@ public:
 
     SettingsRig m_Models;
     viewmodel::AboutModel m_About{about_facts(), [] { return about_notices(); }};
+    /// An app of version 1.1.0, whatever the version of the project.
+    viewmodel::WhatsNewState m_WhatsNew{QString(), QStringLiteral("1.1.0")};
     UiRig m_Ui;
     QQuickItem* m_Screen = nullptr;
     bool m_WithAbout = true;
@@ -371,7 +378,7 @@ TEST_CASE("settings.tester: Save asks the model once, a refusal shows inline and
     QQuickItem* input = fixture.require(QStringLiteral("formInput"));
     CHECK(input->property("text").toString() == "Sam Example");
     CHECK_FALSE(fixture.require(QStringLiteral("navTrailing"))->isEnabled());
-    CHECK(fixture.shows(QStringLiteral("applies from the next log")));
+    CHECK(fixture.shows(QStringLiteral("applies to the next log")));
 
     // An empty name is refused by the model: its words are under the field, the page stays and nothing was saved.
     const std::size_t before = fixture.saves();
@@ -626,7 +633,8 @@ TEST_CASE(
     QQuickItem* own = fixture.require(QStringLiteral("settingsPickerType_%1").arg(WRONG_RESPONSE));
     CHECK(own->property("checked").toBool());
     CHECK(own->property("value").toString() == "Position 1");
-    CHECK_FALSE(fixture.require(QStringLiteral("settingsPickerType_%1").arg(STOPPED_RESPONDING))->property("checked").toBool());
+    CHECK_FALSE(
+        fixture.require(QStringLiteral("settingsPickerType_%1").arg(STOPPED_RESPONDING))->property("checked").toBool());
 
     // A type that is on the board elsewhere swaps places with the tile's.
     fixture.m_Ui.tap(fixture.require(QStringLiteral("settingsPickerType_%1").arg(STOPPED_RESPONDING)));
@@ -712,7 +720,7 @@ TEST_CASE("settings.new_type: New error type names a type and puts it on the til
     CHECK(sheet->property("boardPosition").toInt() == 5);
     CHECK(fixture.shown(QStringLiteral("settingsPickerNewType")) == nullptr);
     CHECK(fixture.require(QStringLiteral("colourGroup"))->property("footer").toString() ==
-          QStringLiteral("It goes on the board at position 5."));
+          QStringLiteral("The app puts it on the board at position 5."));
     // The twelfth type in the master list (the retired one counts) takes slot 1, Sky.
     CHECK(fixture.require(QStringLiteral("colourName"))->property("text").toString() == QStringLiteral("Sky"));
     CHECK(fixture.shown(QStringLiteral("retireRow")) == nullptr);
@@ -745,7 +753,7 @@ TEST_CASE("settings.new_type: a taken name is refused in the sheet and nothing i
 
     CHECK(fixture.saves() == before);
     CHECK(fixture.shown(QStringLiteral("settingsNewType")) != nullptr);
-    CHECK(fixture.shows(QStringLiteral("There is already an error type called")));
+    CHECK(fixture.shows(QStringLiteral("There is an error type with the name")));
     CHECK(fixture.model_label(4).isEmpty());
 }
 
@@ -797,7 +805,7 @@ TEST_CASE("settings.board_limit: a change the model refuses shows its words inli
     fixture.tap(QStringLiteral("miniMoveLater"));
     QQuickItem* message = fixture.shown(QStringLiteral("settingsMessage"));
     REQUIRE(message != nullptr);
-    CHECK(fixture.shows(QStringLiteral("still being saved")));
+    CHECK(fixture.shows(QStringLiteral("must save the last change")));
     CHECK(fixture.saves() == before);
 
     // The first save finishes; the refusal stays until it is dismissed or another call succeeds.
@@ -817,7 +825,7 @@ TEST_CASE("settings.board_limit: a change the model refuses shows its words inli
     fixture.m_Ui.advance(500ms);
     CHECK(fixture.shown(QStringLiteral("sheetPanel")) != nullptr);
     CHECK(fixture.shown(QStringLiteral("settingsPickerMessage")) != nullptr);
-    CHECK(fixture.shows(QStringLiteral("still being saved")));
+    CHECK(fixture.shows(QStringLiteral("must save the last change")));
     fixture.m_Ui.settle();
 }
 
@@ -839,9 +847,9 @@ TEST_CASE("settings.export: the rows emit the requests and the result of an expo
     QSignalSpy exports(fixture.m_Screen, SIGNAL(exportRequested()));
     fixture.open_page(QStringLiteral("settingsImportExport"));
     CHECK(fixture.shown(QStringLiteral("settingsExportResult")) == nullptr);
-    CHECK(fixture.shows(QStringLiteral("does not contain any logs")));
+    CHECK(fixture.shows(QStringLiteral("does not contain logs")));
     // The note is not about one platform: no AirDrop, which Android has not got.
-    CHECK(fixture.shows(QStringLiteral("through your device’s file picker")));
+    CHECK(fixture.shows(QStringLiteral("use the file picker of your device")));
     CHECK_FALSE(fixture.shows(QStringLiteral("AirDrop")));
 
     fixture.tap(QStringLiteral("settingsExport"));
@@ -850,16 +858,15 @@ TEST_CASE("settings.export: the rows emit the requests and the result of an expo
     // The screen asks and the shell answers: the model tells how it went.
     fixture.settings().exportResult(true, QStringLiteral("Exported to Files"),
                                     QStringLiteral("field-test-setup.ejconfig"),
-                                    QStringLiteral("field-test-setup.ejconfig is ready to send."));
+                                    QStringLiteral("You can send field-test-setup.ejconfig now."));
     fixture.m_Ui.layout();
     REQUIRE(fixture.shown(QStringLiteral("settingsExportResult")) != nullptr);
     CHECK(fixture.shows(QStringLiteral("Exported to Files")));
-    CHECK(fixture.shows(QStringLiteral("field-test-setup.ejconfig is ready to send.")));
+    CHECK(fixture.shows(QStringLiteral("You can send field-test-setup.ejconfig now.")));
     fixture.tap(QStringLiteral("bannerClose"));
     CHECK(fixture.shown(QStringLiteral("settingsExportResult")) == nullptr);
 
-    fixture.settings().exportResult(false, QStringLiteral("Export failed"),
-                                    QStringLiteral("field-test-setup.ejconfig"),
+    fixture.settings().exportResult(false, QStringLiteral("Export failed"), QStringLiteral("field-test-setup.ejconfig"),
                                     QStringLiteral("There was no room to write the file."));
     fixture.m_Ui.layout();
     CHECK(fixture.shown(QStringLiteral("settingsExportResult")) != nullptr);
@@ -1114,7 +1121,8 @@ TEST_CASE("settings.about: without the model there is no About row", "[ui][setti
     CHECK(fixture.shown(QStringLiteral("settingsImportExport")) != nullptr);
 }
 
-TEST_CASE("settings.about: the About row is the last thing in the list, with no version line below it", "[ui][settings_screen][about]")
+TEST_CASE("settings.about: the About row is the last thing in the list, with no version line below it",
+          "[ui][settings_screen][about]")
 {
     Fixture fixture;
     fixture.reveal(QStringLiteral("settingsAboutRow"));
@@ -1172,19 +1180,44 @@ TEST_CASE("settings.about: notices that cannot be read are said so, and the fact
     fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
     REQUIRE(fixture.depth() == 2);
     CHECK(fixture.shown(QStringLiteral("aboutProblem")) != nullptr);
-    CHECK(fixture.shows(QStringLiteral("could not be read")));
+    CHECK(fixture.shows(QStringLiteral("could not read")));
     CHECK(fixture.value_of(QStringLiteral("aboutVersion")) == "0.1.0");
     CHECK(fixture.m_Ui.find_items(QStringLiteral("aboutComponent")).empty());
 }
 
-TEST_CASE("settings.about: five quick taps on the Version row show the timing line, and five more hide it",
-          "[ui][settings_screen][about]")
+TEST_CASE(
+    "settings.about: the Version row opens the changelog of this version and the ones before it, and Back returns",
+    "[ui][settings_screen][about][whats_new]")
 {
     Fixture fixture;
     fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
-    QQuickItem* version = fixture.require(QStringLiteral("aboutVersion"));
-    // It is read as text, not as a control, and says nothing of the gesture.
-    CHECK_FALSE(version->property("tappable").toBool());
+    fixture.open_page(QStringLiteral("aboutVersion"));
+    CHECK(fixture.depth() == 3);
+    const std::vector<QQuickItem*> versions = fixture.m_Ui.find_items(QStringLiteral("releaseVersion"));
+    REQUIRE(versions.size() == 2);
+    CHECK(versions.front()->property("text").toString() == "Version 1.1.0");
+    CHECK(versions.back()->property("text").toString() == "Version 1.0.0");
+    for (const bool dark : {false, true})
+    {
+        CAPTURE(dark);
+        fixture.m_Ui.set_dark(dark);
+        fixture.m_Ui.layout();
+        expect_clean(check_names(fixture.m_Ui));
+        expect_clean(check_targets(fixture.m_Ui));
+    }
+    fixture.go_back();
+    CHECK(fixture.depth() == 2);
+    CHECK(fixture.shown(QStringLiteral("aboutBuild")) != nullptr);
+}
+
+TEST_CASE(
+    "settings.about: five quick taps on the first heading of the changelog show the timing line, and five more hide it",
+    "[ui][settings_screen][about]")
+{
+    Fixture fixture;
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    fixture.open_page(QStringLiteral("aboutVersion"));
+    QQuickItem* version = fixture.require(QStringLiteral("releaseVersion"));
     CHECK(fixture.shown(QStringLiteral("settingsTiming")) == nullptr);
 
     for (int i = 0; i < 4; ++i)
@@ -1203,6 +1236,118 @@ TEST_CASE("settings.about: five quick taps on the Version row show the timing li
     }
     fixture.m_Ui.advance(16ms);
     CHECK(fixture.shown(QStringLiteral("settingsTiming")) == nullptr);
+}
+
+TEST_CASE("settings.developer: a Debug or a TestFlight build lists the Developer page on About, and Back returns there",
+          "[ui][settings_screen][developer]")
+{
+    FakeProfiler profiler;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::TESTFLIGHT, viewmodel::DeveloperSettings(),
+                                        profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    CHECK(fixture.shown(QStringLiteral("settingsTiming")) == nullptr);
+    fixture.reveal_and_open(QStringLiteral("aboutDeveloperRow"));
+    CHECK(fixture.depth() == 3);
+    CHECK(fixture.shown(QStringLiteral("developerProfiling")) != nullptr);
+    CHECK(fixture.require(QStringLiteral("developerProfilingSwitch"))->property("checked").toBool());
+    fixture.go_back();
+    CHECK(fixture.depth() == 2);
+    CHECK(fixture.shown(QStringLiteral("aboutBuild")) != nullptr);
+}
+
+TEST_CASE("settings.developer: an App Store build shows the Developer row only after five taps in the changelog",
+          "[ui][settings_screen][developer]")
+{
+    FakeProfiler profiler;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::APP_STORE, viewmodel::DeveloperSettings(),
+                                        profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    const auto tap_changelog = [&fixture](int times)
+    {
+        fixture.open_page(QStringLiteral("aboutVersion"));
+        for (int i = 0; i < times; ++i)
+        {
+            fixture.m_Ui.tap(fixture.require(QStringLiteral("releaseVersion")));
+        }
+        fixture.m_Ui.advance(16ms);
+        fixture.go_back();
+    };
+    CHECK(fixture.shown(QStringLiteral("aboutDeveloperRow")) == nullptr);
+    tap_changelog(5);
+    CHECK(fixture.shown(QStringLiteral("aboutDeveloperRow")) != nullptr);
+    tap_changelog(5);
+    CHECK(fixture.shown(QStringLiteral("aboutDeveloperRow")) == nullptr);
+    CHECK(profiler.m_Starts == 0);
+}
+
+TEST_CASE("settings.developer: the switches start the profiler and ask the next launch to wait, and the addresses show",
+          "[ui][settings_screen][developer]")
+{
+    const QTemporaryDir folder;
+    FakeProfiler profiler;
+    const viewmodel::DeveloperSettings kept(folder.filePath(QStringLiteral("developer.ini")));
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::APP_STORE, kept, profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    fixture.open_page(QStringLiteral("aboutVersion"));
+    for (int i = 0; i < 5; ++i)
+    {
+        fixture.m_Ui.tap(fixture.require(QStringLiteral("releaseVersion")));
+    }
+    fixture.m_Ui.advance(16ms);
+    fixture.go_back();
+    fixture.reveal_and_open(QStringLiteral("aboutDeveloperRow"));
+    CHECK(fixture.shown(QStringLiteral("developerAddresses")) == nullptr);
+
+    fixture.tap(QStringLiteral("developerProfilingSwitch"));
+    CHECK(profiler.m_Starts == 1);
+    CHECK(kept.profiling().value_or(false));
+    CHECK(fixture.text_of(QStringLiteral("developerAddress")) == "192.0.2.78");
+
+    fixture.tap(QStringLiteral("developerWaitSwitch"));
+    CHECK(kept.launch_wait());
+
+    // Off takes effect when the application is closed, and the page says so.
+    fixture.tap(QStringLiteral("developerProfilingSwitch"));
+    CHECK(fixture.shows(QStringLiteral("stops when you close the app")));
+}
+
+TEST_CASE("settings.developer: a build with no profiler says so and has no switch", "[ui][settings_screen][developer]")
+{
+    FakeProfiler profiler;
+    profiler.m_Available = false;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::DEBUG, viewmodel::DeveloperSettings(), profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    fixture.reveal_and_open(QStringLiteral("aboutDeveloperRow"));
+    CHECK(fixture.text_of(QStringLiteral("developerNote")) == "This build has no profiler.");
+    CHECK(fixture.shown(QStringLiteral("developerProfilingSwitch")) == nullptr);
+    CHECK(fixture.shown(QStringLiteral("developerWaitSwitch")) == nullptr);
+}
+
+TEST_CASE("settings.developer: the page passes the checks in light and dark, with the profiler on",
+          "[ui][settings_screen][developer][a11y]")
+{
+    FakeProfiler profiler;
+    profiler.m_Started = true;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::TESTFLIGHT, viewmodel::DeveloperSettings(),
+                                        profiler.hooks());
+    Fixture fixture;
+    fixture.m_Screen->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    fixture.reveal_and_open(QStringLiteral("settingsAboutRow"));
+    fixture.reveal_and_open(QStringLiteral("aboutDeveloperRow"));
+    for (const bool dark : {false, true})
+    {
+        fixture.m_Ui.set_dark(dark);
+        INFO((dark ? "dark" : "light"));
+        expect_clean(check_everything(fixture.m_Ui, min_target));
+    }
 }
 
 TEST_CASE("settings.about: the source row asks for the address of the repository and opens no page",
@@ -1332,7 +1477,7 @@ TEST_CASE("settings.about: every page passes the checks in light and dark", "[ui
     }
 }
 
-TEST_CASE("settings.about: rows are named, the version reads as text and the licence text is read by paragraph",
+TEST_CASE("settings.about: rows are named, a fact reads as text and the licence text is read by paragraph",
           "[ui][settings_screen][about][a11y]")
 {
     Fixture fixture;
@@ -1349,10 +1494,14 @@ TEST_CASE("settings.about: rows are named, the version reads as text and the lic
         }
         return Node{};
     };
-    // A row of facts is read as one piece of text, "Version, 0.1.0", and is not a button.
+    // A row of facts is read as one piece of text, "Build, 57", and is not a button.
+    const Node build = named(QStringLiteral("aboutBuildNumber"));
+    CHECK(build.m_Name == "Build, 57");
+    CHECK(build.m_Role == QAccessible::StaticText);
+    // The version opens the changelog.
     const Node version = named(QStringLiteral("aboutVersion"));
     CHECK(version.m_Name == "Version, 0.1.0");
-    CHECK(version.m_Role == QAccessible::StaticText);
+    CHECK(version.m_Role == QAccessible::Button);
     // The rows that do something say what, and where to.
     const Node licence = named(QStringLiteral("aboutLicenceText"));
     CHECK(licence.m_Name == "Read the licence, GPL-3.0-or-later");
@@ -1444,4 +1593,84 @@ TEST_CASE("settings.environments_row: the list has a Number suffixes row with th
     fixture.tap(QStringLiteral("settingsUnitEnvironments"));
     CHECK(environments.count() == 1);
     CHECK(fixture.depth() == 1);
+}
+
+TEST_CASE("settings.board_for: a location is selected, gets a board with the first change, and gives it back",
+          "[ui][settings_screen][board_for]")
+{
+    Fixture fixture;
+    const QString north = QStringLiteral("00000000-0000-4000-8000-0000000000b1");
+    const QString first = fixture.tile_label(0);
+    const QString second = fixture.tile_label(1);
+    fixture.m_Screen->setProperty("currentLocationId", north);
+
+    QQuickItem* row = fixture.require(QStringLiteral("settingsBoardFor"));
+    CHECK(row->property("value").toString() == "All locations");
+    CHECK(fixture.shown(QStringLiteral("settingsUseCommonBoard")) == nullptr);
+
+    fixture.open_page(QStringLiteral("settingsBoardFor"));
+    QQuickItem* place = fixture.require(QStringLiteral("boardFor_") + north);
+    CHECK(fixture.require(QStringLiteral("boardForAll"))->property("checked").toBool());
+    CHECK(place->property("detail").toString() == "Uses the board for all locations. You are here today");
+    fixture.m_Ui.tap(place);
+    fixture.m_Ui.layout();
+    CHECK(place->property("checked").toBool());
+    for (const Violations& faults : {check_names(fixture.m_Ui), check_label_in_name(fixture.m_Ui),
+                                     check_targets(fixture.m_Ui), check_text_scale(fixture.m_Ui)})
+    {
+        INFO(describe(faults).toStdString());
+        CHECK(faults.empty());
+    }
+    fixture.m_Ui.tap(
+        fixture.m_Ui.find_item(QStringLiteral("navTrailing"), fixture.require(QStringLiteral("boardForBar"))));
+    fixture.m_Ui.advance(500ms);
+    CHECK(row->property("value").toString() == "North Site");
+    CHECK(fixture.saves() == 0);
+
+    fixture.tap(QStringLiteral("miniTile0"));
+    fixture.tap(QStringLiteral("miniMoveLater"));
+    fixture.m_Ui.settle();
+    CHECK(fixture.tile_label(0) == second);
+    CHECK(fixture.settings().board_location_has_own());
+
+    // The button under the board takes the location's board away again.
+    fixture.tap(QStringLiteral("settingsUseCommonBoard"));
+    fixture.m_Ui.settle();
+    CHECK_FALSE(fixture.settings().board_location_has_own());
+    CHECK(fixture.tile_label(0) == first);
+    CHECK(fixture.shown(QStringLiteral("settingsUseCommonBoard")) == nullptr);
+}
+
+TEST_CASE("settings.board_for: Settings starts on the board that the Log screen shows",
+          "[ui][settings_screen][board_for]")
+{
+    Fixture fixture;
+    const QString north = QStringLiteral("00000000-0000-4000-8000-0000000000b1");
+    const QString south = QStringLiteral("00000000-0000-4000-8000-0000000000b2");
+    fixture.settings().set_board_location(north);
+    fixture.tap(QStringLiteral("miniTile0"));
+    fixture.tap(QStringLiteral("miniMoveLater"));
+    fixture.m_Ui.settle();
+    REQUIRE(fixture.settings().locationHasBoard(north));
+
+    fixture.m_Screen->setProperty("currentLocationId", south);
+    CHECK(fixture.settings().board_location().isEmpty());
+    fixture.m_Screen->setProperty("currentLocationId", north);
+    CHECK(fixture.settings().board_location() == north);
+
+    // The way in from an empty tile of the Log screen goes back to that board.
+    fixture.settings().set_board_location(south);
+    QMetaObject::invokeMethod(fixture.m_Screen, "addTypeAt", Q_ARG(int, 1));
+    CHECK(fixture.settings().board_location() == north);
+}
+
+TEST_CASE("settings.board_for: with no locations there is one board and no row", "[ui][settings_screen][board_for]")
+{
+    Fixture fixture;
+    for (const char* id : {"00000000-0000-4000-8000-0000000000b1", "00000000-0000-4000-8000-0000000000b2"})
+    {
+        CHECK(fixture.settings().removeLocation(QString::fromLatin1(id)).isEmpty());
+        fixture.m_Ui.settle();
+    }
+    CHECK(fixture.shown(QStringLiteral("settingsBoardFor")) == nullptr);
 }

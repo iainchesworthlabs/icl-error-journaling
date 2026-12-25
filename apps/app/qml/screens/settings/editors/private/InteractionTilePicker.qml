@@ -33,7 +33,7 @@ Sheet {
         open();
     }
 
-    accessibleName: qsTr("Choose an observation type")
+    accessibleName: qsTr("Select an observation type")
     detent: Sheet.Large
 
     NavBar {
@@ -65,13 +65,14 @@ Sheet {
             spacing: Theme.space.sectionGap
 
             Text {
+                textFormat: Text.PlainText
                 x: Theme.space.tileGap / 2
                 width: parent.width - 2 * x
                 color: Theme.colour.textSecondary
                 font: Theme.font.footnote.font
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Theme.font.footnote.linePitch
-                text: qsTr("For position %1 of %2. A type already on the board swaps places with it.").arg(root.position).arg(Theme.tileSlots)
+                text: qsTr("For position %1 of %2. If the type is on the board, the two tiles interchange positions.").arg(root.position).arg(Theme.tileSlots)
                 wrapMode: Text.WordWrap
             }
 

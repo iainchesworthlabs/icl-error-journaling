@@ -23,9 +23,12 @@ import ErrorJournalingApp
 //                 screen is the only one that is made for the first frame.
 //     sheets      one SheetHost for the window, so a sheet covers the tab bar: the Other picker, the new-day alert (NewDay,
 //                 which follows `day.promptVisible`), and the screens' own sheets
-//                 (the Log screen's template prompt and Edit entry sheet, and the Edit entry sheet of Review, are put in its layer). The sheets
-//                 that a screen keeps inside itself (Settings, Today's details, the editors) cover that screen.
+//                 (the Log screen's template prompt and Edit entry sheet, the Edit entry sheet of Review, and the sheets of Settings and
+//                 its editors, are put in its layer). The sheets of Today's details stay inside it: that page has no tab bar.
 //     first run   while `settings.configured` is false, the first-launch screen (FirstLaunch) covers the tabs.
+//     what's new  with `whatsNew`, the first time a new version shows the board, the What's New sheet opens once. It waits for the
+//                 new-day alert and the import flow. A new install does not get it: the first-launch screen counts as having
+//                 seen it. The changelog behind the Version row of the About page has every version.
 //     import      the import and export rows of Settings and FirstLaunch, and "choose another file" of the import flow, go
 //                 to the file chooser (platform/<kind>/FileChooser.qml: Qt's dialog on a desktop, the document picker of
 //                 Stage 5 on the phone), which answers with a path. A chosen import goes to `ImportFlow.begin`, a chosen
@@ -58,10 +61,14 @@ Item {
     // AppRoot, for its `writeFailed(operation, message)`.
     required property var appRoot
     // The AboutModel, for the About pages behind the last row of Settings (PRF-12), which also show the timing line behind five
-    // taps on the Version row. Null leaves the row out.
+    // taps in the changelog. Null leaves the row out.
     property var about: null
+    // The profiler's switches, for the Developer page behind About, and its `screen` (DeveloperModel). Null leaves the page out.
+    property var developer: null
     // What the in-app help remembers (HelpState), for the first-run tip of the Log screen. Null shows no tip.
     property var help: null
+    // Which version's What's New the person has seen (WhatsNewState). Null shows no What's New.
+    property var whatsNew: null
     // Which boards there are and which was used last (BoardState): `interactionsEnabled`, `lastBoard`. Null is the app of v1: four
     // tabs and one board.
     property var boards: null
@@ -69,10 +76,21 @@ Item {
     property var interactionBoard: null
     // How shared text is written (ExportPreferences): Settings shows and sets the level of a name. Null leaves that row out.
     property var exportPreferences: null
+    // The pages over several days behind History (ErrorCountsModel, CsvExportModel). Null leaves out the row of the page.
+    property var errorCounts: null
+    property var csvExport: null
+    // The errors that the "Log an error" action or the Lock Screen widget asked for (LogRequests): `next`, `take()` and `arrived`.
+    // Null where nothing outside the app can ask.
+    property var logRequests: null
     // The list of people (PeopleModel), for the picker of the Interactions board. Null: no picker.
     property var people: null
     // The People screen of Settings (PeopleAdminModel). Null leaves the People row without a page.
     property var peopleAdmin: null
+    // The setup files that the system opens in the application (SetupFiles), for a platform whose file chooser only shows
+    // dialogs. Null: the chooser gives them too, as on a phone.
+    property var openedFiles: null
+    // What waits to be copied or saved, on a system without a share sheet (ShareDesk). Null where the system has one.
+    property var shareDesk: null
     // The QmlBridge: the haptics, the share sheet and the accessibility settings.
     required property var bridge
     // The file chooser that import and export go through. The platform's own unless the test of the shell gives it another.
@@ -150,6 +168,10 @@ Item {
     property bool detailsOpen: false
     // The first-launch screen is up: the settings have loaded and there is no setup yet.
     readonly property bool firstLaunchShown: !settings.configured && !settings.loading
+    // Nothing is in the way of the What's New sheet: the board is on screen, and no alert or import is waiting for an answer.
+    readonly property bool whatsNewMayOpen: whatsNew !== null && boardEnabled && settings.configured && !settings.loading && !day.promptVisible && !importFlow.active
+    // The sheet had its one chance since the app started.
+    property bool whatsNewOffered: false
     // The layer of the window's SheetHost, for the sheets that other screens keep: Log's template prompt, Review's edit sheet.
     readonly property Item sheetLayer: findLayer(windowHost)
     // What a failed write says, and whether it is on screen.
@@ -185,6 +207,20 @@ Item {
     // The help sheet of a topic (HelpTopics), over whatever is on screen.
     function showHelp(topic: string): void {
         helpSheet.show(topic);
+    }
+
+    // What is new to this person, once after an update.
+    function offerWhatsNew(): void {
+        if (whatsNewOffered || !whatsNewMayOpen)
+            return;
+        whatsNewOffered = true;
+        whatsNewSheet.showNew();
+    }
+
+    // Nothing is new to a person who has not used the app: a new install counts as having seen its own version.
+    function skipWhatsNewOnFirstLaunch(): void {
+        if (firstLaunchShown && whatsNew !== null)
+            whatsNew.markSeen();
     }
 
     function selectTab(index: int): void {
@@ -226,6 +262,38 @@ Item {
             Keyboard.hide();
     }
 
+    // An error can be logged for a request from outside the app: the log has loaded, and nothing asks which log it goes in or
+    // is about to replace the error types.
+    readonly property bool takesLogRequests: settings.configured && !logScreen.loading && !day.promptVisible && !importFlow.active
+    onTakesLogRequestsChanged: Qt.callLater(serveLogRequests)
+
+    readonly property string unknownRequest: qsTr("The shortcut or widget asked for an error type that is not in Settings. Edit it to use another error type.")
+
+    // Logs each error that was asked for from outside the app, on the Errors board, as its tile does. A request that names no
+    // error type says so: the type was removed or renamed after the shortcut or the widget was set up.
+    function serveLogRequests(): void {
+        // With no setup there is no error type to log, and the first setup must not log an old request.
+        while (logRequests !== null && firstLaunchShown && logRequests.next.length > 0)
+            logRequests.take();
+        while (logRequests !== null && takesLogRequests && logRequests.next.length > 0) {
+            const text = logRequests.take();
+            const typeId = settings.errorTypeFor(text);
+            selectTab(logIndex);
+            if (typeId.length > 0)
+                logScreen.logType(typeId);
+            else if (logShowsFailures())
+                logScreen.fail(unknownRequest);
+            else
+                failureMessage = unknownRequest;
+        }
+    }
+
+    // A request that is new asks first if the open log is of an earlier day, as a return to the app does.
+    function receiveLogRequest(): void {
+        day.check();
+        Qt.callLater(serveLogRequests);
+    }
+
     // The tab that was tapped again goes back to its first page.
     function popToRoot(tab: int): void {
         if (isBoardTab(tab))
@@ -258,10 +326,50 @@ Item {
         if (boards !== null && isBoardTab(currentTab))
             boards.lastBoard = currentTab === interactionsIndex ? "interactions" : "errors";
     }
+    // The screen that shows, for a message on the profiler's timeline. A fixed name, never what a person typed.
+    readonly property string shownScreen: {
+        if (firstLaunchShown)
+            return "first launch";
+        if (importFlow.active)
+            return "import";
+        if (detailsOpen)
+            return "today's details";
+        switch (currentTab) {
+        case reviewIndex:
+            return "review";
+        case historyIndex:
+            return "history";
+        case settingsIndex:
+            return "settings";
+        case interactionsIndex:
+            return "observations";
+        default:
+            return "log";
+        }
+    }
+
+    Binding {
+        target: root.developer
+        property: "screen"
+        value: root.shownScreen
+        when: root.developer !== null
+    }
+
     Component.onCompleted: {
         if (interactionsOn && boards.lastBoard === "interactions")
             currentTab = interactionsIndex;
+        skipWhatsNewOnFirstLaunch();
+        // After the first frame's work, so that the sheet costs the launch nothing.
+        Qt.callLater(offerWhatsNew);
+        // The request that started the app.
+        if (logRequests !== null && logRequests.next.length > 0)
+            receiveLogRequest();
     }
+    onFirstLaunchShownChanged: {
+        skipWhatsNewOnFirstLaunch();
+        Qt.callLater(serveLogRequests);
+    }
+    onWhatsNewMayOpenChanged: Qt.callLater(offerWhatsNew)
     onFailureMessageChanged: {
         if (failureMessage.length > 0)
             Accessible.announce(qsTr("Not saved. %1").arg(failureMessage));
@@ -334,6 +442,15 @@ Item {
 
         target: root.boards
         enabled: root.boards !== null
+    }
+
+    Connections {
+        function onArrived(): void {
+            root.receiveLogRequest();
+        }
+
+        target: root.logRequests
+        enabled: root.logRequests !== null
     }
 
     Connections {
@@ -438,6 +555,10 @@ Item {
                     share: root.share
                     picker: root.picker
                     settings: root.settings
+                    errorCounts: root.errorCounts
+                    csvExport: root.csvExport
+                    // Only an observation names people.
+                    exportPreferences: root.interactionsOn ? root.exportPreferences : null
                     bottomClearance: tabBar.height
                     // The delete alert and the sheets of a past log cover the tab bar, as every sheet does.
                     sheetLayer: root.sheetLayer
@@ -463,7 +584,12 @@ Item {
                     boards: root.boards
                     exportPreferences: root.exportPreferences
                     about: root.about
+                    developer: root.developer
                     timingText: root.bridge.timingSummary
+                    currentLocationId: root.session.locationId
+                    // The type picker and the name sheet cover the tab bar, as every sheet does.
+                    sheetLayer: root.sheetLayer
+                    whatsNew: root.whatsNew
                     onErrorTypesRequested: pushPage(errorTypesPage, {})
                     onInteractionTypesRequested: pushPage(interactionTypesPage, {})
                     onPeopleRequested: pushPage(peoplePage, {})
@@ -541,6 +667,8 @@ Item {
             objectName: "firstLaunch"
             anchors.fill: parent
             active: root.firstLaunchShown
+            // As for the tabs. Without this a tap on "Use this setup" also reaches the import card under it.
+            enabled: !importFlow.active
 
             sourceComponent: FirstLaunch {
                 settings: root.settings
@@ -592,7 +720,19 @@ Item {
             target: root.fileChooser
         }
 
-        // The new-day alert is after the Other picker, so that it is over everything. It follows `day.promptVisible`.
+        Connections {
+            function onFileReady(path: string, displayName: string): void {
+                importFlow.begin(path, displayName);
+            }
+
+            function onFailed(message: string): void {
+                root.failureMessage = message;
+            }
+
+            target: root.openedFiles
+        }
+
+        // The new-day alert is after the Other picker, so that it is over everything but the share sheet. It follows `day.promptVisible`.
         sheets: [
             OtherPicker {
                 id: otherPicker
@@ -601,6 +741,7 @@ Item {
                 picker: root.picker
                 session: root.session
                 bridge: root.bridge
+                onLogged: (entryId, typeId) => logScreen.askForDetails(entryId, typeId)
             },
             // The help of a screen (Stage 10, 10.6). Over the tab bar and the import flow, under the new-day alert.
             HelpSheet {
@@ -609,9 +750,21 @@ Item {
                 objectName: "helpSheet"
                 onGuideRequested: url => root.urlOpener.open(url)
             },
+            // What is new after an update. Under the new-day alert.
+            WhatsNewSheet {
+                id: whatsNewSheet
+
+                objectName: "whatsNewSheet"
+                seen: root.whatsNew
+            },
             NewDay {
                 objectName: "newDay"
                 day: root.day
+            },
+            // The share sheet of Windows and Linux. Last, because the new-day alert can ask for a share.
+            SharePanel {
+                objectName: "sharePanel"
+                desk: root.shareDesk
             }
         ]
     }

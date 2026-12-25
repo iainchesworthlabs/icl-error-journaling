@@ -468,12 +468,17 @@ TEST_CASE("other.pick: a tap fires the impact, records once with that id, and cl
     f.open();
     const int entries_before = f.m_Session->live_entry_count();
     QSignalSpy closed(f.m_Sheet, SIGNAL(closed()));
+    QSignalSpy logged(f.m_Sheet, SIGNAL(logged(QString, QString)));
     REQUIRE(f.is_open());
 
     const std::vector<Row> all = rows(f);
     const Row* mute = row_for(all, QStringLiteral("Stopped Responding"));
     REQUIRE(mute != nullptr);
     f.m_Rig.tap(mute->m_Item);
+
+    // The owner is told which entry it is, so that the Log screen can ask for its details.
+    REQUIRE(logged.count() == 1);
+    CHECK_FALSE(logged.at(0).at(0).toString().isEmpty());
 
     // The haptic came first: when it fired, the session had accepted nothing yet. Then the entry was accepted.
     CHECK(f.m_Bridge->m_Impacts == 1);
@@ -615,14 +620,13 @@ TEST_CASE("other.add: a refused name stays in the field with the model's message
     SECTION("a duplicate name, added with the Return key")
     {
         f.m_Editor.refuse_next(viewmodel::ConfigEditError{viewmodel::ConfigEditError::Code::REFUSED,
-                                                          "There is already an error type with that name."});
+                                                          "There is an error type with this name."});
         QQuickItem* field = f.find(QStringLiteral("formInput"));
         REQUIRE(field != nullptr);
         field->forceActiveFocus();
         f.m_Rig.type(QStringLiteral("wrong response"));
         f.m_Rig.key(Qt::Key_Return);
-        CHECK(name->property("errorText").toString() ==
-              QStringLiteral("There is already an error type with that name."));
+        CHECK(name->property("errorText").toString() == QStringLiteral("There is an error type with this name."));
         CHECK(name->property("text").toString() == QStringLiteral("wrong response"));
         CHECK(f.m_Editor.added().empty());
 
@@ -730,7 +734,8 @@ TEST_CASE("other.checks: names, targets, reading order and text scale, in light 
         f.m_Rig.type(QStringLiteral("zzz"));
         f.m_Rig.layout();
         // The message is under the add row, which offers the typed name.
-        CHECK(f.m_Rig.geometry(f.find(QStringLiteral("pickerEmpty"))).top() >= f.m_Rig.geometry(f.find(QStringLiteral("pickerAdd"))).bottom());
+        CHECK(f.m_Rig.geometry(f.find(QStringLiteral("pickerEmpty"))).top() >=
+              f.m_Rig.geometry(f.find(QStringLiteral("pickerAdd"))).bottom());
         expect_clean(check_everything(f.m_Rig));
     }
 }
@@ -771,7 +776,8 @@ TEST_CASE("motion.reduce: with Reduce Motion the sheet fades in 100 ms and does 
 
 #include "other_picker_test.moc"
 
-TEST_CASE("other.add_row: adding a type is the first row, above the lists, and a search that finds nothing offers to add it (F10)",
+TEST_CASE("other.add_row: adding a type is the first row, above the lists, and a search that finds nothing offers to "
+          "add it (F10)",
           "[ui][other]")
 {
     Fixture f;
@@ -792,7 +798,8 @@ TEST_CASE("other.add_row: adding a type is the first row, above the lists, and a
     input->forceActiveFocus();
     f.m_Rig.type(QStringLiteral("Zebra"));
     CHECK(rows(f).empty());
-    CHECK(add->property("text").toString() == QString::fromUtf8("No match? Add \xE2\x80\x9CZEBRA\xE2\x80\x9D").replace(QStringLiteral("ZEBRA"), f.m_Picker->filter()));
+    CHECK(add->property("text").toString() == QString::fromUtf8("Add \xE2\x80\x9CZEBRA\xE2\x80\x9D as an error type")
+                                                  .replace(QStringLiteral("ZEBRA"), f.m_Picker->filter()));
     f.m_Rig.tap(add);
     f.m_Rig.layout();
     QQuickItem* name = f.find(QStringLiteral("pickerNewName"));

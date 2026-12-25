@@ -8,12 +8,14 @@
 //
 // Cases: app.no_services_missing, app.first_frame, app.first_launch, app.import, app.navigation, app.sheets,
 // app.new_day, app.history, app.flow, app.settings, app.export, app.messages, app.theme, app.hooks, app.timing,
-// app.accessibility, and the second board of Stage 14 (package I-5): shell.five_tabs, shell.last_board, shell.default_off,
-// shell.toggle, shell.title_strip_swipe and shell.board_area.
+// app.accessibility, app.requests, and the second board of Stage 14 (package I-5): shell.five_tabs, shell.last_board,
+// shell.default_off, shell.toggle, shell.title_strip_swipe and shell.board_area.
 //
 // The project and Stage 3 headers come before the Qt Quick ones, because the core headers define a name that the
 // Windows headers behind Qt Quick define as a macro. clang-format would sort them the other way, so it is switched off.
 // clang-format off
+#include "error_journaling/log_requests.hpp"
+#include "support/fake_profiler.hpp"
 #include "support/rig.hpp"
 #include "viewmodel/board_model.hpp"
 #include "viewmodel/day_watcher.hpp"
@@ -27,6 +29,7 @@
 // clang-format on
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QAbstractItemModel>
 #include <QByteArray>
@@ -45,6 +48,7 @@
 #include <QSize>
 #include <QSizeF>
 #include <QString>
+#include <QUrl>
 #include <QVariant>
 #include <QVariantMap>
 #include <algorithm>
@@ -166,6 +170,41 @@ private:
     bool m_BoldText = false;
 };
 
+/// The signals of `SetupFiles` that the shell listens to on a computer.
+class OpenedFiles : public QObject
+{
+    Q_OBJECT
+
+signals:
+    void fileReady(const QString& path, const QString& displayName);
+    void failed(const QString& message);
+};
+
+/// The calls of `ShareDesk` that the share sheet of a computer makes.
+class FakeDesk : public QObject
+{
+    Q_OBJECT
+
+public:
+    Q_INVOKABLE void copy()
+    {
+        m_Calls.append(QStringLiteral("copy"));
+    }
+    Q_INVOKABLE void saveTo(const QUrl& place)
+    {
+        m_Calls.append(QStringLiteral("save ") + place.fileName());
+    }
+    Q_INVOKABLE void cancel()
+    {
+        m_Calls.append(QStringLiteral("cancel"));
+    }
+
+    QStringList m_Calls;
+
+signals:
+    void asked(bool isText, const QString& fileName);
+};
+
 QVariant role_of(const QAbstractItemModel& model, int row, const char* role)
 {
     const QHash<int, QByteArray> names = model.roleNames();
@@ -224,22 +263,27 @@ struct App
         const auto object = [](QObject& value) { return QVariant::fromValue<QObject*>(&value); };
         auto& root = services.root();
         QVariantMap given{{QStringLiteral("session"), object(*root.session())},
-                           {QStringLiteral("undo"), object(*root.undo())},
-                           {QStringLiteral("board"), object(*root.board())},
-                           {QStringLiteral("picker"), object(*root.picker())},
-                           {QStringLiteral("timeline"), object(*root.timeline())},
-                           {QStringLiteral("history"), object(*root.history())},
-                           {QStringLiteral("day"), object(*root.day())},
-                           {QStringLiteral("settings"), object(*root.settings())},
-                           {QStringLiteral("share"), object(*root.share())},
-                           {QStringLiteral("appRoot"), object(root)},
-                           {QStringLiteral("bridge"), object(bridge)},
-                           {QStringLiteral("fileChooser"), object(*chooser)},
-                           {QStringLiteral("urlOpener"), object(*url_opener)},
-                           {QStringLiteral("about"), object(about)}};
+                          {QStringLiteral("undo"), object(*root.undo())},
+                          {QStringLiteral("board"), object(*root.board())},
+                          {QStringLiteral("picker"), object(*root.picker())},
+                          {QStringLiteral("timeline"), object(*root.timeline())},
+                          {QStringLiteral("history"), object(*root.history())},
+                          {QStringLiteral("day"), object(*root.day())},
+                          {QStringLiteral("settings"), object(*root.settings())},
+                          {QStringLiteral("share"), object(*root.share())},
+                          {QStringLiteral("appRoot"), object(root)},
+                          {QStringLiteral("bridge"), object(bridge)},
+                          {QStringLiteral("fileChooser"), object(*chooser)},
+                          {QStringLiteral("urlOpener"), object(*url_opener)},
+                          {QStringLiteral("about"), object(about)}};
+        given.insert(QStringLiteral("logRequests"), object(requests));
         if (help != nullptr)
         {
             given.insert(QStringLiteral("help"), object(*help));
+        }
+        if (whats_new != nullptr)
+        {
+            given.insert(QStringLiteral("whatsNew"), object(*whats_new));
         }
         if (boards != nullptr)
         {
@@ -250,7 +294,8 @@ struct App
         return given;
     }
 
-    /// What the in-app help remembers (Stage 10, 10.6), given to the shell for the first-run tip. Call it before `load()`.
+    /// What the in-app help remembers (Stage 10, 10.6), given to the shell for the first-run tip. Call it before
+    /// `load()`.
     void with_help()
     {
         QQmlComponent component(&ui.engine(), MODULE, "UiStubHelpState");
@@ -258,8 +303,36 @@ struct App
         REQUIRE(help != nullptr);
     }
 
-    /// The state of the boards (BoardState) and the stand-in model of the Interactions board, given to the shell: the second
-    /// board is `enabled`, and the app was last on `last`. Call it before `load()`.
+    /// Which version's What's New was seen, given to the shell. `fresh` is an update: the notes are new to the person.
+    /// Call it before `load()`.
+    void with_whats_new(bool fresh)
+    {
+        QQmlComponent component(&ui.engine(), MODULE, "UiStubWhatsNewState");
+        whats_new.reset(component.create());
+        REQUIRE(whats_new != nullptr);
+        whats_new->setProperty("fresh", fresh);
+    }
+
+    /// Settings, About, Version. The About row is at the end of the list: it scrolls there, as the person does.
+    void open_changelog()
+    {
+        choose_tab(SETTINGS_TAB);
+        QQuickItem* flickable = need(QStringLiteral("settingsFlickable"));
+        flickable->setProperty("contentY", flickable->property("contentHeight").toDouble() - flickable->height());
+        ui.layout();
+        tap(QStringLiteral("settingsAboutRow"));
+        play();
+        tap(QStringLiteral("aboutVersion"));
+        play();
+    }
+
+    [[nodiscard]] bool whats_new_open()
+    {
+        return need(QStringLiteral("whatsNewSheet"))->property("isOpen").toBool();
+    }
+
+    /// The state of the boards (BoardState) and the stand-in model of the Interactions board, given to the shell: the
+    /// second board is `enabled`, and the app was last on `last`. Call it before `load()`.
     void with_boards(bool enabled, const QString& last = QStringLiteral("errors"))
     {
         QQmlComponent component(&ui.engine(), MODULE, "UiStubBoardState");
@@ -315,6 +388,15 @@ struct App
     void play()
     {
         ui.advance(500ms);
+    }
+
+    /// Lets the shell take the requests from outside the app, and the store save what it logged for them.
+    void serve_requests()
+    {
+        ui.settle();
+        play();
+        ui.settle();
+        play();
     }
 
     void choose_tab(int tab)
@@ -399,11 +481,13 @@ struct App
 
     Rig services;
     FakeBridge bridge;
+    ej::bridge::LogRequests requests;
     ej::viewmodel::AboutModel about{ej::test::about_facts(), [] { return ej::test::about_notices(); }};
     UiRig ui;
     std::unique_ptr<QObject> chooser;
     std::unique_ptr<QObject> url_opener;
     std::unique_ptr<QObject> help;
+    std::unique_ptr<QObject> whats_new;
     std::unique_ptr<QObject> boards;
     std::unique_ptr<QObject> export_preferences;
     std::unique_ptr<QObject> interaction_board;
@@ -496,6 +580,8 @@ TEST_CASE("app.first_launch: with no setup the first-launch screen covers the ta
     CHECK(app.services.root().settings()->configured());
     CHECK_FALSE(app.shown(QStringLiteral("importConfirm")));
     CHECK_FALSE(app.shown(QStringLiteral("importCard")));
+    // The tap on the confirmation did not reach the import card, which is in the same place under it.
+    CHECK(app.stub().property("opens").toInt() == 1);
     CHECK(app.shown(QStringLiteral("shellTabBar")));
     CHECK(app.shown(QStringLiteral("logScreen")));
     // The board shows the imported setup.
@@ -519,6 +605,61 @@ TEST_CASE("app.import: a file that cannot be read shows the core's messages and 
     app.play();
     CHECK_FALSE(app.shown(QStringLiteral("importErrors")));
     CHECK(app.stub().property("opens").toInt() == 1);
+}
+
+TEST_CASE("app.opened_file: a setup file that the system opens on a computer is confirmed as a chosen one is, and one "
+          "that cannot be used says why",
+          "[ui][app]")
+{
+    App app;
+    OpenedFiles opened;
+    REQUIRE(app.shell->setProperty("openedFiles", QVariant::fromValue<QObject*>(&opened)));
+    app.add_file("sample-config.json", App::sample_setup());
+
+    emit opened.fileReady(QStringLiteral("sample-config.json"), QStringLiteral("team.ejconfig"));
+    app.ui.settle();
+    app.play();
+    CHECK(app.shown(QStringLiteral("importConfirm")));
+    CHECK(app.need(QStringLiteral("importConfirm"))->property("fileName").toString() ==
+          QStringLiteral("team.ejconfig"));
+    // The file chooser had no part in it.
+    CHECK(app.stub().property("opens").toInt() == 0);
+    app.tap(QStringLiteral("cancelButton"));
+    app.play();
+    CHECK_FALSE(app.shown(QStringLiteral("importConfirm")));
+
+    app.choose_tab(REVIEW_TAB);
+    emit opened.failed(QStringLiteral("The file could not be read."));
+    app.ui.advance(50ms);
+    CHECK(app.need(QStringLiteral("writeFailedBanner"))->property("message").toString() ==
+          QStringLiteral("The file could not be read."));
+    CHECK(app.shown(QStringLiteral("writeFailedBanner")));
+}
+
+TEST_CASE(
+    "app.share_sheet: on a computer without a share sheet a text can be copied, and a sheet that is closed cancels",
+    "[ui][app]")
+{
+    App app;
+    FakeDesk desk;
+    REQUIRE(app.shell->setProperty("shareDesk", QVariant::fromValue<QObject*>(&desk)));
+    CHECK_FALSE(app.shown(QStringLiteral("shareSheetCopy")));
+
+    emit desk.asked(true, QStringLiteral("field-test-2026-11-07.txt"));
+    app.play();
+    CHECK(app.shown(QStringLiteral("shareSheetCopy")));
+    CHECK(app.shown(QStringLiteral("shareSheetSave")));
+    CHECK(desk.m_Calls.isEmpty());
+    app.tap(QStringLiteral("shareSheetCopy"));
+    app.play();
+    CHECK(desk.m_Calls == QStringList{QStringLiteral("copy")});
+    CHECK_FALSE(app.shown(QStringLiteral("shareSheetCopy")));
+
+    emit desk.asked(true, QStringLiteral("field-test-2026-11-07.txt"));
+    app.play();
+    REQUIRE(QMetaObject::invokeMethod(app.need(QStringLiteral("shareSheet")), "close"));
+    app.play();
+    CHECK(desk.m_Calls == QStringList{QStringLiteral("copy"), QStringLiteral("cancel")});
 }
 
 TEST_CASE("app.navigation: each tab shows its screen, a tab that is tapped again goes back to its first page, and the "
@@ -574,6 +715,22 @@ TEST_CASE("app.navigation: each tab shows its screen, a tab that is tapped again
     CHECK(app.bridge.m_Visible.back());
 }
 
+TEST_CASE("app.developer: the shell tells the profiler which screen shows", "[ui][app][developer]")
+{
+    FakeProfiler profiler;
+    viewmodel::DeveloperModel developer(bridge::BuildChannel::RELEASE, viewmodel::DeveloperSettings(),
+                                        profiler.hooks());
+    App app;
+    app.shell->setProperty("developer", QVariant::fromValue(static_cast<QObject*>(&developer)));
+    CHECK(developer.screen() == "log");
+    app.choose_tab(REVIEW_TAB);
+    CHECK(developer.screen() == "review");
+    app.choose_tab(HISTORY_TAB);
+    CHECK(developer.screen() == "history");
+    app.choose_tab(SETTINGS_TAB);
+    CHECK(developer.screen() == "settings");
+}
+
 TEST_CASE("app.sheets: Today's details covers the tab bar and closes on \"Start logging\", Other opens the picker over "
           "the tab bar, and a row of Review opens Edit over it",
           "[ui][app]")
@@ -609,6 +766,23 @@ TEST_CASE("app.sheets: Today's details covers the tab bar and closes on \"Start 
     app.play();
     CHECK(app.need(QStringLiteral("shellTabs"))->isEnabled());
 
+    // A type picked there that asks for a detail has the Log screen ask for it once the entry is in the log.
+    const QString asking = role_of(*app.services.root().board(), 0, "typeId").toString();
+    REQUIRE(
+        app.services.settings().updateErrorType(asking, QStringLiteral("Wrong Response"), {}, {"Expected"}).isEmpty());
+    app.services.settle();
+    app.tap(QStringLiteral("tile11"));
+    app.play();
+    REQUIRE(QMetaObject::invokeMethod(picker, "pick", Q_ARG(QString, asking)));
+    app.services.settle();
+    app.play();
+    CHECK_FALSE(picker->property("isOpen").toBool());
+    QQuickItem* details = app.need(QStringLiteral("logErrorDetails"));
+    CHECK(details->property("isOpen").toBool());
+    CHECK(app.services.session().live_entry_count() == 1);
+    REQUIRE(QMetaObject::invokeMethod(details, "close"));
+    app.play();
+
     // A row of Review opens Edit, a sheet of the window's layer.
     app.fill_header();
     REQUIRE(app.services.tap(role_of(*app.services.root().board(), 0, "typeId").toString()));
@@ -624,6 +798,40 @@ TEST_CASE("app.sheets: Today's details covers the tab bar and closes on \"Start 
     REQUIRE(QMetaObject::invokeMethod(editor, "close"));
     app.play();
     CHECK(app.need(QStringLiteral("shellTabs"))->isEnabled());
+}
+
+TEST_CASE(
+    "app.settings_sheets: the type picker and the name sheet of Settings cover the tab bar, which is off under them",
+    "[ui][app]")
+{
+    App app;
+    app.choose_tab(SETTINGS_TAB);
+    QQuickItem* settings = app.need(QStringLiteral("settingsScreen"));
+    QQuickItem* tab_bar = app.need(QStringLiteral("shellTabBar"));
+    const double window_bottom = app.shell->mapToScene(QPointF(0, app.shell->height())).y();
+    const auto bottom_of = [](const QQuickItem* item) { return item->mapToScene(QPointF(0, item->height())).y(); };
+
+    // The picker of a tile is in the window's layer, reaches the foot of the window and turns the tab bar off.
+    REQUIRE(QMetaObject::invokeMethod(settings, "addTypeAt", Q_ARG(int, 1)));
+    app.play();
+    QQuickItem* picker = app.need(QStringLiteral("settingsTypePicker"));
+    CHECK(picker->property("isOpen").toBool());
+    CHECK(parent_name(picker) == QStringLiteral("sheetHostLayer"));
+    CHECK(bottom_of(picker) == window_bottom);
+    CHECK_FALSE(tab_bar->isEnabled());
+
+    // So is the name sheet that "New error type…" opens over it.
+    app.tap(QStringLiteral("settingsPickerNewType"));
+    app.play();
+    QQuickItem* name_sheet = app.need(QStringLiteral("settingsNewType"));
+    CHECK(name_sheet->property("isOpen").toBool());
+    CHECK(parent_name(name_sheet) == QStringLiteral("sheetHostLayer"));
+    CHECK(bottom_of(name_sheet) == window_bottom);
+    CHECK_FALSE(tab_bar->isEnabled());
+
+    REQUIRE(QMetaObject::invokeMethod(name_sheet, "close"));
+    app.play();
+    CHECK(tab_bar->isEnabled());
 }
 
 TEST_CASE("app.flow: log taps with the haptic first, a note, undo, Review, Edit, Share, Settings and back", "[ui][app]")
@@ -876,6 +1084,96 @@ TEST_CASE("app.settings: the import and export rows go through the chooser to th
     CHECK(app.services.root().board()->rowCount() == 12);
 }
 
+TEST_CASE("app.requests: an error that a shortcut or the widget asks for is logged as its tile does, with Undo",
+          "[ui][app]")
+{
+    App app;
+    const QString label = QStringLiteral("Wrong Response");
+    const int row = row_with_label(*app.services.root().board(), label);
+    REQUIRE(row >= 0);
+    const QString id = role_of(*app.services.root().board(), row, "typeId").toString();
+    app.choose_tab(SETTINGS_TAB);
+
+    const std::size_t from = app.services.events().events().size();
+    app.requests.request(id);
+    app.serve_requests();
+    CHECK(app.requests.next().isEmpty());
+    CHECK(app.count_of(label) == 1);
+    CHECK(app.current_tab() == LOG_TAB);
+    CHECK(app.services.root().undo()->active());
+    const int haptic = first_after(app.services.events(), EventKind::HAPTIC, from);
+    const int commit = first_after(app.services.events(), EventKind::COMMIT, from);
+    CHECK(haptic >= 0);
+    CHECK(commit > haptic);
+
+    // The widget has the name. Two requests in a row are two errors.
+    app.requests.openUrl(QUrl(QStringLiteral("fieldtest://log?type=wrong%20response")));
+    app.requests.request(id);
+    app.serve_requests();
+    CHECK(app.count_of(label) == 3);
+
+    // An error type that is not in Settings: nothing is logged, and the banner says why.
+    app.requests.request(QStringLiteral("Wrong"));
+    app.serve_requests();
+    CHECK(app.count_of(label) == 3);
+    REQUIRE(app.shown(QStringLiteral("logWriteFailedBanner")));
+    CHECK(app.need(QStringLiteral("logWriteFailedBanner"))
+              ->property("message")
+              .toString()
+              .contains(QStringLiteral("not in Settings")));
+}
+
+TEST_CASE("app.requests: a request waits for the new-day question, and is logged in the log that was selected",
+          "[ui][app]")
+{
+    const bool start_new = GENERATE(true, false);
+    CAPTURE(start_new);
+    App app;
+    const QString label = QStringLiteral("Wrong Response");
+    app.services.go_to(8, 8, 5);
+
+    app.requests.request(label);
+    app.serve_requests();
+    REQUIRE(app.services.day().prompt_visible());
+    CHECK(app.count_of(label) == 0);
+    CHECK(app.requests.next() == label);
+
+    if (start_new)
+    {
+        REQUIRE(app.services.day().acceptNewLog());
+    }
+    else
+    {
+        app.services.day().keepOpen();
+    }
+    app.serve_requests();
+    CHECK_FALSE(app.services.day().prompt_visible());
+    CHECK(app.count_of(label) == 1);
+    CHECK(app.requests.next().isEmpty());
+}
+
+TEST_CASE("app.requests: the request that started the app is logged once it has loaded, and none is kept for a first "
+          "setup",
+          "[ui][app]")
+{
+    SECTION("the app is set up")
+    {
+        App app(true, false);
+        app.requests.request(QStringLiteral("Wrong Response"));
+        app.load();
+        app.serve_requests();
+        CHECK(app.count_of(QStringLiteral("Wrong Response")) == 1);
+    }
+    SECTION("first launch")
+    {
+        App app(false, false);
+        app.requests.request(QStringLiteral("Wrong Response"));
+        app.load();
+        app.serve_requests();
+        CHECK(app.requests.next().isEmpty());
+    }
+}
+
 TEST_CASE("app.messages: a failed write is one banner, except on the Log screen, which has its own", "[ui][app]")
 {
     App app;
@@ -982,23 +1280,20 @@ TEST_CASE("app.hooks: the shell leaves Stage 5 the board-enabled state", "[ui][a
     CHECK(shell->property("boardEnabled").toBool());
 }
 
-TEST_CASE("app.timing: five taps on the Version row of the About page show the timing line, and five more hide it",
+TEST_CASE("app.timing: five taps on the first heading of the changelog show the timing line, and five more hide it",
           "[ui][app]")
 {
-    App app;
+    App app(true, false);
+    app.with_whats_new(false);
+    app.load();
     app.choose_tab(SETTINGS_TAB);
 
     // The Settings list has no version line at its foot: the build facts are on the About page.
     CHECK_FALSE(app.shown(QStringLiteral("settingsVersionCaption")));
     CHECK_FALSE(app.shown(QStringLiteral("settingsTiming")));
 
-    // The About row is at the end of the list: scroll there, as the person does, and open the page.
-    QQuickItem* flickable = app.need(QStringLiteral("settingsFlickable"));
-    flickable->setProperty("contentY", flickable->property("contentHeight").toDouble() - flickable->height());
-    app.ui.layout();
-    app.tap(QStringLiteral("settingsAboutRow"));
-    app.play();
-    QQuickItem* version = app.need(QStringLiteral("aboutVersion"));
+    app.open_changelog();
+    QQuickItem* version = app.ui.find_items(QStringLiteral("releaseVersion")).front();
     CHECK_FALSE(app.shown(QStringLiteral("settingsTiming")));
 
     // Four taps do nothing; the fifth shows the line the bridge gives, which is the one the gate is read from.
@@ -1214,9 +1509,10 @@ TEST_CASE("ipad.screens_fit: on every iPad in portrait the tabs are in their col
             expect_clean(check_targets(app.ui, minimum));
             if (tab == SETTINGS_TAB)
             {
-                // The Settings list scrolls: what is below the fold is reached by scrolling, so the safe area is held by the
-                // page that scrolls, which ends above the tab bar and inside the bottom inset, and starts under the top inset
-                // with a spacer of its own (Stage 10, 10.6: the Help group made the list longer than the window).
+                // The Settings list scrolls: what is below the fold is reached by scrolling, so the safe area is held
+                // by the page that scrolls, which ends above the tab bar and inside the bottom inset, and starts under
+                // the top inset with a spacer of its own (Stage 10, 10.6: the Help group made the list longer than the
+                // window).
                 const QRectF page = app.ui.geometry(app.need(QStringLiteral("settingsFlickable")));
                 CHECK(page.bottom() <= size.height() - IPAD_BOTTOM + 0.5);
                 const QRectF title = app.ui.geometry(app.need(QStringLiteral("settingsNavBar")));
@@ -1236,8 +1532,9 @@ TEST_CASE("ipad.screens_fit: on every iPad in portrait the tabs are in their col
     }
 }
 
-TEST_CASE("ipad.settings_board_card: on an iPad the miniature board of Settings is in a card, and on the phone it is not",
-          "[ui][app][ipad]")
+TEST_CASE(
+    "ipad.settings_board_card: on an iPad the miniature board of Settings is in a card, and on the phone it is not",
+    "[ui][app][ipad]")
 {
     App app;
     app.fill_header();
@@ -1891,8 +2188,9 @@ TEST_CASE("ipad.log_pane_title: the title and the count never overlap, and the t
     }
 }
 
-TEST_CASE("ipad.header_nav: Today's details has its title and Back in the form column of a wide window, as on the phone",
-          "[ui][app][ipad]")
+TEST_CASE(
+    "ipad.header_nav: Today's details has its title and Back in the form column of a wide window, as on the phone",
+    "[ui][app][ipad]")
 {
     App app;
     app.fill_header();
@@ -2456,10 +2754,9 @@ TEST_CASE("app.keyboard_review: the note of Edit entry is above the keyboard and
     CHECK(app.ui.geometry(inside(app, QStringLiteral("sheetPanel"), sheet)).top() >= SHEET_TOP);
 }
 
-TEST_CASE(
-    "app.keyboard_settings: the tester page, the editors of locations and note templates, and the sheets of the "
-    "error types and of a location end at the keyboard",
-    "[ui][app]")
+TEST_CASE("app.keyboard_settings: the tester page, the editors of locations and note templates, and the sheets of the "
+          "error types and of a location end at the keyboard",
+          "[ui][app]")
 {
     App app;
     // The tab is chosen first: the Log screen of the test machine's fonts is taller than the phone's, and its board
@@ -2787,8 +3084,8 @@ namespace
 {
 
 /// The topics of HelpTopics, in the order of the Quick help list.
-const QStringList HELP_TOPIC_IDS{QStringLiteral("logging"),   QStringLiteral("board"),     QStringLiteral("errorTypes"),
-                                 QStringLiteral("templates"), QStringLiteral("details"),   QStringLiteral("setupFile"),
+const QStringList HELP_TOPIC_IDS{QStringLiteral("logging"),   QStringLiteral("board"),   QStringLiteral("errorTypes"),
+                                 QStringLiteral("templates"), QStringLiteral("details"), QStringLiteral("setupFile"),
                                  QStringLiteral("review")};
 
 /// The accessible names of the help buttons on screen: those of a title bar and the one of Review.
@@ -2877,10 +3174,10 @@ TEST_CASE("help.entry_points: every screen of the entry point table has its help
         const char* button;
         const char* heading;
     };
-    for (const Page& page : {Page{"settingsErrorTypes", "Help with error types", "Error types"},
-                             Page{"settingsTemplates", "Help with note templates", "Note templates"},
-                             Page{"settingsImportExport", "Help with importing a setup file",
-                                  "Import or export a setup file"}})
+    for (const Page& page :
+         {Page{"settingsErrorTypes", "Help with error types", "Error types"},
+          Page{"settingsTemplates", "Help with note templates", "Note templates"},
+          Page{"settingsImportExport", "Help with importing a setup file", "Import or export a setup file"}})
     {
         CAPTURE(page.row);
         activate(app, QString::fromLatin1(page.row));
@@ -2908,8 +3205,10 @@ TEST_CASE("help.entry_points: every screen of the entry point table has its help
     close_help(app);
 }
 
-TEST_CASE("help.import_errors: a refused file has a help button and the \"How to fix a setup file\" row, which opens the guide",
-          "[ui][help]")
+TEST_CASE(
+    "help.import_errors: a refused file has a help button and the \"How to correct a setup file\" row, which opens "
+    "the guide",
+    "[ui][help]")
 {
     App app;
     app.add_file("broken.json", "{ this is not a setup file");
@@ -2932,7 +3231,7 @@ TEST_CASE("help.import_errors: a refused file has a help button and the \"How to
 
     QQuickItem* row = app.ui.find_item(QStringLiteral("fixGuideRow"), errors);
     REQUIRE(row != nullptr);
-    CHECK(row->property("text").toString() == QStringLiteral("How to fix a setup file"));
+    CHECK(row->property("text").toString() == QStringLiteral("How to correct a setup file"));
     CHECK(app.url_opener->property("opened").toList().isEmpty());
     REQUIRE(QMetaObject::invokeMethod(row, "activated"));
     const QVariantList opened = app.url_opener->property("opened").toList();
@@ -2960,7 +3259,7 @@ TEST_CASE("help.sheet: a topic reads in order, \"Read more\" asks for its guide 
     CHECK(read_more_tree.front().m_Name == QStringLiteral("Read more in the guide"));
     CHECK(read_more_tree.front().m_InAccessibleTree);
     CHECK(app.need(QStringLiteral("helpOfflineNote"))->property("text").toString() ==
-          QStringLiteral("The guide opens in your browser. This help works without a connection."));
+          QStringLiteral("The guide opens in your browser. You can read this help without a connection."));
 
     // Nothing is opened until "Read more" is asked for, and then the opener gets the topic's address, once.
     CHECK(app.url_opener->property("opened").toList().isEmpty());
@@ -2983,9 +3282,10 @@ TEST_CASE("help.sheet: a topic reads in order, \"Read more\" asks for its guide 
     CHECK_FALSE(sheet->property("isOpen").toBool());
 }
 
-TEST_CASE("help.sheet_large: at the largest text size the sheet stays inside the window, the text scrolls and the button is "
-          "reachable",
-          "[ui][help]")
+TEST_CASE(
+    "help.sheet_large: at the largest text size the sheet stays inside the window, the text scrolls and the button is "
+    "reachable",
+    "[ui][help]")
 {
     App app;
     app.bridge.set_text_scale(3.0);
@@ -3090,8 +3390,9 @@ TEST_CASE("help.settings_group: the Help group lists Quick help and the three on
     CHECK(app.shown(QStringLiteral("quickHelp_review")));
 }
 
-TEST_CASE("help.offline: every topic shows from the text in the app, and the browser is not asked for until \"Read more\"",
-          "[ui][help]")
+TEST_CASE(
+    "help.offline: every topic shows from the text in the app, and the browser is not asked for until \"Read more\"",
+    "[ui][help]")
 {
     App app;
     QQuickItem* sheet = app.need(QStringLiteral("helpSheet"));
@@ -3135,6 +3436,95 @@ TEST_CASE("help.first_run_tip_shell: the shell gives the Log screen the state of
     CHECK(app.ui.find_item(QStringLiteral("logFirstRunTip")) == nullptr);
 }
 
+// ---- What's New ----
+
+TEST_CASE("whats_new.shell: after an update the sheet opens over the board once, and Done leaves the board",
+          "[ui][app][whats_new]")
+{
+    App app(true, false);
+    app.with_whats_new(true);
+    app.load();
+    app.play();
+    CHECK(app.whats_new_open());
+    CHECK(app.current_tab() == LOG_TAB);
+    CHECK(app.whats_new->property("seenCalls").toInt() == 1);
+
+    QQuickItem* bar = app.need(QStringLiteral("whatsNewBar"));
+    app.ui.tap(app.ui.find_item(QStringLiteral("navTrailing"), bar));
+    app.play();
+    CHECK_FALSE(app.whats_new_open());
+
+    // Leaving the board and coming back does not bring it back.
+    app.choose_tab(SETTINGS_TAB);
+    app.choose_tab(LOG_TAB);
+    CHECK_FALSE(app.whats_new_open());
+}
+
+TEST_CASE("whats_new.shell: with nothing new the app opens on the board, and without the state it is not there",
+          "[ui][app][whats_new]")
+{
+    App app(true, false);
+    SECTION("seen before")
+    {
+        app.with_whats_new(false);
+    }
+    SECTION("no state") {}
+    app.load();
+    app.play();
+    CHECK_FALSE(app.whats_new_open());
+    CHECK(app.shown(QStringLiteral("logScreen")));
+}
+
+TEST_CASE("whats_new.shell: a new install does not get the sheet, on the first launch or after the setup",
+          "[ui][app][whats_new]")
+{
+    App app(false, false);
+    app.with_whats_new(true);
+    app.load();
+    app.play();
+    CHECK(app.shown(QStringLiteral("importCard")));
+    CHECK_FALSE(app.whats_new_open());
+    CHECK(app.whats_new->property("seenCalls").toInt() >= 1);
+
+    app.services.import_sample_configuration();
+    app.ui.settle();
+    app.play();
+    REQUIRE(app.shown(QStringLiteral("logScreen")));
+    CHECK_FALSE(app.whats_new_open());
+}
+
+TEST_CASE("whats_new.shell: the sheet waits for the answer to the new-day alert", "[ui][app][whats_new]")
+{
+    App app(true, false);
+    app.fill_header();
+    REQUIRE(app.services.tap(role_of(*app.services.root().board(), 0, "typeId").toString()));
+    app.ui.settle();
+    app.services.go_to(8, 8, 5);
+    app.services.day().check();
+    app.ui.settle();
+    REQUIRE(app.services.day().prompt_visible());
+    app.with_whats_new(true);
+    app.load();
+    app.play();
+    CHECK_FALSE(app.whats_new_open());
+
+    app.ui.tap(app.ui.find_item(QStringLiteral("alertConfirm"), app.need(QStringLiteral("newDay"))));
+    app.ui.settle();
+    app.play();
+    CHECK_FALSE(app.services.day().prompt_visible());
+    CHECK(app.whats_new_open());
+}
+
+TEST_CASE("whats_new.shell: the Version row of the About page opens the changelog", "[ui][app][whats_new]")
+{
+    App app(true, false);
+    app.with_whats_new(false);
+    app.load();
+    app.open_changelog();
+    CHECK(app.shown(QStringLiteral("changelogNotes")));
+    CHECK_FALSE(app.whats_new_open());
+    CHECK(app.ui.find_items(QStringLiteral("releaseVersion")).size() >= 2);
+}
 
 // ---- the second board (Stage 14, package I-5) ----
 
@@ -3452,7 +3842,8 @@ TEST_CASE("shell.board_area: the Interactions board shares the header, composer 
     CHECK(app.ui.geometry(app.need(QStringLiteral("logComposer"))) == composer_errors);
     CHECK(app.shown(QStringLiteral("logLastBar")));
     CHECK_FALSE(app.shown(QStringLiteral("logBoard")));
-    CHECK(app.need(QStringLiteral("interactionsStripTitle"))->property("text").toString() == QStringLiteral("Observations"));
+    CHECK(app.need(QStringLiteral("interactionsStripTitle"))->property("text").toString() ==
+          QStringLiteral("Observations"));
     CHECK(app.need(QStringLiteral("addInteractionTypes"))->isVisible());
 
     const QQuickItem* screen = app.need(QStringLiteral("logScreen"));
@@ -3472,7 +3863,8 @@ TEST_CASE("shell.board_area: the Interactions board shares the header, composer 
     // A draft typed on one board is still there on the other.
     app.services.root().session()->setProperty("draft", QStringLiteral("North Site is quiet"));
     app.choose_tab_named(QStringLiteral("tabLog"));
-    CHECK(app.need(QStringLiteral("logComposer"))->property("draft").toString() == QStringLiteral("North Site is quiet"));
+    CHECK(app.need(QStringLiteral("logComposer"))->property("draft").toString() ==
+          QStringLiteral("North Site is quiet"));
 }
 
 // ---- Stage 14, I-8: the second board in the larger windows ----
@@ -3489,8 +3881,8 @@ struct SecondBoardWindow
     const char* m_Name;
 };
 
-/// iPads (Regular and Wide) and the foldable frames of Stage 13 (unfolded, book, tabletop, flip tabletop). The fold itself is
-/// a posture: until Stage 13 is built the app sees only the size, which is what these cases give it.
+/// iPads (Regular and Wide) and the foldable frames of Stage 13 (unfolded, book, tabletop, flip tabletop). The fold
+/// itself is a posture: until Stage 13 is built the app sees only the size, which is what these cases give it.
 const SecondBoardWindow SECOND_BOARD_WINDOWS[] = {
     {QSize(744, 1133), IPAD_TOP, IPAD_BOTTOM, false, "iPad mini portrait"},
     {QSize(820, 1180), IPAD_TOP, IPAD_BOTTOM, false, "iPad Air portrait"},
@@ -3499,13 +3891,14 @@ const SecondBoardWindow SECOND_BOARD_WINDOWS[] = {
     {QSize(1133, 744), IPAD_TOP, IPAD_BOTTOM, true, "iPad mini landscape"},
     {QSize(1366, 1024), IPAD_TOP, IPAD_BOTTOM, true, "iPad Pro 13 landscape"},
     {QSize(701, 841), IPAD_TOP, IPAD_BOTTOM, false, "fold open, portrait (Regular until Stage 13)"},
-    // The unfolded landscape and book windows (841 x 701) are Wide only with Stage 13 (the app sees them as Regular, where even
-    // the Errors board does not fit); the case for them comes with 13.1.
+    // The unfolded landscape and book windows (841 x 701) are Wide only with Stage 13 (the app sees them as Regular,
+    // where even the Errors board does not fit); the case for them comes with 13.1.
 };
 } // namespace
 
-TEST_CASE("ipad.second_board_geometry: the tiles are at least 88 pt, the panes and the tab bar are where Stage 8 puts them",
-          "[ui][app][ipad][fold]")
+TEST_CASE(
+    "ipad.second_board_geometry: the tiles are at least 88 pt, the panes and the tab bar are where Stage 8 puts them",
+    "[ui][app][ipad][fold]")
 {
     App app(true, false);
     app.with_boards(true);
@@ -3530,8 +3923,8 @@ TEST_CASE("ipad.second_board_geometry: the tiles are at least 88 pt, the panes a
         app.ui.layout();
         const double tile = screen->property("interactionTileHeight").toDouble();
         CHECK(tile >= 88.0);
-        // Regular, in a tall window: the same tile size as the Errors board (Stage 14, 4.2). Wide: the pane's height less the strip, so a little
-        // less, and never under the 88 pt minimum.
+        // Regular, in a tall window: the same tile size as the Errors board (Stage 14, 4.2). Wide: the pane's height
+        // less the strip, so a little less, and never under the 88 pt minimum.
         if (window.m_Wide)
         {
             CHECK(tile <= errors_tile);
@@ -3608,7 +4001,8 @@ TEST_CASE("fold.state_kept: a fold or unfold on the Interactions board loses no 
     const int entries = app.services.root().timeline()->rowCount();
 
     // Open, half folded (the same size, the posture changes), tabletop, the cover screen, and open again.
-    for (const QSize size : {QSize(841, 701), QSize(701, 841), QSize(344, 882), QSize(466, 678), QSize(701, 841), QSize(841, 701)})
+    for (const QSize size :
+         {QSize(841, 701), QSize(701, 841), QSize(344, 882), QSize(466, 678), QSize(701, 841), QSize(841, 701)})
     {
         CAPTURE(size.width(), size.height());
         app.ui.set_window_size(size);
@@ -3620,6 +4014,7 @@ TEST_CASE("fold.state_kept: a fold or unfold on the Interactions board loses no 
         CHECK(app.boards->property("lastBoard").toString() == QStringLiteral("interactions"));
         CHECK(app.shown(QStringLiteral("interactionsStrip")));
         CHECK(app.services.root().timeline()->rowCount() == entries);
-        CHECK(app.need(QStringLiteral("interactionsStripTitle"))->property("text").toString() == QStringLiteral("Observations"));
+        CHECK(app.need(QStringLiteral("interactionsStripTitle"))->property("text").toString() ==
+              QStringLiteral("Observations"));
     }
 }

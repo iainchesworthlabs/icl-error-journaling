@@ -13,6 +13,9 @@ import ErrorJournalingApp
 //   share       the ShareService (available, shareLog, shareFinished)
 //   picker      the ErrorPickerModel, for the Edit entry sheet of the past log
 //   settings    the SettingsModel, for the time format of the Edit entry sheet
+//   errorCounts, csvExport   the models of the two pages over several days (ErrorCountsPage, CsvExportPage). Each has a row above
+//               the logs; null leaves its row out, and so does a platform without a share sheet for the CSV export.
+//   exportPreferences        how a person's name is written, for the CSV export; null when there are no names to write
 //
 // The shell calls `shown()` when the tab is shown, which reads the list again, and `hidden()` when it is left, which goes back to
 // the list and lets the open past log go (`history.leave()`). The screen shows what the model gives it: the dates, the unit and
@@ -42,6 +45,9 @@ Item {
     required property var share
     required property var picker
     required property var settings
+    property var errorCounts: null
+    property var csvExport: null
+    property var exportPreferences: null
     // What the shell's tab bar covers at the bottom of the window.
     property real bottomClearance: Theme.size.tabBarHeight
     // The layer of the window's SheetHost, when the shell has one; null keeps the sheets in the screen's own.
@@ -59,7 +65,10 @@ Item {
 
     // The page stack and the past log, for the shell and the tests.
     readonly property alias stack: pages
-    readonly property bool reviewShown: pages.depth > 1
+    readonly property bool reviewShown: pages.depth > 1 && !toolShown
+    // One of the pages over several days is open.
+    readonly property bool toolShown: pages.depth > 1 && (pages.currentItem as ToolFrame) !== null
+    readonly property bool canExport: csvExport !== null && csvExport.available
     readonly property bool empty: loadedOnce && list.count === 0
 
     // The row that was opened: Review is given its title and the time it was shared, which follow the row.
@@ -106,6 +115,7 @@ Item {
         root.closingReview = false;
         root.opening = false;
         deleteAlert.close();
+        exportDate.close();
         root.deleteToken = "";
         if (pages.depth > 1)
             pages.pop(null, StackView.Immediate);
@@ -139,8 +149,14 @@ Item {
         return qsTr("no unit or site");
     }
 
+    // A page over several days. A second tap while it slides in does nothing.
+    function openTool(page: Component): void {
+        if (!root.opening && pages.depth === 1)
+            pages.push(page);
+    }
+
     function openRow(logId: string, title: string): void {
-        if (root.opening)
+        if (root.opening || pages.depth > 1)
             return;
         root.opening = true;
         root.openedLogId = logId;
@@ -168,7 +184,7 @@ Item {
         if (token.length === 0)
             return;
         root.deleteToken = token;
-        root.deleteMessage = qsTr("%1, %2, %3. It is removed from this phone and can’t be brought back.").arg(longDate).arg(root.placeSentence(unit, location)).arg(entries);
+        root.deleteMessage = qsTr("%1, %2, %3. The app removes it from this phone. You cannot get it back.").arg(longDate).arg(root.placeSentence(unit, location)).arg(entries);
         deleteAlert.open();
     }
 
@@ -202,12 +218,12 @@ Item {
 
         function onRefreshFailed(message: string): void {
             root.loadedOnce = false;
-            root.notify(qsTr("History could not be updated"), message);
+            root.notify(qsTr("The app could not update History"), message);
         }
 
         function onLogOpenFailed(message: string): void {
             root.opening = false;
-            root.notify(qsTr("The log could not be opened"), message);
+            root.notify(qsTr("The app could not open the log"), message);
         }
 
         function onDeleteFinished(logId: string, ok: bool): void {
@@ -216,7 +232,7 @@ Item {
                 Accessible.announce(message);
                 root.announced(message);
             } else {
-                root.notify(qsTr("The log was not deleted"), qsTr("Nothing was changed. It is still in History."));
+                root.notify(qsTr("The app did not delete the log"), qsTr("The log did not change. It stays in History."));
             }
         }
     }
@@ -229,7 +245,7 @@ Item {
                 return;
             root.shareStarted = false;
             if (outcome === "failed")
-                root.notify(qsTr("The log was not shared"), qsTr("Nothing was changed. Try again, or open the log and copy it into a message."));
+                root.notify(qsTr("The app did not share the log"), qsTr("The log did not change. Try again, or open the log and copy it into a message."));
         }
     }
 
@@ -271,9 +287,20 @@ Item {
                     const token = root.deleteToken;
                     root.deleteToken = "";
                     if (!root.history.confirmDelete(token))
-                        root.notify(qsTr("The log was not deleted"), qsTr("Nothing was changed. It is still in History."));
+                        root.notify(qsTr("The app did not delete the log"), qsTr("The log did not change. It stays in History."));
                 }
                 onCancelled: root.deleteToken = ""
+            },
+            ExportDateSheet {
+                id: exportDate
+
+                objectName: "exportDateSheet"
+                csv: root.csvExport
+                overrideInsets: root.overrideInsets
+                overrideTop: root.overrideTop
+                overrideBottom: root.overrideBottom
+                overrideLeft: root.overrideLeft
+                overrideRight: root.overrideRight
             }
         ]
     }
@@ -281,6 +308,14 @@ Item {
     // The alert in the shell's layer, over the tab bar, when there is one.
     Binding {
         target: deleteAlert
+        property: "parent"
+        value: root.sheetLayer
+        when: root.sheetLayer !== null
+        restoreMode: Binding.RestoreNone
+    }
+
+    Binding {
+        target: exportDate
         property: "parent"
         value: root.sheetLayer
         when: root.sheetLayer !== null
@@ -330,6 +365,7 @@ Item {
                     Text {
                         id: headingText
 
+                        textFormat: Text.PlainText
                         objectName: "historySection"
                         x: Theme.space.tileGap / 2
                         y: heading.above
@@ -381,6 +417,28 @@ Item {
                         wrapMode: Text.WordWrap
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text
+                    }
+
+                    GroupedList {
+                        objectName: "historyTools"
+                        visible: list.count > 0 && (root.errorCounts !== null || root.canExport)
+                        width: parent.width
+
+                        ListRow {
+                            objectName: "historyCounts"
+                            visible: root.errorCounts !== null
+                            text: qsTr("Error counts")
+                            showChevron: true
+                            onActivated: root.openTool(countsPage)
+                        }
+
+                        ListRow {
+                            objectName: "historyCsv"
+                            visible: root.canExport
+                            text: qsTr("Export as CSV")
+                            showChevron: true
+                            onActivated: root.openTool(csvPage)
+                        }
                     }
                 }
 
@@ -482,6 +540,7 @@ Item {
                                 spacing: Theme.border.hairline * 2
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     objectName: "historyPlace"
                                     width: parent.width
                                     color: Theme.colour.textPrimary
@@ -492,6 +551,7 @@ Item {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     objectName: "historyDetail"
                                     width: parent.width
                                     color: Theme.colour.textSecondary
@@ -520,6 +580,7 @@ Item {
                                 Text {
                                     id: statusLabel
 
+                                    textFormat: Text.PlainText
                                     objectName: "historyStatus"
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.min(statusMetrics.advanceWidth, line.width * 0.3)
@@ -604,15 +665,16 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "historyEmptyTitle"
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     color: Theme.colour.textPrimary
                     font: Theme.font.headerUnit.font
-                    text: root.empty ? qsTr("No past logs yet") : qsTr("Loading the logs…")
+                    text: root.empty ? qsTr("There are no past logs") : qsTr("Loading the logs…")
                     wrapMode: Text.WordWrap
                     Accessible.role: Accessible.StaticText
-                    Accessible.name: root.empty ? qsTr("No past logs yet. When you start a new day, yesterday’s log moves here, where you can open it, copy it or share it again.") : text
+                    Accessible.name: root.empty ? qsTr("There are no past logs. When you start a new day, yesterday’s log moves here. You can open it, copy it or share it again.") : text
                 }
 
                 Text {
@@ -624,7 +686,7 @@ Item {
                     font: Theme.font.alertMessage.font
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Theme.font.alertMessage.linePitch
-                    text: qsTr("When you start a new day, yesterday’s log moves here, where you can open it, copy it or share it again.")
+                    text: qsTr("When you start a new day, yesterday’s log moves here. You can open it, copy it or share it again.")
                     wrapMode: Text.WordWrap
                     Accessible.ignored: true
                 }
@@ -656,6 +718,62 @@ Item {
                 tone: Banner.Error
                 maximumHeight: bottomEdge.y - Theme.space.sectionGap
                 onCloseRequested: root.noticeTitle = ""
+            }
+        }
+    }
+
+    // The pages over several days. Each ends at the tab bar. `toolShown` knows them from a past log by this type.
+    component ToolFrame: Rectangle {
+        color: Theme.colour.background
+    }
+
+    Component {
+        id: countsPage
+
+        ToolFrame {
+            objectName: "errorCountsPage"
+
+            ErrorCountsPage {
+                anchors.fill: parent
+                anchors.bottomMargin: root.bottomClearance
+                counts: root.errorCounts
+                topInset: frame.topInset
+                onCloseRequested: pages.pop()
+            }
+        }
+    }
+
+    Component {
+        id: csvPage
+
+        ToolFrame {
+            objectName: "csvExportPage"
+
+            CsvExportPage {
+                anchors.fill: parent
+                anchors.bottomMargin: root.bottomClearance
+                csv: root.csvExport
+                exportPreferences: root.exportPreferences
+                topInset: frame.topInset
+                onCloseRequested: pages.pop()
+                onFromRequested: exportDate.show(true)
+                onToRequested: exportDate.show(false)
+                onNamesRequested: pages.push(namesPage)
+            }
+        }
+    }
+
+    Component {
+        id: namesPage
+
+        ToolFrame {
+            SettingsNamesPage {
+                anchors.fill: parent
+                anchors.bottomMargin: root.bottomClearance
+                exportPreferences: root.exportPreferences
+                leadingText: qsTr("Export as CSV")
+                topInset: frame.topInset
+                onCloseRequested: pages.pop()
             }
         }
     }

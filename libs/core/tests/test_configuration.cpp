@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-using ej::Configuration;
 using ej::ConfigError;
+using ej::Configuration;
 using Code = ej::ConfigError::Code;
 
 namespace
@@ -62,7 +62,7 @@ Configuration imported(const std::string& json)
     return *result;
 }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("The sample configuration imports and exports byte for byte", "[config]")
 {
@@ -99,8 +99,7 @@ TEST_CASE("Import of an export equals the original, with unicode, retired types 
             {
                 c.m_TimeFormat.m_Style = twelve ? ej::TimeStyle::H12 : ej::TimeStyle::H24;
                 c.m_TimeFormat.m_Seconds = seconds;
-                c.m_TimeFormat.m_Meridiem =
-                    lower ? ej::MeridiemCase::LOWER : ej::MeridiemCase::UPPER;
+                c.m_TimeFormat.m_Meridiem = lower ? ej::MeridiemCase::LOWER : ej::MeridiemCase::UPPER;
                 const auto text = ej::export_configuration(c);
                 const auto back = imported(text);
                 CHECK(back.m_Tester == c.m_Tester);
@@ -187,8 +186,8 @@ TEST_CASE("Duplicate ids and names are rejected", "[config]")
     }
     SECTION("location and template names")
     {
-        CHECK(has(errors_of(edited(sample(), "\"South Site\"", "\"north site\"")), Code::DUPLICATE,
-                  "/locations/1/name"));
+        CHECK(
+            has(errors_of(edited(sample(), "\"South Site\"", "\"north site\"")), Code::DUPLICATE, "/locations/1/name"));
         CHECK(has(errors_of(edited(sample(), "\"Entered room\"", "\"Began task\"")), Code::DUPLICATE,
                   "/note_templates/1/name"));
     }
@@ -216,8 +215,7 @@ TEST_CASE("Ids must be UUIDs", "[config]")
               "/locations/0/id"));
     CHECK(has(errors_of(edited(sample(), "\"id\": \"" + old_id + "\"", "\"id\": 7")), Code::WRONG_TYPE,
               "/locations/0/id"));
-    CHECK(has(errors_of(edited(sample(), "\"id\": \"" + old_id + "\",", "")), Code::MISSING_FIELD,
-              "/locations/0/id"));
+    CHECK(has(errors_of(edited(sample(), "\"id\": \"" + old_id + "\",", "")), Code::MISSING_FIELD, "/locations/0/id"));
 }
 
 TEST_CASE("Patterns, tester and prefix are validated", "[config]")
@@ -229,8 +227,8 @@ TEST_CASE("Patterns, tester and prefix are validated", "[config]")
     CHECK(has(errors_of(edited(sample(), "Began task {value}", "Began task {name}")), Code::BAD_PATTERN,
               "/note_templates/0/output_pattern"));
     CHECK(has(errors_of(edited(sample(), "\"Sam Example\"", "\"\"")), Code::OUT_OF_RANGE, "/preferences/facilitator"));
-    CHECK(has(errors_of(edited(sample(), "\"Sam Example\"", "\"   \"")), Code::OUT_OF_RANGE,
-              "/preferences/facilitator"));
+    CHECK(
+        has(errors_of(edited(sample(), "\"Sam Example\"", "\"   \"")), Code::OUT_OF_RANGE, "/preferences/facilitator"));
     CHECK(has(errors_of(edited(sample(), "\"UNIT\"", "\"UNIT-\"")), Code::OUT_OF_RANGE, "/preferences/unit_prefix"));
     CHECK(has(errors_of(edited(sample(), "\"UNIT\"", "\"UNIT #\"")), Code::OUT_OF_RANGE, "/preferences/unit_prefix"));
     CHECK(has(errors_of(edited(sample(), "\"UNIT\"", "\"\"")), Code::OUT_OF_RANGE, "/preferences/unit_prefix"));
@@ -267,8 +265,8 @@ TEST_CASE("Unknown keys are rejected", "[config]")
     CHECK(has(errors_of(edited(sample(), "\"retired\": false,\n      \"board_position\": 1",
                                "\"retired\": false, \"tileColour\": \"#fff\",\n      \"board_position\": 1")),
               Code::UNKNOWN_FIELD, "/error_types/0/tileColour"));
-    CHECK(has(errors_of(edited(sample(), "\"seconds\": false", "\"seconds\": false, \"zone\": 1")),
-              Code::UNKNOWN_FIELD, "/preferences/time_format/zone"));
+    CHECK(has(errors_of(edited(sample(), "\"seconds\": false", "\"seconds\": false, \"zone\": 1")), Code::UNKNOWN_FIELD,
+              "/preferences/time_format/zone"));
     CHECK(has(errors_of(edited(sample(), "\"schema_version\": 1,", "\"schema_version\": 1, \"a/b~c\": 1,")),
               Code::UNKNOWN_FIELD, "/a~1b~0c"));
 }
@@ -332,7 +330,8 @@ TEST_CASE("Limits stop oversized files", "[config]")
                 {ej::ErrorTypeId{ej::Uuid::from_random(i, i)}, "Type " + std::to_string(i), false, std::nullopt});
         }
         CHECK(ej::import_configuration(ej::export_configuration(c)).has_value());
-        c.m_ErrorTypes.push_back({ej::ErrorTypeId{ej::Uuid::from_random(999, 999)}, "One too many", false, std::nullopt});
+        c.m_ErrorTypes.push_back(
+            {ej::ErrorTypeId{ej::Uuid::from_random(999, 999)}, "One too many", false, std::nullopt});
         const auto e = errors_of(ej::export_configuration(c));
         REQUIRE(e.size() == 1);
         CHECK(e[0].m_Code == Code::OUT_OF_RANGE);
@@ -375,7 +374,8 @@ TEST_CASE("An icon name is lower-case letters, digits and dashes, and no longer 
     const std::string icon = "\"icon\": \"list\"";
 
     CHECK(imported(edited(base, icon, "\"icon\": \"file-2\"")).m_Templates[0].m_Icon == "file-2");
-    CHECK(imported(edited(base, icon, "\"icon\": \"" + std::string(32, 'a') + "\"")).m_Templates[0].m_Icon.size() == 32);
+    CHECK(imported(edited(base, icon, "\"icon\": \"" + std::string(32, 'a') + "\"")).m_Templates[0].m_Icon.size() ==
+          32);
 
     CHECK(has(errors_of(edited(base, icon, "\"icon\": \"List\"")), Code::OUT_OF_RANGE, "/note_templates/0/icon"));
     CHECK(has(errors_of(edited(base, icon, "\"icon\": \"a b\"")), Code::OUT_OF_RANGE, "/note_templates/0/icon"));
@@ -411,7 +411,8 @@ TEST_CASE("An error says what it is about as data, as well as in words", "[confi
     }
     SECTION("a name that is too long")
     {
-        const auto errors = errors_of(edited(base, "\"name\": \"Stopped Responding\"", "\"name\": \"" + std::string(201, 'x') + "\""));
+        const auto errors =
+            errors_of(edited(base, "\"name\": \"Stopped Responding\"", "\"name\": \"" + std::string(201, 'x') + "\""));
         REQUIRE(errors.size() == 1);
         CHECK(errors[0].m_Problem == Problem::TOO_LONG);
         CHECK(errors[0].m_Limit == 200);
@@ -439,7 +440,8 @@ TEST_CASE("An error says what it is about as data, as well as in words", "[confi
     {
         CHECK(errors_of(edited(base, "Began task {value}", "Played"))[0].m_Problem == Problem::NO_PLACEHOLDER);
         CHECK(errors_of(edited(base, "Began task {value}", "Played {value"))[0].m_Problem == Problem::STRAY_BRACE);
-        CHECK(errors_of(edited(base, "Began task {value}", "Began task {name}"))[0].m_Problem == Problem::UNKNOWN_PLACEHOLDER);
+        CHECK(errors_of(edited(base, "Began task {value}", "Began task {name}"))[0].m_Problem ==
+              Problem::UNKNOWN_PLACEHOLDER);
     }
     SECTION("a preference and the whole file")
     {
@@ -457,7 +459,8 @@ TEST_CASE("An error says what it is about as data, as well as in words", "[confi
     }
     SECTION("a key with a slash in it")
     {
-        const auto errors = errors_of(edited(base, "\"include_totals\": false", "\"a/b~c\": 1, \"include_totals\": false"));
+        const auto errors =
+            errors_of(edited(base, "\"include_totals\": false", "\"a/b~c\": 1, \"include_totals\": false"));
         REQUIRE(errors.size() == 1);
         CHECK(errors[0].m_Code == Code::UNKNOWN_FIELD);
         CHECK(errors[0].m_Field == "a/b~c");
@@ -606,8 +609,8 @@ TEST_CASE("Every problem of the environments is reported, and the rest of the fi
               Code::UNKNOWN_FIELD, "/preferences/unit_environment"));
 }
 
-// ---------------------------------------------------------------------------------------------------------------- error
-// prefix (PRF-13): the optional `error_prefix` key of the preferences.
+// ----------------------------------------------------------------------------------------------------------------
+// error prefix (PRF-13): the optional `error_prefix` key of the preferences.
 
 namespace
 {
@@ -660,8 +663,11 @@ TEST_CASE("The error prefix is refused when it is too long, has a line break or 
     CHECK(has(too_long, Code::OUT_OF_RANGE, "/preferences/error_prefix"));
     CHECK(too_long.front().m_Problem == ConfigError::Problem::TOO_LONG);
     CHECK(too_long.front().m_Limit == 12);
-    CHECK(imported(with_error_prefix("\"\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\""))
-              .m_ErrorPrefix.size() == 24);
+    CHECK(
+        imported(
+            with_error_prefix(
+                "\"\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\""))
+            .m_ErrorPrefix.size() == 24);
 
     CHECK(has(errors_of(with_error_prefix("\"a\\nb\"")), Code::OUT_OF_RANGE, "/preferences/error_prefix"));
     CHECK(has(errors_of(with_error_prefix("\"a\\tb\"")), Code::OUT_OF_RANGE, "/preferences/error_prefix"));
@@ -679,7 +685,8 @@ TEST_CASE("The error prefix helpers trim spaces and judge the text", "[config][e
     CHECK(ej::error_prefix_problem("1234567890123") == ej::ErrorPrefixProblem::TOO_LONG);
     CHECK(ej::error_prefix_problem("a\tb") == ej::ErrorPrefixProblem::CONTROL_CHARACTER);
     CHECK(ej::error_prefix_problem("a\nb") == ej::ErrorPrefixProblem::CONTROL_CHARACTER);
-    CHECK(ej::error_prefix_problem("a\xC2\x85" "b") == ej::ErrorPrefixProblem::CONTROL_CHARACTER);
+    CHECK(ej::error_prefix_problem("a\xC2\x85"
+                                   "b") == ej::ErrorPrefixProblem::CONTROL_CHARACTER);
 }
 
 TEST_CASE("config.observation_types: read, write and refuse", "[config][interaction]")
@@ -741,7 +748,10 @@ TEST_CASE("config.observation_types: read, write and refuse", "[config][interact
     {
         const std::string from = "\"board_position\": 4,\n      \"line_pattern\": \"Assigned";
         const auto position = [&](const std::string& value)
-        { return errors_of(edited(sample(), from, "\"board_position\": " + value + ",\n      \"line_pattern\": \"Assigned")); };
+        {
+            return errors_of(
+                edited(sample(), from, "\"board_position\": " + value + ",\n      \"line_pattern\": \"Assigned"));
+        };
         const auto taken = position("3");
         REQUIRE(taken.size() == 1);
         CHECK(taken[0].m_Problem == ConfigError::Problem::POSITION_TAKEN);
@@ -788,8 +798,9 @@ TEST_CASE("config.no_people: a setup file never holds a person", "[config][inter
     for (const char* key : {"people", "residents"})
     {
         INFO(key);
-        const auto errors = errors_of(edited(sample(), "\"schema_version\": 1,",
-                                             std::string("\"schema_version\": 1, \"") + key + "\": [\"Alex Sample\"],"));
+        const auto errors =
+            errors_of(edited(sample(), "\"schema_version\": 1,",
+                             std::string("\"schema_version\": 1, \"") + key + "\": [\"Alex Sample\"],"));
         REQUIRE(errors.size() == 1);
         CHECK(errors[0].m_Code == Code::UNKNOWN_FIELD);
         CHECK(errors[0].m_Problem == ConfigError::Problem::PEOPLE_IN_FILE);
@@ -932,4 +943,117 @@ TEST_CASE("config.error_sections: a problem names the section the file used, old
     REQUIRE(board_type.size() == 1);
     CHECK(board_type[0].m_Section == "interaction_types");
     CHECK(board_type[0].m_Code == Code::BAD_PATTERN);
+}
+
+TEST_CASE("config.export_phrase: an error type may have a phrase, read, written and refused", "[config][phrase]")
+{
+    using Problem = ConfigError::Problem;
+    const std::string position = "\"board_position\": 1";
+    const auto with_phrase = [&](const std::string& phrase)
+    { return edited(sample(), position, position + ",\n      \"export_phrase\": " + phrase); };
+
+    CHECK_FALSE(imported(sample()).m_ErrorTypes[0].m_ExportPhrase.has_value());
+
+    const auto text = with_phrase("\"{unit} gave a wrong response\"");
+    const auto config = imported(text);
+    CHECK(config.m_ErrorTypes[0].m_ExportPhrase == "{unit} gave a wrong response");
+    CHECK_FALSE(config.m_ErrorTypes[1].m_ExportPhrase.has_value());
+    CHECK(ej::export_configuration(config) == text);
+
+    const auto problem_of = [&](const std::string& phrase)
+    {
+        const auto errors = errors_of(with_phrase(phrase));
+        REQUIRE(errors.size() == 1);
+        CHECK(errors[0].m_Path == "/error_types/0/export_phrase");
+        return errors[0].m_Problem;
+    };
+    CHECK(problem_of("\"{unit gave\"") == Problem::STRAY_BRACE);
+    CHECK(problem_of("\"{person} gave\"") == Problem::UNKNOWN_PLACEHOLDER);
+    CHECK(problem_of("\"{unit} {unit}\"") == Problem::REPEATED_PLACEHOLDER);
+    CHECK(problem_of("\"  \"") == Problem::EMPTY);
+    CHECK(problem_of("\"" + std::string(501, 'x') + "\"") == Problem::TOO_LONG);
+    CHECK(problem_of("7") == Problem::OTHER);
+}
+
+TEST_CASE("config.location_board: a location may have a board, read, written and refused", "[config][location_board]")
+{
+    const std::string wrong_response = "00000000-0000-4000-8000-0000000000a1";
+    const std::string incorrect_action = "00000000-0000-4000-8000-0000000000a3";
+    const std::string order = "\"sort_order\": 1,\n      \"retired\": false\n    },\n    {\n      \"id\": "
+                              "\"00000000-0000-4000-8000-0000000000b2\"";
+    const auto with_board = [&](const std::string& board)
+    {
+        std::string changed = order;
+        changed.insert(changed.find("false") + 5, ",\n      \"board\": " + board);
+        return edited(sample(), order, changed);
+    };
+
+    CHECK_FALSE(imported(sample()).m_Locations[0].m_Board.has_value());
+
+    // A short list leaves the last tiles empty.
+    const auto config = imported(with_board("[null, \"" + incorrect_action + "\", \"" + wrong_response + "\"]"));
+    REQUIRE(config.m_Locations[0].m_Board.has_value());
+    const auto& board = *config.m_Locations[0].m_Board;
+    CHECK_FALSE(board[0].has_value());
+    CHECK(board[1] == config.m_ErrorTypes[2].m_Id);
+    CHECK(board[2] == config.m_ErrorTypes[0].m_Id);
+    CHECK_FALSE(board[10].has_value());
+    CHECK_FALSE(config.m_Locations[1].m_Board.has_value());
+
+    // What the app writes, it reads as the same.
+    const auto written = ej::export_configuration(config);
+    CHECK(imported(written).m_Locations == config.m_Locations);
+    CHECK(ej::export_configuration(imported(written)) == written);
+
+    // A board with no types is a board of its own.
+    CHECK(imported(with_board("[]")).m_Locations[0].m_Board == ej::LocationBoard{});
+
+    const auto refused = [&](const std::string& text, const std::string& path)
+    {
+        const auto errors = errors_of(with_board(text));
+        REQUIRE(errors.size() == 1);
+        CHECK(errors[0].m_Path == path);
+        return errors[0].m_Code;
+    };
+    CHECK(refused("7", "/locations/0/board") == Code::WRONG_TYPE);
+    CHECK(refused("[null,null,null,null,null,null,null,null,null,null,null,null]", "/locations/0/board") ==
+          Code::OUT_OF_RANGE);
+    CHECK(refused("[7]", "/locations/0/board/0") == Code::WRONG_TYPE);
+    CHECK(refused("[\"nonsense\"]", "/locations/0/board/0") == Code::BAD_ID);
+    CHECK(refused("[null, \"00000000-0000-4000-8000-0000000000ff\"]", "/locations/0/board/1") == Code::BAD_ID);
+    CHECK(refused("[\"" + wrong_response + "\", \"" + wrong_response + "\"]", "/locations/0/board/1") ==
+          Code::DUPLICATE);
+}
+
+TEST_CASE("config.details: an error type may ask for details, read, written and refused", "[config][details]")
+{
+    using Problem = ConfigError::Problem;
+    const std::string position = "\"board_position\": 1";
+    const auto with_details = [&](const std::string& details)
+    { return edited(sample(), position, position + ",\n      \"details\": " + details); };
+
+    CHECK(imported(sample()).m_ErrorTypes[0].m_Details.empty());
+
+    const auto text = with_details("[\"Expected\", \"Actual\"]");
+    const auto config = imported(text);
+    CHECK(config.m_ErrorTypes[0].m_Details == std::vector<std::string>{"Expected", "Actual"});
+    CHECK(config.m_ErrorTypes[1].m_Details.empty());
+    CHECK(ej::export_configuration(config) == text);
+
+    // No names is the same as no key, and the key is not written.
+    CHECK(ej::export_configuration(imported(with_details("[]"))) == sample());
+
+    const auto error_of = [&](const std::string& details)
+    {
+        const auto errors = errors_of(with_details(details));
+        REQUIRE(errors.size() == 1);
+        return errors[0];
+    };
+    CHECK(error_of("\"Expected\"").m_Code == Code::WRONG_TYPE);
+    CHECK(error_of("[\"A\", \"B\", \"C\"]").m_Code == Code::OUT_OF_RANGE);
+    CHECK(error_of("[\"A\", 7]").m_Path == "/error_types/0/details/1");
+    CHECK(error_of("[\"A\", \"A\"]").m_Code == Code::DUPLICATE);
+    CHECK(error_of("[\" \"]").m_Problem == Problem::EMPTY);
+    CHECK(error_of("[\"" + std::string(41, 'x') + "\"]").m_Problem == Problem::TOO_LONG);
+    CHECK(error_of("[\"A\\nB\"]").m_Code == Code::OUT_OF_RANGE);
 }

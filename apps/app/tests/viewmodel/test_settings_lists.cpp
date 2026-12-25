@@ -364,7 +364,7 @@ TEST_CASE("A new error type on a position is refused off the board, and for a ta
     CHECK_FALSE(rig.m_Settings.addErrorTypeAt("Late Greeting", 0).isEmpty());
     CHECK_FALSE(rig.m_Settings.addErrorTypeAt("Late Greeting", 12).isEmpty());
     // The names are compared ignoring case.
-    CHECK(rig.m_Settings.addErrorTypeAt("type 1", 5).startsWith("There is already an error type called"));
+    CHECK(rig.m_Settings.addErrorTypeAt("type 1", 5).startsWith("There is an error type with the name"));
     CHECK(rig.m_Settings.addErrorTypeAt("  ", 5) == "Enter a name.");
     CHECK(rig.m_Gateway.pending() == 0);
     CHECK(added.count() == 0);
@@ -470,6 +470,105 @@ TEST_CASE("An error type is renamed; a name in use is refused; a retired name ma
     CHECK(rig.m_Settings.renameErrorType(first, "Sequence Out of Order").isEmpty());
     rig.commit();
     CHECK(import_configuration(*rig.store().saved()).has_value());
+}
+
+TEST_CASE("An error type is given a phrase for the log, which a rename keeps", "[viewmodel][settings][errors]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const auto& types = rig.m_Settings.configuration().m_ErrorTypes;
+    const QString first = id_of(types[0]);
+    const QString name = QString::fromStdString(types[0].m_Name);
+    CHECK(rig.m_Settings.errorPhrase(first).isEmpty());
+
+    REQUIRE(rig.m_Settings.updateErrorType(first, name, " [unit] gave a wrong response ", {}).isEmpty());
+    rig.commit();
+    CHECK(types[0].m_ExportPhrase == "{unit} gave a wrong response");
+    CHECK(rig.m_Settings.errorPhrase(first) == "[unit] gave a wrong response");
+
+    REQUIRE(rig.m_Settings.renameErrorType(first, "Wrong Answer").isEmpty());
+    rig.commit();
+    CHECK(types[0].m_Name == "Wrong Answer");
+    CHECK(types[0].m_ExportPhrase == "{unit} gave a wrong response");
+
+    // An empty phrase writes the name again.
+    REQUIRE(rig.m_Settings.updateErrorType(first, "Wrong Answer", "  ", {}).isEmpty());
+    rig.commit();
+    CHECK_FALSE(types[0].m_ExportPhrase.has_value());
+
+    REQUIRE(rig.m_Settings.addErrorType("Late Greeting", "[unit] was late").isEmpty());
+    rig.commit();
+    CHECK(types.back().m_ExportPhrase == "{unit} was late");
+    CHECK(rig.m_Settings.errorPhrase("nonsense").isEmpty());
+}
+
+TEST_CASE("A phrase that cannot be used is refused and changes nothing", "[viewmodel][settings][errors]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const QString first = id_of(rig.m_Settings.configuration().m_ErrorTypes[0]);
+    CHECK(rig.m_Settings.validateErrorPhrase("").isEmpty());
+    CHECK(rig.m_Settings.validateErrorPhrase("[unit] {{gave}}").isEmpty());
+    CHECK(rig.m_Settings.validateErrorPhrase("[unit] and [unit]") == "Use [unit] a maximum of one time.");
+    CHECK(rig.m_Settings.validateErrorPhrase("{person} left").contains("[unit]"));
+    CHECK(rig.m_Settings.validateErrorPhrase("a } b").contains("on its own"));
+    CHECK(rig.m_Settings.validateErrorPhrase(QString(501, 'a')).contains("500"));
+
+    CHECK_FALSE(rig.m_Settings.updateErrorType(first, "Anything", "{person}", {}).isEmpty());
+    CHECK_FALSE(rig.m_Settings.addErrorType("Late Greeting", "{person}").isEmpty());
+    CHECK(rig.m_Gateway.pending() == 0);
+}
+
+TEST_CASE("The example of an error line is the one the log would have", "[viewmodel][settings][errors]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const auto& configuration = rig.m_Settings.configuration();
+    const QString start = QStringLiteral("10:05 ") + QString::fromStdString(configuration.m_ErrorPrefix);
+    const QString unit = QString::fromStdString(configuration.m_UnitPrefix) + QStringLiteral("-27");
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "").startsWith(start));
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "").endsWith(" Wrong Response"));
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "[unit] gave a wrong response")
+              .endsWith(unit + " gave a wrong response"));
+    CHECK(rig.m_Settings.previewErrorLine(" ", "").endsWith(" Error"));
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "{person}") == "Fix the phrase to see an example.");
+}
+
+TEST_CASE("An error type is given details to ask for, which a rename keeps", "[viewmodel][settings][errors][details]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const auto& types = rig.m_Settings.configuration().m_ErrorTypes;
+    const QString first = id_of(types[0]);
+    CHECK(rig.m_Settings.errorDetails(first).isEmpty());
+
+    REQUIRE(rig.m_Settings.updateErrorType(first, "Wrong Response", "", {" Expected ", "Actual"}).isEmpty());
+    rig.commit();
+    CHECK(rig.m_Settings.errorDetails(first) == QStringList{"Expected", "Actual"});
+    REQUIRE(rig.m_Settings.renameErrorType(first, "Wrong Answer").isEmpty());
+    rig.commit();
+    CHECK(types[0].m_Details == std::vector<std::string>{"Expected", "Actual"});
+
+    // A blank name is left out.
+    REQUIRE(rig.m_Settings.updateErrorType(first, "Wrong Answer", "", {"", "Actual"}).isEmpty());
+    rig.commit();
+    CHECK(types[0].m_Details == std::vector<std::string>{"Actual"});
+    REQUIRE(rig.m_Settings.addErrorType("Late Greeting", "", {"Seconds"}).isEmpty());
+    rig.commit();
+    CHECK(types.back().m_Details == std::vector<std::string>{"Seconds"});
+
+    CHECK(rig.m_Settings.validateErrorDetail({"Expected", ""}, 1).isEmpty());
+    CHECK(rig.m_Settings.validateErrorDetail({"Expected", "Expected"}, 0).isEmpty());
+    CHECK(rig.m_Settings.validateErrorDetail({"Expected", "Expected "}, 1) == "The two details need different names.");
+    CHECK(rig.m_Settings.validateErrorDetail({QString(41, 'x'), ""}, 0).contains("40"));
+    CHECK_FALSE(rig.m_Settings.updateErrorType(first, "Wrong Answer", "", {"A", "A"}).isEmpty());
+    CHECK_FALSE(rig.m_Settings.addErrorType("Other", "", {"A", "B", "C"}).isEmpty());
+    CHECK(rig.m_Gateway.pending() == 0);
+
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "", {"Expected", "Actual"})
+              .endsWith("Wrong Response (Expected: task 2, Actual: task 3)"));
+    CHECK(rig.m_Settings.previewErrorLine("Wrong Response", "", {" ", "Actual"})
+              .endsWith("Wrong Response (Actual: task 2)"));
 }
 
 TEST_CASE("Retiring an error type removes it from the list and the board but keeps it in the file",
@@ -847,7 +946,8 @@ TEST_CASE("The line field shows [answer] for {value}, and the stored pattern sta
     CHECK(settings.patternFromField("Played [answe") == "Played [answe");
 
     // What the field shows and what is stored round-trip, and what is stored is accepted by the renderer.
-    for (const QString& pattern : {QString("Began task {value}"), QString("{{value}} is {value}"), QString("{{{value}}}")})
+    for (const QString& pattern :
+         {QString("Began task {value}"), QString("{{value}} is {value}"), QString("{{{value}}}")})
     {
         CHECK(settings.patternFromField(settings.patternToField(pattern)) == pattern);
         CHECK(settings.validatePattern(settings.patternFromField(settings.patternToField(pattern))).isEmpty());
@@ -942,4 +1042,115 @@ TEST_CASE("A list stops at 500 templates", "[viewmodel][settings][templates]")
 
     CHECK_FALSE(rig.m_Settings.addTemplate("One too many", "Which?", "{value}").isEmpty());
     CHECK(rig.m_Gateway.pending() == 0);
+}
+
+// ------------------------------------------------------------------------------------------- the board of a location
+
+TEST_CASE("The first change to the board of a location gives it a copy of its own", "[viewmodel][settings][board]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    QAbstractItemModel& board = *rig.m_Settings.board_layout();
+    QAbstractItemModel& types = *rig.m_Settings.error_types();
+    const auto& configuration = rig.m_Settings.configuration();
+    const QString north = id_of(configuration.m_Locations[0]);
+    const auto common_before = configuration.m_ErrorTypes;
+    const QStringList common = labels_in(board);
+    QSignalSpy changed(&rig.m_Settings, &viewmodel::SettingsModel::boardLocationChanged);
+
+    CHECK(rig.m_Settings.has_locations());
+    rig.m_Settings.set_board_location(north);
+    CHECK(changed.count() == 1);
+    CHECK(rig.m_Settings.board_location() == north);
+    CHECK(rig.m_Settings.board_location_name() == "North Site");
+    CHECK_FALSE(rig.m_Settings.board_location_has_own());
+    CHECK(labels_in(board) == common);
+    CHECK(rig.m_Gateway.pending() == 0);
+
+    CHECK(rig.m_Settings.moveBoardTile(1, 3).isEmpty());
+    rig.commit();
+
+    CHECK(rig.m_Settings.board_location_has_own());
+    CHECK(rig.m_Settings.locationHasBoard(north));
+    CHECK(labels_in(board).at(2) == "Wrong Response");
+    CHECK(types.index(0, 0).data(role_named(types, "boardPosition")).toInt() == 3);
+    QAbstractItemModel& locations = *rig.m_Settings.locations();
+    CHECK(locations.index(0, 0).data(role_named(locations, "hasBoard")).toBool());
+    CHECK_FALSE(locations.index(1, 0).data(role_named(locations, "hasBoard")).toBool());
+
+    // The common board and the types are as they were, and South Site still uses that board.
+    CHECK(configuration.m_ErrorTypes == common_before);
+    rig.m_Settings.set_board_location(id_of(configuration.m_Locations[1]));
+    CHECK(labels_in(board) == common);
+    rig.m_Settings.set_board_location({});
+    CHECK(rig.m_Settings.board_location_name().isEmpty());
+    CHECK(labels_in(board) == common);
+
+    // A change to the common board does not reach the location that has its own.
+    CHECK(rig.m_Settings.moveBoardTile(11, 1).isEmpty());
+    rig.commit();
+    rig.m_Settings.set_board_location(north);
+    CHECK(labels_in(board).at(2) == "Wrong Response");
+    CHECK(rig.store().saves().size() == 2);
+}
+
+TEST_CASE("A location goes back to the board for all locations", "[viewmodel][settings][board]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const QStringList common = labels_in(*rig.m_Settings.board_layout());
+    rig.m_Settings.set_board_location(id_of(rig.m_Settings.configuration().m_Locations[0]));
+    // With no board of its own there is nothing to take away.
+    CHECK(rig.m_Settings.removeLocationBoard().isEmpty());
+    CHECK(rig.m_Gateway.pending() == 0);
+
+    CHECK(rig.m_Settings.moveBoardTile(1, 3).isEmpty());
+    rig.commit();
+    CHECK(rig.m_Settings.removeLocationBoard().isEmpty());
+    rig.commit();
+    CHECK_FALSE(rig.m_Settings.board_location_has_own());
+    CHECK(labels_in(*rig.m_Settings.board_layout()) == common);
+}
+
+TEST_CASE("A new error type goes onto the board that Settings shows", "[viewmodel][settings][board]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const auto& configuration = rig.m_Settings.configuration();
+    rig.m_Settings.set_board_location(id_of(configuration.m_Locations[0]));
+
+    // On a chosen tile: the location gets its own board, and the common one keeps its types.
+    CHECK(rig.m_Settings.addErrorTypeAt("Late Greeting", 2).isEmpty());
+    rig.commit();
+    REQUIRE(configuration.m_Locations[0].m_Board.has_value());
+    CHECK((*configuration.m_Locations[0].m_Board)[1] == configuration.m_ErrorTypes.back().m_Id);
+    CHECK_FALSE(configuration.m_ErrorTypes.back().m_BoardPosition.has_value());
+    CHECK(configuration.m_ErrorTypes[1].m_BoardPosition == 2);
+
+    // A type that is retired leaves its tile empty.
+    CHECK(rig.m_Settings.retireErrorType(id_of(configuration.m_ErrorTypes.back())).isEmpty());
+    rig.commit();
+    CHECK(labels_in(*rig.m_Settings.board_layout()).at(1).isEmpty());
+    CHECK(rig.m_Settings.first_empty_position() == 2);
+
+    // From the list of types, a location with no board of its own does not get one.
+    rig.m_Settings.set_board_location(id_of(configuration.m_Locations[1]));
+    CHECK(rig.m_Settings.addErrorType("Late Farewell").isEmpty());
+    rig.commit();
+    CHECK_FALSE(configuration.m_Locations[1].m_Board.has_value());
+}
+
+TEST_CASE("Settings shows the common board when the location is removed or unknown", "[viewmodel][settings][board]")
+{
+    SettingsRig rig;
+    rig.load_sample();
+    const QString north = id_of(rig.m_Settings.configuration().m_Locations[0]);
+    rig.m_Settings.set_board_location("nonsense");
+    CHECK(rig.m_Settings.board_location().isEmpty());
+    rig.m_Settings.set_board_location(north);
+    CHECK(rig.m_Settings.removeLocation(north).isEmpty());
+    rig.commit();
+    CHECK(rig.m_Settings.board_location().isEmpty());
+    rig.m_Settings.set_board_location(north);
+    CHECK(rig.m_Settings.board_location().isEmpty());
 }

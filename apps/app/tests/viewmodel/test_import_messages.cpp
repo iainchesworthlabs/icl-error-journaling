@@ -109,8 +109,8 @@ TEST_CASE("The three problems of the import designs are the three plain sentence
 
     REQUIRE(messages.size() == 3);
     CHECK(messages.at(0) == "Error type 3 has no name.");
-    CHECK(messages.at(1) == "Locations 1 and 2 are both called North Site.");
-    CHECK(messages.at(2) == "Note template 1: the line in the log has no {value} where the answer goes.");
+    CHECK(messages.at(1) == "Locations 1 and 2 have the same name, North Site.");
+    CHECK(messages.at(2) == "Note template 1: the line in the log has no {value} for the answer.");
 }
 
 TEST_CASE("No sentence shows a path of the file or a quoted value", "[viewmodel][import][unit]")
@@ -157,7 +157,7 @@ TEST_CASE("A name that is empty, missing or too long is said in a sentence about
     SECTION("a name of the wrong kind")
     {
         set_item(root, "error_types", 0, "name", 7);
-        CHECK(messages_of(root) == QStringList{"Error type 1: the name is the wrong kind of value."});
+        CHECK(messages_of(root) == QStringList{"Error type 1: the name has an incorrect type of value."});
     }
 }
 
@@ -168,17 +168,17 @@ TEST_CASE("Two items with one name are named by their places in the list, smalle
     SECTION("error types")
     {
         set_item(root, "error_types", 3, "name", "Wrong Response");
-        CHECK(messages_of(root) == QStringList{"Error types 1 and 4 are both called Wrong Response."});
+        CHECK(messages_of(root) == QStringList{"Error types 1 and 4 have the same name, Wrong Response."});
     }
     SECTION("note templates")
     {
         set_item(root, "note_templates", 1, "name", "Began task");
-        CHECK(messages_of(root) == QStringList{"Note templates 1 and 2 are both called Began task."});
+        CHECK(messages_of(root) == QStringList{"Note templates 1 and 2 have the same name, Began task."});
     }
     SECTION("the case does not matter")
     {
         set_item(root, "locations", 1, "name", "north site");
-        CHECK(messages_of(root) == QStringList{"Locations 1 and 2 are both called north site."});
+        CHECK(messages_of(root) == QStringList{"Locations 1 and 2 have the same name, north site."});
     }
 }
 
@@ -197,23 +197,38 @@ TEST_CASE("A pattern is refused in a sentence for each of its three faults", "[v
     SECTION("no placeholder")
     {
         set_item(root, "note_templates", 1, "output_pattern", "Observer");
-        CHECK(messages_of(root) ==
-              QStringList{"Note template 2: the line in the log has no {value} where the answer goes."});
+        CHECK(messages_of(root) == QStringList{"Note template 2: the line in the log has no {value} for the answer."});
     }
     SECTION("a stray brace")
     {
         set_item(root, "note_templates", 0, "output_pattern", "Played {value");
-        CHECK(
-            messages_of(root) ==
-            QStringList{"Note template 1: the line in the log has a stray curly bracket. Write {{ or }} to show one."});
+        CHECK(messages_of(root) == QStringList{"Note template 1: the line in the log has one curly bracket without its "
+                                               "pair. Write {{ or }} to show one."});
     }
     SECTION("a placeholder the app does not know")
     {
         set_item(root, "note_templates", 0, "output_pattern", "Began task {name}");
-        CHECK(messages_of(root) ==
-              QStringList{"Note template 1: the line in the log has a word in curly brackets the app does not "
-                          "know. Only {value} is allowed."});
+        CHECK(messages_of(root) == QStringList{"Note template 1: the line in the log has an unknown word in curly "
+                                               "brackets. Only {value} is permitted."});
     }
+}
+
+TEST_CASE("A phrase of an error type is refused in a sentence about the phrase", "[viewmodel][import][unit]")
+{
+    const auto message_of = [](const char* phrase)
+    {
+        QJsonObject root = sample_json();
+        set_item(root, "error_types", 1, "export_phrase", phrase);
+        return messages_of(root);
+    };
+    CHECK(message_of("{unit stopped") == QStringList{"Error type 2: the phrase in the log has a stray curly bracket. "
+                                                     "Write {{ or }} to show one."});
+    CHECK(message_of("{person} stopped") ==
+          QStringList{"Error type 2: the phrase in the log has a word in curly brackets the app does not know. Only "
+                      "{unit} is allowed."});
+    CHECK(message_of("{unit} {unit}") ==
+          QStringList{"Error type 2: the phrase in the log has {unit} more than once. It is allowed once."});
+    CHECK(message_of(" ") == QStringList{"Error type 2 has no phrase in the log."});
 }
 
 TEST_CASE("Other faults of an item have a sentence each", "[viewmodel][import][unit]")
@@ -229,24 +244,24 @@ TEST_CASE("Other faults of an item have a sentence each", "[viewmodel][import][u
     SECTION("an id that is not an id")
     {
         set_item(root, "locations", 0, "id", "not an id");
-        CHECK(messages_of(root) == QStringList{"Location 1 has an id that is not valid."});
+        CHECK(messages_of(root) == QStringList{"Location 1 has an incorrect id."});
     }
     SECTION("an id that is used twice")
     {
         set_item(root, "locations", 1, "id", "00000000-0000-4000-8000-0000000000b1");
-        CHECK(messages_of(root) == QStringList{"Location 2 uses an id that another one already has."});
+        CHECK(messages_of(root) == QStringList{"Location 2 has the same id as a different one."});
     }
     SECTION("an id of the wrong kind")
     {
         set_item(root, "locations", 1, "id", 5);
-        CHECK(messages_of(root) == QStringList{"Location 2: the id is the wrong kind of value."});
+        CHECK(messages_of(root) == QStringList{"Location 2: the id has an incorrect type of value."});
     }
     SECTION("an entry that is not an entry")
     {
         QJsonArray locations = root.value("locations").toArray();
         locations.replace(0, 5);
         root.insert("locations", locations);
-        CHECK(messages_of(root) == QStringList{"Location 1 is not written as an entry."});
+        CHECK(messages_of(root) == QStringList{"Location 1 is not in the form of an entry."});
     }
     SECTION("a board position off the board")
     {
@@ -256,12 +271,12 @@ TEST_CASE("Other faults of an item have a sentence each", "[viewmodel][import][u
     SECTION("a sort order out of range")
     {
         set_item(root, "locations", 0, "sort_order", 99999999);
-        CHECK(messages_of(root) == QStringList{"Location 1: the sort order is not valid."});
+        CHECK(messages_of(root) == QStringList{"Location 1: the sort order is incorrect."});
     }
     SECTION("a flag that is not true or false")
     {
         set_item(root, "locations", 0, "retired", "no");
-        CHECK(messages_of(root) == QStringList{"Location 1: the retired setting is the wrong kind of value."});
+        CHECK(messages_of(root) == QStringList{"Location 1: the retired setting has an incorrect type of value."});
     }
     SECTION("an icon name with capitals")
     {
@@ -283,7 +298,7 @@ TEST_CASE("A list that is missing, not a list or too long is said as a list", "[
     SECTION("not a list")
     {
         root.insert("locations", "North Site");
-        CHECK(messages_of(root) == QStringList{"The locations are not written as a list."});
+        CHECK(messages_of(root) == QStringList{"The locations are not in the form of a list."});
     }
     SECTION("too long")
     {
@@ -293,7 +308,7 @@ TEST_CASE("A list that is missing, not a list or too long is said as a list", "[
             types.append(QJsonObject());
         }
         root.insert("error_types", types);
-        CHECK(messages_of(root) == QStringList{"There are too many error types in the file (500 at most)."});
+        CHECK(messages_of(root) == QStringList{"There are too many error types in the file. The maximum is 500."});
     }
 }
 
@@ -316,13 +331,13 @@ TEST_CASE("The preferences are refused in sentences about the setting", "[viewmo
     {
         set_preference(root, "unit_prefix", "UNIT-");
         CHECK(messages_of(root) ==
-              QStringList{"The unit prefix should be letters only, for example UNIT. The app adds the dash and the "
-                          "number itself."});
+              QStringList{
+                  "Use only letters in the unit prefix, for example UNIT. The app adds the dash and the number."});
     }
     SECTION("a prefix of the wrong kind")
     {
         set_preference(root, "unit_prefix", 5);
-        CHECK(messages_of(root) == QStringList{"The unit prefix is not valid."});
+        CHECK(messages_of(root) == QStringList{"The unit prefix is incorrect."});
     }
     SECTION("an error prefix that is too long, has a line break, or is not text")
     {
@@ -350,12 +365,12 @@ TEST_CASE("The preferences are refused in sentences about the setting", "[viewmo
     SECTION("a time format that is not an object")
     {
         set_preference(root, "time_format", 5);
-        CHECK(messages_of(root) == QStringList{"The time format is not written as expected."});
+        CHECK(messages_of(root) == QStringList{"The structure of the time format is incorrect."});
     }
     SECTION("preferences that are not an object")
     {
         root.insert("preferences", 5);
-        CHECK(messages_of(root) == QStringList{"The preferences are not written as expected."});
+        CHECK(messages_of(root) == QStringList{"The structure of the preferences is incorrect."});
     }
     SECTION("no preferences")
     {
@@ -373,7 +388,7 @@ TEST_CASE("The preferences are refused in sentences about the setting", "[viewmo
     SECTION("a setting of the wrong kind that has no word of its own")
     {
         set_preference(root, "facilitator", true);
-        CHECK(messages_of(root) == QStringList{"The tester is not valid."});
+        CHECK(messages_of(root) == QStringList{"The tester is incorrect."});
     }
 }
 
@@ -381,11 +396,13 @@ TEST_CASE("A file that is not a setup file is refused in a sentence about the fi
 {
     SECTION("not JSON")
     {
-        CHECK(messages_of_text("{ \"schema_version\": ") == QStringList{"The file could not be read as a setup file."});
+        CHECK(messages_of_text("{ \"schema_version\": ") ==
+              QStringList{"The app could not read this as a setup file."});
     }
     SECTION("a list at the top")
     {
-        CHECK(messages_of_text("[1, 2]") == QStringList{"The file is not laid out like a setup file."});
+        CHECK(messages_of_text("[1, 2]") ==
+              QStringList{"The structure of the file is not the structure of a setup file."});
     }
     SECTION("too large")
     {
@@ -394,19 +411,19 @@ TEST_CASE("A file that is not a setup file is refused in a sentence about the fi
     }
     SECTION("no version")
     {
-        CHECK(messages_of_text("{}") == QStringList{"The file does not say which version of the setup it is."});
+        CHECK(messages_of_text("{}") == QStringList{"The file does not show its setup version."});
     }
     SECTION("a version from a newer app")
     {
         CHECK(messages_of_text("{\"schema_version\": 7}") ==
-              QStringList{"The file was made by a newer version of the app. Update the app, then try again."});
+              QStringList{"A newer version of the app made this file. Update the app, then try again."});
     }
     SECTION("a version that is not a version")
     {
         CHECK(messages_of_text("{\"schema_version\": \"one\"}") ==
-              QStringList{"The version of the setup in the file is not valid."});
+              QStringList{"The setup version in the file is incorrect."});
         CHECK(messages_of_text("{\"schema_version\": 0}") ==
-              QStringList{"The version of the setup in the file is not valid."});
+              QStringList{"The setup version in the file is incorrect."});
     }
     SECTION("a part of the file the app does not use")
     {
@@ -439,4 +456,42 @@ TEST_CASE("The structured fields of an error carry what the sentence needs", "[v
     CHECK(taken.m_Item == 2);
     CHECK(taken.m_Other == 1);
     CHECK(taken.m_Value == "North Site");
+}
+
+TEST_CASE("A board of a location is refused in a sentence about the board", "[viewmodel][import][unit]")
+{
+    const auto message_of = [](const QJsonValue& board)
+    {
+        QJsonObject root = sample_json();
+        set_item(root, "locations", 1, "board", board);
+        return messages_of(root);
+    };
+    const QString type = "00000000-0000-4000-8000-0000000000a1";
+    CHECK(message_of("nonsense") == QStringList{"Location 2: the board is not written as a list."});
+    QJsonArray long_board;
+    for (int i = 0; i < 12; ++i)
+    {
+        long_board.append(QJsonValue::Null);
+    }
+    CHECK(message_of(long_board) == QStringList{"Location 2: the board has more than 11 tiles."});
+    CHECK(message_of(QJsonArray{type, type}) == QStringList{"Location 2: the board has an error type more than once."});
+    CHECK(message_of(QJsonArray{"00000000-0000-4000-8000-0000000000ff"}) ==
+          QStringList{"Location 2: the board has an error type that is not in the file."});
+}
+
+TEST_CASE("Details of an error type are refused in a sentence about the details", "[viewmodel][import][unit]")
+{
+    const auto message_of = [](const QJsonValue& details)
+    {
+        QJsonObject root = sample_json();
+        set_item(root, "error_types", 0, "details", details);
+        return messages_of(root);
+    };
+    CHECK(message_of("Expected") == QStringList{"Error type 1: the details are not written as a list."});
+    CHECK(message_of(QJsonArray{"A", "B", "C"}) == QStringList{"Error type 1: there are more than 2 details."});
+    CHECK(message_of(QJsonArray{"A", "A"}) == QStringList{"Error type 1: two details have the same name."});
+    CHECK(message_of(QJsonArray{" "}) == QStringList{"Error type 1: a detail has no name."});
+    CHECK(message_of(QJsonArray{QString(41, 'x')}) ==
+          QStringList{"Error type 1: the name of a detail is longer than 40 characters."});
+    CHECK(message_of(QJsonArray{7}) == QStringList{"Error type 1: the name of a detail must be text on one line."});
 }

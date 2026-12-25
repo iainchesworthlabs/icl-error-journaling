@@ -100,6 +100,7 @@ Sheet {
         Text {
             id: buttonLabel
 
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             width: parent.width - 2 * Theme.space.screenMargin
             horizontalAlignment: Text.AlignHCenter
@@ -149,6 +150,7 @@ Sheet {
             }
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "alertTitle"
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -160,6 +162,7 @@ Sheet {
             }
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "alertMessage"
                 visible: root.message.length > 0
                 width: parent.width

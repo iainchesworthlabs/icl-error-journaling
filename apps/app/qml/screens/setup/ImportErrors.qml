@@ -19,10 +19,10 @@ EditorPage {
     signal cancelRequested
     // The help button was activated: the id of the topic (HelpTopics).
     signal helpTopicRequested(string topic)
-    // "How to fix a setup file" was activated: the guide's page of the messages is to be opened.
+    // "How to correct a setup file" was activated: the guide's page of the messages is to be opened.
     signal fixGuideRequested
 
-    title: qsTr("This file can’t be imported")
+    title: qsTr("The app cannot import this file")
     leadingText: qsTr("Back")
     helpName: qsTr("Help with importing a setup file")
     onHelpRequested: root.helpTopicRequested("setupFile")
@@ -54,7 +54,7 @@ EditorPage {
                 bottomPadding: Theme.space.tileGap / 2
                 color: Theme.colour.textSecondary
                 font: Theme.font.bodySmall.font
-                text: qsTr("Nothing was changed. Fix these in the file, in this order, and try again.")
+                text: qsTr("Your setup did not change. Correct these errors in the file, in this sequence, and try again.")
                 wrapMode: Text.WordWrap
             }
 
@@ -83,15 +83,15 @@ EditorPage {
             GroupedList {
                 objectName: "fixGuideGroup"
                 width: parent.width
-                footer: qsTr("Every message and what to do about it")
+                footer: qsTr("All the messages and what to do about them")
 
                 ListRow {
                     objectName: "fixGuideRow"
-                    text: qsTr("How to fix a setup file")
+                    text: qsTr("How to correct a setup file")
                     labelColour: Theme.colour.primaryText
                     labelFont: Theme.font.body.selectedFont
                     showExternal: true
-                    accessibleName: qsTr("How to fix a setup file, opens the guide in your browser")
+                    accessibleName: qsTr("How to correct a setup file, opens the guide in your browser")
                     onActivated: root.fixGuideRequested()
                 }
             }

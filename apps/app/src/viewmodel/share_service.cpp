@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "viewmodel/share_service.hpp"
 
+#include "error_journaling/iso_date.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "viewmodel/export_context_builder.hpp"
 
 #include <QPointer>
@@ -89,6 +91,7 @@ bool ShareService::shareLog(const QString& logId)
 
 bool ShareService::begin(LogId id, std::optional<bridge::ShareAnchor> anchor)
 {
+    EJ_PROFILE_ZONE("share: begin");
     m_RequestAnchor = anchor;
     m_Sharing = true;
     emit sharingChanged();
@@ -107,6 +110,7 @@ bool ShareService::begin(LogId id, std::optional<bridge::ShareAnchor> anchor)
 
 void ShareService::acquired(LogId id, Loaded loaded)
 {
+    EJ_PROFILE_ZONE("share: make text");
     if (!loaded || !(*loaded)->ready())
     {
         end(id, QStringLiteral("failed")); // an unknown log: no sheet
@@ -127,6 +131,8 @@ void ShareService::acquired(LogId id, Loaded loaded)
     // The completion may run before this call returns (the desktop stub) or later (a phone): the state is set above.
     bridge::ShareRequest request;
     request.m_Text = *text;
+    request.m_FileName =
+        "field-test-" + format_iso_date(m_Shown->log().initial_header().m_LocalDate).value_or("log") + ".txt";
     request.m_Anchor = std::exchange(m_RequestAnchor, std::nullopt);
     m_Share.present(std::move(request),
                     [self = QPointer<ShareService>(this), id](const bridge::ShareResult& result)
@@ -140,6 +146,7 @@ void ShareService::acquired(LogId id, Loaded loaded)
 
 void ShareService::sheet_ended(LogId id, const bridge::ShareResult& result)
 {
+    EJ_PROFILE_ZONE("share: sheet closed");
     // The time the sheet completed, read before anything else (a load for a past log can take a while).
     const UtcMillis when = m_Environment.m_Clock.now();
     std::shared_ptr<LogDocument> document = std::move(m_Shown);
@@ -178,6 +185,7 @@ void ShareService::sheet_ended(LogId id, const bridge::ShareResult& result)
 
 void ShareService::record(const std::shared_ptr<LogDocument>& document, LogId id, UtcMillis when)
 {
+    EJ_PROFILE_ZONE("share: record");
     m_Recording.push_back(document);
     const auto accepted = document->mark_shared(
         when,
@@ -219,8 +227,9 @@ void ShareService::forget(const LogDocument* document)
 
 void ShareService::recording_failed()
 {
-    emit writeFailed(QStringLiteral("markShared"),
-                     tr("The log was shared, but the share could not be saved. Share again to save it."));
+    emit writeFailed(
+        QStringLiteral("markShared"),
+        tr("You shared the log, but the app could not save this information. Share the log again to save it."));
 }
 
 void ShareService::end(LogId id, const QString& outcome)

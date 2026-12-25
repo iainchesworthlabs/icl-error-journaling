@@ -33,6 +33,8 @@ SettingsPage {
     signal unitPrefixRequested
     signal errorPrefixRequested
     signal timeFormatRequested
+    // The Board for row was tapped: the sheet that selects the location whose board is shown.
+    signal boardLocationRequested
     // The Names in shared logs row was tapped.
     signal namesRequested
     signal importExportRequested
@@ -81,7 +83,6 @@ SettingsPage {
         }
     }
 
-    // The row of the time format says what the format is.
     // The words of the level of a name in text that leaves the device.
     function nameLevelText(level: string): string {
         if (level === "full")
@@ -91,6 +92,7 @@ SettingsPage {
         return qsTr("Initials");
     }
 
+    // The row of the time format says what the format is.
     function timeFormatText(style: string, seconds: bool): string {
         if (style === "12h")
             return seconds ? qsTr("12-hour with seconds") : qsTr("12-hour");
@@ -110,6 +112,21 @@ SettingsPage {
 
         function onWriteFailed(operation: string, text: string): void {
             root.show(text);
+        }
+    }
+
+    // Another board: no tile of it is selected yet.
+    Connections {
+        target: root.settings
+
+        property string shownLocation: root.settings.boardLocation
+
+        function onBoardLocationChanged(): void {
+            if (shownLocation === root.settings.boardLocation)
+                return;
+            shownLocation = root.settings.boardLocation;
+            root.followTypeId = "";
+            board.selectedPosition = 0;
         }
     }
 
@@ -135,7 +152,7 @@ SettingsPage {
         objectName: "settingsLoadProblem"
         width: parent.width
         visible: root.settings.loadProblem.length > 0
-        title: qsTr("Your saved setup could not be used")
+        title: qsTr("The app could not use your saved setup")
         message: root.settings.loadProblem
         tone: Banner.Warning
         closable: false
@@ -156,6 +173,7 @@ SettingsPage {
         spacing: 0
 
         Text {
+            textFormat: Text.PlainText
             x: Theme.space.tileGap / 2
             width: parent.width - 2 * x
             color: Theme.colour.textSecondary
@@ -168,6 +186,29 @@ SettingsPage {
         Item {
             width: parent.width
             height: Theme.space.tileGap
+        }
+
+        // Which board this is: the one of all locations, or the one of a location (docs/plan/v1.1.md, item 8). With no
+        // locations there is only one board, and no row.
+        GroupedList {
+            objectName: "settingsBoardForGroup"
+            width: parent.width
+            visible: root.settings.hasLocations
+
+            ListRow {
+                objectName: "settingsBoardFor"
+                text: qsTr("Board for")
+                value: root.settings.boardLocationName.length > 0 ? root.settings.boardLocationName : qsTr("All locations")
+                minimumHeight: Theme.size.rowHeightCompact
+                showChevron: true
+                onActivated: root.boardLocationRequested()
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: Theme.space.sectionGap
+            visible: root.settings.hasLocations
         }
 
         // On the phone the board sits straight on the page. In a larger window it is in a card, as the iPad mock-ups draw it
@@ -206,6 +247,7 @@ SettingsPage {
         }
 
         Text {
+            textFormat: Text.PlainText
             objectName: "settingsBoardHint"
             x: Theme.space.tileGap / 2
             width: parent.width - 2 * x
@@ -213,7 +255,7 @@ SettingsPage {
             font: Theme.font.footnote.font
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.font.footnote.linePitch
-            text: board.selectedPosition > 0 ? qsTr("Tap a tile to select it. Hold and drag to move it, or use the buttons. Each type keeps its colour.") : qsTr("Hold and drag a tile to move it. Tap a tile to change its error type, or + to add one. Each type keeps its colour.")
+            text: board.selectedPosition > 0 ? qsTr("Tap a tile to select it. To move the tile, hold and drag it, or use the buttons. Each type keeps its colour.") : qsTr("Hold and drag a tile to move it. Tap a tile to change its error type. Tap + to add an error type. Each type keeps its colour.")
             wrapMode: Text.WordWrap
         }
 
@@ -223,6 +265,27 @@ SettingsPage {
             height: board.selectedPosition > 0 ? Theme.space.tileGap : Theme.space.sectionGap * 3 / 2
         }
 
+        GroupedList {
+            objectName: "settingsOwnBoardGroup"
+            width: parent.width
+            visible: root.settings.boardLocationHasOwn
+            footer: qsTr("This removes the %1 layout. The error types stay.").arg(root.settings.boardLocationName)
+
+            ListRow {
+                objectName: "settingsUseCommonBoard"
+                text: qsTr("Use the board for all locations here")
+                labelColour: Theme.colour.primaryText
+                minimumHeight: Theme.size.rowHeightCompact
+                onActivated: root.show(root.settings.removeLocationBoard())
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: Theme.space.sectionGap
+            visible: root.settings.boardLocationHasOwn
+        }
+
         // The optional second board (Stage 14, I-5; SecondBoardSettings): one switch. Off, the app is as it was; turning it off
         // again hides the board and the tab and deletes nothing.
         GroupedList {
@@ -230,12 +293,12 @@ SettingsPage {
             width: parent.width
             visible: root.boards !== null
             title: qsTr("Second board")
-            footer: root.boards !== null && root.boards.interactionsEnabled ? qsTr("Turn this off to hide the board. Nothing is deleted: entries stay in the log, and the types and people are kept for next time.") : qsTr("A second board for what you did, with the people involved if you want them. Off, the app is exactly as it was.")
+            footer: root.boards !== null && root.boards.interactionsEnabled ? qsTr("Set this to off to hide the board. The app does not delete the entries, the types or the people.") : qsTr("A second board for the work that you did. You can also include the people who helped. When this is off, the app does not show the board.")
 
             SettingsSwitchRow {
                 objectName: "settingsSecondBoardRow"
                 text: qsTr("Second board: Observations")
-                description: qsTr("For what you did, as well as what went wrong")
+                description: qsTr("For the work that you did and the errors that occurred")
                 checked: root.boards !== null && root.boards.interactionsEnabled
                 onToggled: wanted => {
                     root.boards.interactionsEnabled = wanted;
@@ -382,7 +445,7 @@ SettingsPage {
             objectName: "settingsHelpGroup"
             width: parent.width
             title: qsTr("Help")
-            footer: qsTr("Quick help works without a connection. The guide, support and privacy pages open in your browser.")
+            footer: qsTr("You can read the quick help without a connection. The guide, support and privacy pages open in your browser.")
 
             ListRow {
                 objectName: "settingsQuickHelp"

@@ -56,7 +56,7 @@ TEST_CASE("editor.error_types: a sheet opened for a position puts the new type t
     world.m_Ui.layout();
 
     CHECK(in_sheet(world, QStringLiteral("colourGroup"))->property("footer").toString() ==
-          QStringLiteral("It goes on the board at position 3."));
+          QStringLiteral("The app puts it on the board at position 3."));
     enter_text(world, QStringLiteral("nameField"), QStringLiteral("Echo Delay"));
     tap_in_sheet(world, QStringLiteral("navTrailing"));
     world.settle();
@@ -128,6 +128,84 @@ TEST_CASE("editor.error_types: Enter in the field saves, like Save", "[ui][edito
 
     CHECK_FALSE(sheet->property("isOpen").toBool());
     CHECK(world.model().error_types()->rowCount() == 12);
+}
+
+TEST_CASE("editor.error_types: a phrase for the log has the unit put in it, an example, and is saved", "[ui][editor]")
+{
+    World world;
+    QQuickItem* sheet = world.load("ErrorTypeEdit");
+    const QString id = id_of_row(world, 0);
+    const QString name = QString::fromStdString(world.model().configuration().m_ErrorTypes.at(0).m_Name);
+    open_for(sheet, id, name, 1);
+    world.play(400);
+    world.m_Ui.layout();
+    const auto example = [&]
+    { return in_sheet(world, QStringLiteral("phraseExampleText"))->property("text").toString(); };
+    CHECK(field_text(world, QStringLiteral("phraseField")).isEmpty());
+    CHECK(example().endsWith(name));
+
+    tap_in_sheet(world, QStringLiteral("insertUnitButton"));
+    CHECK(field_text(world, QStringLiteral("phraseField")) == QStringLiteral("[unit]"));
+    enter_text(world, QStringLiteral("phraseField"), QStringLiteral("[unit] gave a wrong response"));
+    CHECK(example().endsWith(QStringLiteral("27 gave a wrong response")));
+
+    // A phrase that cannot be used says why, and Save does nothing.
+    enter_text(world, QStringLiteral("phraseField"), QStringLiteral("{person} left"));
+    CHECK_FALSE(field_error(world, QStringLiteral("phraseField")).isEmpty());
+    tap_in_sheet(world, QStringLiteral("navTrailing"));
+    CHECK(sheet_is_open(world));
+    CHECK(world.m_Rig.store().saves().empty());
+
+    enter_text(world, QStringLiteral("phraseField"), QStringLiteral("[unit] gave a wrong response"));
+    tap_in_sheet(world, QStringLiteral("navTrailing"));
+    world.settle();
+    world.play(400);
+    CHECK_FALSE(sheet->property("isOpen").toBool());
+    CHECK(world.model().configuration().m_ErrorTypes.at(0).m_ExportPhrase == "{unit} gave a wrong response");
+
+    // Opened again, the field shows the phrase; for a new type it is empty.
+    open_for(sheet, id, name, 1);
+    CHECK(sheet->property("draftPhrase").toString() == QStringLiteral("[unit] gave a wrong response"));
+    REQUIRE(QMetaObject::invokeMethod(sheet, "openForNew"));
+    CHECK(sheet->property("draftPhrase").toString().isEmpty());
+}
+
+TEST_CASE("editor.error_types: two details to ask for are shown in the example and saved", "[ui][editor][details]")
+{
+    World world;
+    QQuickItem* sheet = world.load("ErrorTypeEdit");
+    const QString id = id_of_row(world, 0);
+    const QString name = QString::fromStdString(world.model().configuration().m_ErrorTypes.at(0).m_Name);
+    open_for(sheet, id, name, 1);
+    world.play(400);
+    world.m_Ui.layout();
+    const QString first = QStringLiteral("detailField1");
+    const QString second = QStringLiteral("detailField2");
+    CHECK(field_text(world, first).isEmpty());
+
+    enter_text(world, first, QStringLiteral("Expected"));
+    enter_text(world, second, QStringLiteral("Expected"));
+    CHECK_FALSE(field_error(world, second).isEmpty());
+    CHECK(field_error(world, first).isEmpty());
+    tap_in_sheet(world, QStringLiteral("navTrailing"));
+    CHECK(sheet_is_open(world));
+
+    enter_text(world, second, QStringLiteral("Actual"));
+    CHECK(in_sheet(world, QStringLiteral("phraseExampleText"))
+              ->property("text")
+              .toString()
+              .endsWith(name + QStringLiteral(" (Expected: task 2, Actual: task 3)")));
+    tap_in_sheet(world, QStringLiteral("navTrailing"));
+    world.settle();
+    world.play(400);
+    CHECK_FALSE(sheet->property("isOpen").toBool());
+    CHECK(world.model().configuration().m_ErrorTypes.at(0).m_Details == std::vector<std::string>{"Expected", "Actual"});
+
+    // Opened again, the fields show them; for a new type they are empty.
+    open_for(sheet, id, name, 1);
+    CHECK(field_text(world, second) == QStringLiteral("Actual"));
+    REQUIRE(QMetaObject::invokeMethod(sheet, "openForNew"));
+    CHECK(field_text(world, second).isEmpty());
 }
 
 TEST_CASE("editor.voiceover: the type sheet is a dialog with a named field and buttons", "[ui][editor]")

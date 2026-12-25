@@ -22,7 +22,11 @@ target_link_libraries(ej_core_test_support
 add_executable(ej_core_tests
     test_configuration.cpp
     test_clock.cpp
+    test_csv_export.cpp
     test_day_prompt.cpp
+    test_error_counts.cpp
+    test_error_details.cpp
+    test_error_phrase.cpp
     test_export_header.cpp
     test_export_golden.cpp
     test_export_rules.cpp
@@ -45,6 +49,8 @@ add_executable(ej_core_tests
     test_version.cpp)
 target_link_libraries(ej_core_tests
     PRIVATE ej_core ej_core_test_support Catch2::Catch2WithMain icl::warnings icl::coverage)
+# A false report about the copy of an Entry: see libs/core/CMakeLists.txt.
+target_compile_options(ej_core_tests PRIVATE "$<$<CXX_COMPILER_ID:GNU>:-Wno-maybe-uninitialized>")
 
 target_compile_definitions(ej_core_tests
     PRIVATE

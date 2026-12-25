@@ -58,7 +58,7 @@ Sheet {
                 visible: root.types.length === 0
                 color: Theme.colour.textSecondary
                 font: Theme.font.bodySmall.font
-                text: qsTr("Every observation type is on the board.")
+                text: qsTr("All the observation types are on the board.")
                 wrapMode: Text.WordWrap
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text

@@ -24,8 +24,12 @@ Window {
     required property QtObject appRoot
     // The model of the About pages: the build's commit and date, the licence and the open-source components.
     required property QtObject about
+    // The profiler's switches (DeveloperModel). Null: no Developer page.
+    property QtObject developer: null
     // What the in-app help remembers (HelpState): the first-run tip. Without it the tip is not shown.
     property QtObject help: null
+    // Which version's What's New the person has seen (WhatsNewState). Without it What's New is not shown.
+    property QtObject whatsNew: null
     // Which boards there are and which was used last (BoardState), and what the Interactions board shows. Without them the app is
     // the one of v1: four tabs.
     property QtObject boards: null
@@ -36,6 +40,14 @@ Window {
     property QtObject peopleAdmin: null
     // How shared text is written (ExportPreferences): the level of a name (nameExport) and the label of an interaction line.
     property QtObject exportPreferences: null
+    // The setup files that the system opens in the application (SetupFiles). Null on a phone: its file chooser has them.
+    property QtObject openedFiles: null
+    // What waits to be copied or saved, on a system without a share sheet (ShareDesk). Null where the system has one.
+    property QtObject shareDesk: null
+    // The pages over several days behind History (ErrorCountsModel, CsvExportModel). Null: no row for the page.
+    property QtObject errorCounts: null
+    property QtObject csvExport: null
+    property QtObject logRequests: null
     required property var bridge
 
     width: Theme.frame.width
@@ -73,10 +85,17 @@ Window {
         appRoot: root.appRoot
         bridge: root.bridge
         about: root.about
+        developer: root.developer
         help: root.help
+        whatsNew: root.whatsNew
         boards: root.boards
         interactionBoard: root.interactionBoard
         exportPreferences: root.exportPreferences
+        openedFiles: root.openedFiles
+        shareDesk: root.shareDesk
+        errorCounts: root.errorCounts
+        csvExport: root.csvExport
+        logRequests: root.logRequests
         people: root.people
         peopleAdmin: root.peopleAdmin
     }

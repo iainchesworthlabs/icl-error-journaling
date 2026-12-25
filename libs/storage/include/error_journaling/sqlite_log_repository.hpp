@@ -26,7 +26,7 @@ inline constexpr std::int32_t SQLITE_APPLICATION_ID = 0x454A4C47;
 /// version 4 the interaction entries and the `person` cache (`entry` is rebuilt so that its kind may be `interaction`);
 /// version 5 the new names of the second board (Interactions became Observations: kind `observation`, the tables
 /// `observation_*`); an older database is migrated (`product_migration_steps`) before it is opened.
-inline constexpr std::int32_t SQLITE_SCHEMA_VERSION = 5;
+inline constexpr std::int32_t SQLITE_SCHEMA_VERSION = 6;
 
 /// The answer of a SQLite check: `ok`, or SQLite's own description of what is wrong (pages and tables, never row
 /// content).
@@ -120,8 +120,8 @@ public:
     /// record at or below what the database holds for its log is skipped, and so is an `add_entry` of an entry that is
     /// there already and the `archive` of a log that is archived, so applying the same records twice leaves the same
     /// log (idempotence). Records are applied with `ApplyMode::REPLAY`. Replaying a note that the database did not have
-    /// also removes a draft written no later than the note was captured: the commit that never reached the database would
-    /// have cleared it in the same transaction, and the draft is not journalled.
+    /// also removes a draft written no later than the note was captured: the commit that never reached the database
+    /// would have cleared it in the same transaction, and the draft is not journalled.
     [[nodiscard]] Result<ReplayCounts, StorageError> replay(const std::vector<JournalRecord>& records);
 
     /// Replaces everything the database holds about `log` with `log`, and records `applied_seq` for it. Used where the
@@ -145,4 +145,4 @@ private:
     std::unique_ptr<Impl> m_Impl;
 };
 
-}  // namespace ej
+} // namespace ej

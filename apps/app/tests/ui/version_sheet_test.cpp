@@ -92,10 +92,10 @@ TEST_CASE("version.choices: two plain choices, exactly one selected, in the test
 
     CHECK(changed->property("title").toString() == QStringLiteral("It changed during the day"));
     CHECK(changed->property("description").toString() ==
-          QStringLiteral("For example an over-the-air update. Adds a timed entry to the log."));
-    CHECK(typo->property("title").toString() == QStringLiteral("I typed it wrong"));
+          QStringLiteral("For example, after an over-the-air update. This adds an entry with the time to the log."));
+    CHECK(typo->property("title").toString() == QStringLiteral("The version was incorrect"));
     CHECK(typo->property("description").toString() ==
-          QStringLiteral("Corrects the value. Nothing is added to the log."));
+          QStringLiteral("Corrects the value without a new entry in the log."));
     CHECK(selected_cards(rig) == 1);
     CHECK(changed->property("selected").toBool());
     CHECK(need(rig, QStringLiteral("versionFrom"))->property("value").toString() == QStringLiteral("v1.4.2"));
@@ -209,7 +209,7 @@ TEST_CASE("version.change: the time is the one the tumbler gives, and it may be 
     CHECK(world.timeline().last_line() == shown);
 }
 
-TEST_CASE("version.correct: \"I typed it wrong\" corrects the value and adds no entry", "[ui][version_sheet]")
+TEST_CASE("version.correct: \"The version was incorrect\" corrects the value and adds no entry", "[ui][version_sheet]")
 {
     HeaderWorld world(true);
     UiRig rig;
@@ -274,7 +274,7 @@ TEST_CASE("version.preview: an unchanged value shows the refusal and cannot be s
     CHECK(preview_of(rig) == world.session().previewHeaderChange(QStringLiteral("software_version"),
                                                                  QStringLiteral("1.4.2"),
                                                                  world.session().now_local_seconds()));
-    CHECK(preview_of(rig) == QStringLiteral("That is already the current value."));
+    CHECK(preview_of(rig) == QStringLiteral("This value is the same as the current value."));
     CHECK_FALSE(save_enabled(rig));
     rig.tap(need(rig, QStringLiteral("versionSave")));
     rig.settle();
@@ -424,8 +424,8 @@ TEST_CASE("version.commit: the same optional field as Today's details, a row of 
     QQuickItem* hint = need(rig, QStringLiteral("versionCommitHint"));
     CHECK(hint->isVisible());
     CHECK(hint->property("text").toString() ==
-          QString::fromUtf8("The short code (7 to 12 letters and numbers) that identifies the exact build. Leave it "
-                            "empty if you can\xE2\x80\x99t get it."));
+          QString::fromUtf8("The short code (7 to 12 letters and numbers) that identifies the build. If you do not "
+                            "know the code, keep this field empty."));
     retype(rig, commit, QStringLiteral("xyz"));
     CHECK_FALSE(hint->isVisible());
     CHECK(need(rig, QStringLiteral("versionRefusal"))->isVisible());
@@ -450,7 +450,7 @@ TEST_CASE("version.commit: a change takes the commit, and the line and the entry
     CHECK(shown == QString::fromUtf8("08:55 Software Version changed: v1.4.2 (a1b2c3d) \xE2\x86\x92 v1.5.0 (e4f5a6b)"));
     CHECK(shown == world.session().previewVersionChange(QStringLiteral("1.5.0"), QStringLiteral("E4F5A6B"), now));
     CHECK(need(rig, QStringLiteral("versionExplainer"))->property("text").toString() ==
-          QStringLiteral("Entries before 08:55 keep v1.4.2 (a1b2c3d). Entries after it use v1.5.0 (e4f5a6b)."));
+          QStringLiteral("Entries before 08:55 keep v1.4.2 (a1b2c3d). Entries after 08:55 use v1.5.0 (e4f5a6b)."));
     REQUIRE(save_enabled(rig));
 
     rig.tap(need(rig, QStringLiteral("versionSave")));
@@ -494,7 +494,7 @@ TEST_CASE("version.commit: a change of the commit alone is a change; the same pa
     // The same version and the same commit: refused, and cannot be saved.
     retype(rig, need(rig, QStringLiteral("versionTo")), QStringLiteral("1.4.2"));
     retype(rig, need(rig, QStringLiteral("versionCommit")), QStringLiteral("A1B2C3D"));
-    CHECK(preview_of(rig) == QStringLiteral("That is already the current value."));
+    CHECK(preview_of(rig) == QStringLiteral("This value is the same as the current value."));
     CHECK_FALSE(save_enabled(rig));
 
     // The same version with no commit is a change, and so is the same version with another one.
@@ -507,8 +507,9 @@ TEST_CASE("version.commit: a change of the commit alone is a change; the same pa
     CHECK(save_enabled(rig));
 }
 
-TEST_CASE("version.commit: \"I typed it wrong\" corrects the version and the commit together and adds no entry",
-          "[ui][version_sheet][commit]")
+TEST_CASE(
+    "version.commit: \"The version was incorrect\" corrects the version and the commit together and adds no entry",
+    "[ui][version_sheet][commit]")
 {
     HeaderWorld world(true);
     UiRig rig;
@@ -634,8 +635,9 @@ TEST_CASE("version.commit: at the largest text size the label is above the value
     rig.set_text_scale(1.0);
 }
 
-TEST_CASE("version.footer_clear: the scrolled part runs down to the button, with no strip of hidden content above it (F7)",
-          "[ui][version_sheet]")
+TEST_CASE(
+    "version.footer_clear: the scrolled part runs down to the button, with no strip of hidden content above it (F7)",
+    "[ui][version_sheet]")
 {
     HeaderWorld world(true);
     UiRig rig;

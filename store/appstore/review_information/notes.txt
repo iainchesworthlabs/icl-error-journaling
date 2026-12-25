@@ -1,30 +1,38 @@
-WHAT THE APP IS FOR
-Field Test is a log for a tester who runs software and hardware testing sessions. During a session the tester taps a tile each time the system under test makes a known kind of error. The app records the error with the local time. At the end of the day the tester shares the day's log as plain text, usually to a team chat. "Bingo board" means the grid of tiles. There is no game, wager, score or prize.
+THE FUNCTION OF THE APP
+Field Test is a log for a tester who does software and hardware tests. The tester double-taps a tile each time the system under test makes a known type of error. The app logs the error with the local time. At the end of the day, the tester shares the log as plain text, usually to a team chat. The board is a grid of tiles. There is no game, wager, score or prize.
 
-NO ACCOUNT, NO NETWORK, NO HARDWARE
-There is no sign-in and no demo account is needed. The app has no network access and no server. It does not connect to the system under test or to any device. All data stays on the device and leaves only through the system share sheet or copy, when the user chooses.
+NO ACCOUNT, NO INTERNET, NO HARDWARE
+The app has no sign-in, and a demo account is not necessary. The app has no internet access and no server. It does not connect to the system under test. All logs, notes and names stay on the device. They go out of the app only when the user shares or copies a log, or exports a setup file.
 
 MICROPHONE AND SPEECH RECOGNITION
-The only permissions are the microphone and speech recognition, asked for at the first tap on the microphone in the note field, to dictate a note. Recognition is on the device (requiresOnDeviceRecognition is set), nothing is recorded, and no sound or text is sent anywhere. The microphone is not shown where the device cannot recognise speech on the device. Refusing the permission leaves typing unchanged.
+For dictation, the app asks for the microphone permission and the speech recognition permission. It asks when the user first taps the microphone in the note field to dictate a note. Recognition occurs on the device (requiresOnDeviceRecognition is set). The app does not keep the sound and does not send sound or text. If the device cannot recognise speech on the device, the app does not show the microphone. If the user does not give the permission, the user can continue to type notes.
 
-HOW TO TRY IT (ABOUT TWO MINUTES)
-Option 1, by hand:
-1. On first launch, choose "Set up by hand".
+LOCAL NETWORK
+The app has a profiler for the developer. The profiler is on in a TestFlight build and in the copy that App Review installs. Thus, iOS can ask for access to the local network. The app operates correctly with or without this access. In the App Store version, the profiler is off.
+The switch is in Settings, "About Field Test", "Developer". In the App Store version, "Developer" does not show at first. To show it, tap "Version" on the About page, then tap the heading of the newest version five times quickly.
+The profiler sends times and data about the device to a computer on the same network that connects to it. It does not send logs, notes or the names of people in them. It does not use the internet.
+
+HOW TO DO A TEST OF THE APP (APPROXIMATELY TWO MINUTES)
+Option 1, manual setup:
+1. When the app first starts, select "Set up by hand".
 2. Add two or three error types, for example "Wrong Response" and "Step Skipped".
-3. On the Log screen, tap a tile. The count rises and an undo bar appears. Tap Undo once to see it.
-4. Add a note, or use a note template.
-5. Open Review to see the day's entries in time order. Edit or delete one.
-6. Share the log: the share sheet opens with the plain-text log.
-7. Optional second board: in Settings turn on "Second board" and add an interaction type, for example "Paired with [person]". A new tab appears. Double-tap its tile, then add a person such as "Alex Sample". The person's name is stored on the device only, and a shared log shows initials ("A.S.") by default.
+3. On the Log screen, double-tap a tile. The count increases and a message with Undo shows for five seconds. Tap Undo.
+4. Double-tap a tile again. Then, add a note or use a note template.
+5. Open Review to see the entries in time sequence. Edit or delete one entry.
+6. Tap Share log. The share sheet opens with the log as plain text.
+7. Optional board: in Settings, set "Second board: Observations" to on. Add an observation type, for example "Paired with [person]". The app shows a new tab. Double-tap the tile, then add a person, for example "Alex Sample". The name stays on the device. A shared log shows the initials ("A.S.") by default.
 
-Option 2, with the demo setup file:
-1. In Safari on the review device, open https://iainchesworthlabs.com/field-test/demo/demo-setup.ejconfig
-2. Open the file in Field Test, then choose "Use this setup". The board fills with 11 error types, a location (North Site) and note templates.
-3. Continue from step 3 above.
+Option 2, demo setup file:
+1. On the review device, open this address in Safari: https://iainchesworthlabs.com/field-test/demo/demo-setup.ejconfig
+2. Open the file in Field Test, then select "Use this setup". The board shows 11 error types. The setup also has a location (North Site) and note templates.
+3. Continue from step 3 of option 1.
 The same file is attached to this submission.
 
+NEW IN VERSION 1.1
+History has "Error counts" and "Export as CSV". The CSV file goes out of the app only through the share sheet. The action "Log an error" (Shortcuts app and Action Button) and the Lock Screen widget open the app and log one error type. The widget shares no data with the app.
+
 IPAD
-On iPad the app works in portrait and landscape. In landscape the board and the day's log sit side by side.
+On iPad, the app operates in portrait and landscape. In landscape, the board and the log are adjacent.
 
 OPEN SOURCE
-The app's source code is public at https://github.com/iainchesworthlabs/icl-error-journaling
+The source code of the app is public at https://github.com/iainchesworthlabs/icl-error-journaling

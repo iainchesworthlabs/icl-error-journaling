@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The type of a setup file, so that the desktop opens it in the application. Configured by packaging/linux.cmake. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-field-test-setup">
+    <comment>@ERROR_JOURNALING_DISPLAY_NAME@ setup</comment>
+    <sub-class-of type="application/json" />
+    <icon name="@ERROR_JOURNALING_APPLICATION_ID@" />
+    <glob pattern="*.ejconfig" />
+  </mime-type>
+</mime-info>

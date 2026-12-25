@@ -16,7 +16,7 @@ page names the licence and opens its full text from the bundled notices.
 | Build number | iOS: `ERROR_JOURNALING_IOS_BUILD_NUMBER`, the same value as `CFBundleVersion` (the project version when empty). Elsewhere `$GITHUB_RUN_NUMBER`, else `unknown` |
 | Commit, branch or tag | `git rev-parse --short=7 HEAD`, `git describe --tags --exact-match`, the branch; else `$GITHUB_SHA` and `$GITHUB_REF_NAME`; else `unknown` and nothing |
 | Date | `$SOURCE_DATE_EPOCH`, else the date of the commit, else `unknown`. Never the time of the build |
-| Platform, storage | the bridge (`ios` or `desktop-stub`) and `storage::backend_name()` |
+| Platform, storage | the bridge (`ios` or `desktop`) and `storage::backend_name()` |
 | Qt | `qVersion()` at run time |
 | Source address | `HOMEPAGE_URL` of `project()` |
 | Components and texts | `tools/licences/notices.py`, below |
@@ -40,7 +40,7 @@ file when a value changed. A tree without git, or a machine without it, is not a
   library. Anything else stops the build. A static Qt links the plugins and QML modules as archives or objects; those are attributed
   by name and by where they sit under the Qt prefix.
 - **Qt.** `qt-modules.json` is a snapshot of the SPDX SBOMs that Qt installs in each kit (`<kit>/sbom/*.spdx.json`),
-  made by `tools/licences/qt_sbom_manifest.py` from the Windows, macOS, iOS, Android and WebAssembly kits of Qt 6.12.0. Each module and
+  made by `tools/licences/qt_sbom_manifest.py` from the Windows, macOS, iOS, Android and WebAssembly kits of Qt 6.12.1. Each module and
   plugin has its licence expression and its edges to what it contains: the third-party sources Qt attributes (FreeType, HarfBuzz, libpng,
   PCRE2, SQLite, zlib and so on). The closure of the linked modules over those edges is the list. Qt's SBOM lists the sources a module
   contains; it does not say which of them the compiler used for iOS, so the list is what Qt says the linked modules contain.

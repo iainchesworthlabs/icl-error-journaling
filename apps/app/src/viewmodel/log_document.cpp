@@ -4,6 +4,7 @@
 #include "error_journaling/header_history.hpp"
 #include "error_journaling/journal_record.hpp"
 #include "error_journaling/log_repository.hpp"
+#include "error_journaling/profiling/zones.hpp"
 
 #include <utility>
 #include <variant>
@@ -31,23 +32,23 @@ std::string header_message(const HeaderError& error)
     switch (error.m_Kind)
     {
     case HeaderError::Kind::INVALID_UNIT_NUMBER:
-        return "That is not a valid unit number.";
+        return "The unit number is incorrect.";
     case HeaderError::Kind::INVALID_SOFTWARE_VERSION:
-        return "That is not a valid software version.";
+        return "The software version is incorrect.";
     case HeaderError::Kind::INVALID_EXTRA_VERSIONS:
-        return "That is not a valid list of versions.";
+        return "The list of versions is incorrect.";
     case HeaderError::Kind::EMPTY_LOCATION:
         return "The location cannot be empty.";
     case HeaderError::Kind::UNCHANGED:
-        return "That is the value already in force.";
+        return "This value is the same as the current value.";
     case HeaderError::Kind::UNKNOWN_ENTRY:
         return "That entry is not in this log.";
     case HeaderError::Kind::NOT_A_HEADER_CHANGE:
         return "That entry is not a header change.";
     case HeaderError::Kind::DUPLICATE_ID:
-        return "An entry with that id exists already.";
+        return "There is an entry with the same id.";
     }
-    return "The header value is refused.";
+    return "The app cannot use this header value.";
 }
 
 Failure rejected_by_header(const HeaderError& error)
@@ -196,6 +197,7 @@ void LogDocument::remove_observer(LogObserver& observer)
 
 void LogDocument::set_mirror(StoredLog stored)
 {
+    EJ_PROFILE_ZONE("log: set copy");
     m_Stored = std::move(stored);
     m_Ready = true;
 }
@@ -327,15 +329,16 @@ Result<void, DocumentError> LogDocument::mark_shared(UtcMillis when, Done done)
 
 Result<void, DocumentError> LogDocument::submit(Command command)
 {
+    EJ_PROFILE_ZONE("log: submit change");
     if (!m_Ready)
     {
         return Failure(
-            DocumentError{DocumentError::Code::NOT_READY, std::nullopt, std::nullopt, "The log is not loaded yet."});
+            DocumentError{DocumentError::Code::NOT_READY, std::nullopt, std::nullopt, "The app did not load the log."});
     }
     if (m_Waiting.size() >= MAX_WAITING)
     {
         return Failure(DocumentError{DocumentError::Code::QUEUE_FULL, std::nullopt, std::nullopt,
-                                     "Too many changes are waiting to be saved. Try again in a moment."});
+                                     "The app must save many changes. Wait, then try again."});
     }
     // The first check: the immediate answer. The body is made again when the command reaches the front.
     if (auto body = make_body(command); !body)
@@ -371,11 +374,11 @@ Result<JournalBody, DocumentError> LogDocument::make_body(const Command& command
         const Entry& entry = command.m_Entry;
         if (m_Stored.m_Meta.m_Archived)
         {
-            return rejected("This log is archived and takes no new entries.");
+            return rejected("This log is in the archive. You cannot add entries to it.");
         }
         if (log.find(entry.m_Id) != nullptr)
         {
-            return rejected_by_log(Log::Error::DUPLICATE_ID, "An entry with that id exists already.");
+            return rejected_by_log(Log::Error::DUPLICATE_ID, "There is an entry with the same id.");
         }
         if (auto valid = validate_entry(entry); !valid)
         {
@@ -383,7 +386,7 @@ Result<JournalBody, DocumentError> LogDocument::make_body(const Command& command
         }
         if (log.entries().size() >= MAX_ENTRIES_PER_LOG)
         {
-            return rejected("This log holds the most entries it may.");
+            return rejected("This log has the maximum number of entries.");
         }
         if (const auto* change = std::get_if<HeaderChangeEntry>(&entry.m_Body))
         {
@@ -551,6 +554,7 @@ void LogDocument::start(Command command, JournalBody body)
 void LogDocument::finish(const std::weak_ptr<void>& alive, std::uint64_t generation, const LogChange& change,
                          const JournalBody& body, Done& done, Result<void, StorageError> result)
 {
+    EJ_PROFILE_ZONE("log: change finished");
     // A result for a log that `replace` has since swapped out says nothing about the mirror.
     if (generation == m_Generation && result)
     {

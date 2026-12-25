@@ -6,6 +6,7 @@
 #include "error_journaling/header_field.hpp"
 #include "error_journaling/header_history.hpp"
 #include "error_journaling/iso_date.hpp"
+#include "error_journaling/profiling/zones.hpp"
 #include "error_journaling/storage_error.hpp"
 #include "error_journaling/stored_log.hpp"
 #include "error_journaling/time_format.hpp"
@@ -98,7 +99,7 @@ bool same_body(const EntryBody& a, const EntryBody& b)
     {
         const auto& y = std::get<ErrorEntry>(b);
         return x->m_ErrorType == y.m_ErrorType && x->m_AttachedNote == y.m_AttachedNote &&
-               x->m_ErrorTypeLabel == y.m_ErrorTypeLabel;
+               x->m_Details == y.m_Details && x->m_ErrorTypeLabel == y.m_ErrorTypeLabel;
     }
     if (const auto* x = std::get_if<NoteEntry>(&a))
     {
@@ -121,23 +122,23 @@ QString header_refusal(const HeaderError& error)
     switch (error.m_Kind)
     {
     case HeaderError::Kind::INVALID_UNIT_NUMBER:
-        return translate("That is not a valid unit number.");
+        return translate("The unit number is incorrect.");
     case HeaderError::Kind::INVALID_SOFTWARE_VERSION:
-        return translate("That is not a valid software version.");
+        return translate("The software version is incorrect.");
     case HeaderError::Kind::INVALID_EXTRA_VERSIONS:
-        return translate("Those are not valid versions.");
+        return translate("These versions are incorrect.");
     case HeaderError::Kind::EMPTY_LOCATION:
         return translate("The location cannot be empty.");
     case HeaderError::Kind::UNCHANGED:
-        return translate("That is the value already in force.");
+        return translate("This value is the same as the current value.");
     case HeaderError::Kind::UNKNOWN_ENTRY:
         return translate("That entry is not in this log.");
     case HeaderError::Kind::NOT_A_HEADER_CHANGE:
         return translate("That entry is not a header change.");
     case HeaderError::Kind::DUPLICATE_ID:
-        return translate("An entry with that id exists already.");
+        return translate("There is an entry with the same id.");
     }
-    return translate("That value is refused.");
+    return translate("The app cannot use this value.");
 }
 
 /// A local time worked out in a zone.
@@ -348,6 +349,7 @@ TimelineModel::Summary TimelineModel::make_summary(const ExportContext& context)
 
 void TimelineModel::update_summary()
 {
+    EJ_PROFILE_ZONE("timeline: summary");
     const ExportContext context = ExportContextBuilder(m_Configuration, m_Environment).build();
     Summary summary = make_summary(context);
     if (summary == m_Summary)
@@ -434,7 +436,7 @@ TimelineModel::Row TimelineModel::make_row(const Log& log, const Entry& entry, c
     {
         const std::string time = format_time(*local, context.m_TimeFormat);
         const std::string prefix = time + " ";
-        if (line->starts_with(prefix) || *line == time)  // a note with no words is the time alone
+        if (line->starts_with(prefix) || *line == time) // a note with no words is the time alone
         {
             row.m_Time = text_of(time);
             const std::string& shown = *line;
@@ -445,7 +447,7 @@ TimelineModel::Row TimelineModel::make_row(const Log& log, const Entry& entry, c
             return row;
         }
     }
-    row.m_Line = tr("This entry cannot be shown.");
+    row.m_Line = tr("The app cannot show this entry.");
     row.m_Rest = row.m_Line;
     return row;
 }
@@ -475,6 +477,7 @@ int TimelineModel::find_row(EntryId id) const
 
 void TimelineModel::reset_rows()
 {
+    EJ_PROFILE_ZONE("timeline: make all rows");
     const ExportContext context = ExportContextBuilder(m_Configuration, m_Environment).build();
     beginResetModel();
     m_Rows = make_rows(context);
@@ -484,6 +487,7 @@ void TimelineModel::reset_rows()
 
 void TimelineModel::insert_row(EntryId id)
 {
+    EJ_PROFILE_ZONE("timeline: insert row");
     if (find_row(id) >= 0)
     {
         return;
@@ -518,6 +522,7 @@ void TimelineModel::remove_row(EntryId id)
 
 void TimelineModel::edit_row(EntryId id)
 {
+    EJ_PROFILE_ZONE("timeline: edit row");
     const Log& log = m_Document->log();
     const Entry* entry = log.find(id);
     if (entry == nullptr || entry->m_Deleted)
@@ -558,6 +563,7 @@ void TimelineModel::edit_row(EntryId id)
 
 void TimelineModel::refresh_all_rows()
 {
+    EJ_PROFILE_ZONE("timeline: refresh all rows");
     const ExportContext context = ExportContextBuilder(m_Configuration, m_Environment).build();
     std::vector<Row> rows = make_rows(context);
     if (rows.size() != m_Rows.size())
@@ -684,6 +690,7 @@ bool TimelineModel::copyLine(int row)
 
 bool TimelineModel::copyAll()
 {
+    EJ_PROFILE_ZONE("timeline: copy log");
     if (m_Document == nullptr || !m_Document->ready())
     {
         return false;
@@ -712,6 +719,7 @@ std::optional<EntryId> TimelineModel::parse_id(const QString& text) const
 
 bool TimelineModel::deleteEntry(const QString& entryId)
 {
+    EJ_PROFILE_ZONE("timeline: delete entry");
     const auto id = parse_id(entryId);
     if (!id || m_Document == nullptr || !m_Document->ready())
     {
@@ -722,7 +730,7 @@ bool TimelineModel::deleteEntry(const QString& entryId)
     {
         return false;
     }
-    const QString failure = tr("The entry could not be deleted.");
+    const QString failure = tr("The app could not delete the entry.");
     auto done = [guard = QPointer<TimelineModel>(this), failure](const Result<void, StorageError>& result)
     {
         if (guard && !result)
@@ -740,6 +748,45 @@ bool TimelineModel::deleteEntry(const QString& entryId)
 }
 
 // ------------------------------------------------------------------------------------------------------------ edit
+
+QVariantList TimelineModel::detailsForType(const QString& entryId, const QString& typeId) const
+{
+    const auto id = parse_id(entryId);
+    const Entry* entry = id ? m_Document->log().find(*id) : nullptr;
+    const auto* error = entry != nullptr ? std::get_if<ErrorEntry>(&entry->m_Body) : nullptr;
+    const auto uuid = Uuid::parse(utf8_of(typeId));
+    if (error == nullptr || !uuid)
+    {
+        return {};
+    }
+    const auto& types = m_Configuration.configuration().m_ErrorTypes;
+    const auto type = std::ranges::find(types, ErrorTypeId(*uuid), &ErrorType::m_Id);
+    const std::vector<std::string> asked = type == types.end() ? std::vector<std::string>{} : type->m_Details;
+    const bool own = ErrorTypeId(*uuid) == error->m_ErrorType;
+    ErrorDetails shown;
+    for (const ErrorDetail& detail : error->m_Details)
+    {
+        // The entry keeps a detail that its own type no longer asks for; another type has only its own.
+        if (own || std::ranges::find(asked, detail.m_Name) != asked.end())
+        {
+            shown.push_back(detail);
+        }
+    }
+    for (const std::string& name : asked)
+    {
+        if (shown.size() < MAX_ERROR_DETAILS && std::ranges::find(shown, name, &ErrorDetail::m_Name) == shown.end())
+        {
+            shown.push_back(ErrorDetail{name, {}});
+        }
+    }
+    QVariantList list;
+    for (const ErrorDetail& detail : shown)
+    {
+        list.append(QVariantMap{{QStringLiteral("name"), text_of(detail.m_Name)},
+                                {QStringLiteral("value"), text_of(detail.m_Value)}});
+    }
+    return list;
+}
 
 QVariantList TimelineModel::interactionTypesFor(const QString& entryId) const
 {
@@ -814,6 +861,7 @@ QVariantMap TimelineModel::entryForEdit(const QString& entryId) const
         map.insert(QStringLiteral("errorTypeId"), text_of(error->m_ErrorType.format()));
         map.insert(QStringLiteral("errorTypeName"), text_of(error->m_ErrorTypeLabel));
         map.insert(QStringLiteral("attachedNote"), text_of(error->m_AttachedNote.value_or(std::string{})));
+        map.insert(QStringLiteral("details"), detailsForType(entryId, text_of(error->m_ErrorType.format())));
     }
     else if (const auto* note = std::get_if<NoteEntry>(&entry->m_Body))
     {
@@ -896,7 +944,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
 {
     if (m_Document == nullptr || !m_Document->ready())
     {
-        return fail(tr("The log is not loaded yet."));
+        return fail(tr("The app did not load the log."));
     }
     const Entry* current = m_Document->log().find(id);
     if (current == nullptr)
@@ -905,12 +953,12 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
     }
     if (edit.contains(QStringLiteral("kind")) && edit.value(QStringLiteral("kind")).toString() != kind_text(*current))
     {
-        return fail(tr("The kind of an entry cannot be changed."));
+        return fail(tr("You cannot change the type of an entry."));
     }
     if (edit.contains(QStringLiteral("zone")) &&
         edit.value(QStringLiteral("zone")).toString() != text_of(current->m_Captured.m_Zone))
     {
-        return fail(tr("The time zone of an entry cannot be changed."));
+        return fail(tr("You cannot change the time zone of an entry."));
     }
 
     Edit result;
@@ -922,7 +970,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
     const auto local = m_Environment.m_Zones.to_local(current->m_Captured);
     if (!local)
     {
-        return fail(tr("The time zone of this entry is not known."));
+        return fail(tr("The app does not know the time zone of this entry."));
     }
     LocalTime wanted = *local;
     if (edit.contains(QStringLiteral("localDate")))
@@ -930,7 +978,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
         const auto date = parse_date(edit.value(QStringLiteral("localDate")).toString());
         if (!date)
         {
-            return fail(tr("That date is not valid."));
+            return fail(tr("The date is incorrect."));
         }
         wanted.m_Date = *date;
     }
@@ -940,7 +988,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
         const int seconds = edit.value(QStringLiteral("localSeconds")).toInt(&ok);
         if (!ok || seconds < 0 || seconds >= SECONDS_PER_DAY)
         {
-            return fail(tr("That time of day is not valid."));
+            return fail(tr("The time is incorrect."));
         }
         wanted.m_SinceMidnight = std::chrono::seconds{seconds};
     }
@@ -949,7 +997,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
         const auto utc = m_Environment.m_Zones.to_utc(wanted, current->m_Captured.m_Zone);
         if (!utc)
         {
-            return fail(tr("The time zone of this entry is not known."));
+            return fail(tr("The app does not know the time zone of this entry."));
         }
         entry.m_Captured.m_Utc = *utc;
         result.m_TimeChanged = true;
@@ -964,7 +1012,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
             const auto uuid = Uuid::parse(utf8_of(edit.value(QStringLiteral("errorTypeId")).toString()));
             if (!uuid)
             {
-                return fail(tr("That error type is not known."));
+                return fail(tr("The app does not know this error type."));
             }
             // The same type keeps the snapshot it has, even if the configuration has no such type any more (the
             // sheet of an old entry sends it back unchanged); a new type takes a new name snapshot.
@@ -973,13 +1021,36 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
                 const auto type = std::ranges::find(configuration.m_ErrorTypes, ErrorTypeId(*uuid), &ErrorType::m_Id);
                 if (type == configuration.m_ErrorTypes.end())
                 {
-                    return fail(tr("That error type is not known."));
+                    return fail(tr("The app does not know this error type."));
                 }
                 if (!error->retype(type->m_Id, type->m_Name))
                 {
-                    return fail(tr("That error type has no name."));
+                    return fail(tr("This error type has no name."));
+                }
+                std::erase_if(error->m_Details, [&type](const ErrorDetail& detail)
+                              { return std::ranges::find(type->m_Details, detail.m_Name) == type->m_Details.end(); });
+            }
+        }
+        if (edit.contains(QStringLiteral("details")))
+        {
+            ErrorDetails details;
+            for (const QVariant& item : edit.value(QStringLiteral("details")).toList())
+            {
+                const QVariantMap detail = item.toMap();
+                const QString value = detail.value(QStringLiteral("value")).toString().simplified();
+                if (!value.isEmpty())
+                {
+                    details.push_back(
+                        ErrorDetail{utf8_of(detail.value(QStringLiteral("name")).toString()), utf8_of(value)});
                 }
             }
+            if (const auto valid = validate_error_details(details); !valid)
+            {
+                return fail(valid.error() == ErrorDetailsProblem::TOO_LONG
+                                ? tr("A detail can have up to %1 characters.").arg(MAX_DETAIL_VALUE_CODE_POINTS)
+                                : tr("The details cannot be saved."));
+            }
+            error->m_Details = std::move(details);
         }
         if (edit.contains(QStringLiteral("attachedNote")))
         {
@@ -1011,7 +1082,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
                                                                { return t.m_Id == wanted_template; });
                 if (!known)
                 {
-                    return fail(tr("That note template is not known."));
+                    return fail(tr("The app does not know this note template."));
                 }
                 note->m_Template = wanted_template;
             }
@@ -1022,7 +1093,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
         }
         if (text_of(note->m_Value).trimmed().isEmpty())
         {
-            return fail(tr("A note cannot be empty."));
+            return fail(tr("A note must have text."));
         }
     }
     else if (auto* interaction = std::get_if<InteractionEntry>(&entry.m_Body))
@@ -1032,7 +1103,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
             const auto uuid = Uuid::parse(utf8_of(edit.value(QStringLiteral("interactionTypeId")).toString()));
             if (!uuid)
             {
-                return fail(tr("That observation type is not known."));
+                return fail(tr("The app does not know this observation type."));
             }
             // The same type keeps the name it has, even when the configuration lost it; a new type takes a new one.
             if (InteractionTypeId(*uuid) != interaction->m_Type)
@@ -1041,7 +1112,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
                                                     &InteractionType::m_Id);
                 if (type == configuration.m_InteractionTypes.end() || type->m_Retired || type->m_Name.empty())
                 {
-                    return fail(tr("That observation type is not known."));
+                    return fail(tr("The app does not know this observation type."));
                 }
                 interaction->m_Type = type->m_Id;
                 interaction->m_TypeLabel = type->m_Name;
@@ -1055,11 +1126,12 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
                 const auto uuid = Uuid::parse(utf8_of(item.toString()));
                 if (!uuid)
                 {
-                    return fail(tr("That person is not known."));
+                    return fail(tr("The app does not know this person."));
                 }
                 if (!add_person_pick(people, PersonId(*uuid)))
                 {
-                    return fail(tr("An observation can name at most %1 people.").arg(MAX_PEOPLE_PER_INTERACTION));
+                    return fail(
+                        tr("An observation can include a maximum of %1 people.").arg(MAX_PEOPLE_PER_INTERACTION));
                 }
             }
             interaction->m_People = std::move(people);
@@ -1111,7 +1183,7 @@ Result<TimelineModel::Edit, QString> TimelineModel::work_out_edit(EntryId id, co
 
     if (const auto valid = validate_entry(entry); !valid)
     {
-        return fail(valid.error().m_Message.empty() ? tr("That change is not allowed.")
+        return fail(valid.error().m_Message.empty() ? tr("This change is not permitted.")
                                                     : text_of(valid.error().m_Message));
     }
     result.m_Unchanged = !result.m_TimeChanged && same_body(entry.m_Body, current->m_Body);
@@ -1158,6 +1230,7 @@ QString TimelineModel::previewLine(const QString& entryId, const QVariantMap& ed
 
 bool TimelineModel::saveEntry(const QString& entryId, const QVariantMap& edit)
 {
+    EJ_PROFILE_ZONE("timeline: save entry");
     const auto id = parse_id(entryId);
     if (!id)
     {
@@ -1172,7 +1245,7 @@ bool TimelineModel::saveEntry(const QString& entryId, const QVariantMap& edit)
     {
         return true;
     }
-    const QString failure = tr("The change could not be saved.");
+    const QString failure = tr("The app could not save the change.");
     auto done = [guard = QPointer<TimelineModel>(this), failure](const Result<void, StorageError>& result)
     {
         if (guard && !result)
@@ -1222,32 +1295,34 @@ QVariantMap TimelineModel::localToUtc(const QString& entryId, const QString& loc
     const auto date = parse_date(localDate);
     if (!date)
     {
-        return refuse(tr("That date is not valid."));
+        return refuse(tr("The date is incorrect."));
     }
     if (localSeconds < 0 || localSeconds >= SECONDS_PER_DAY)
     {
-        return refuse(tr("That time of day is not valid."));
+        return refuse(tr("The time is incorrect."));
     }
 
     const auto resolved = resolve_local(m_Environment.m_Zones, entry->m_Captured.m_Zone,
                                         LocalTime{*date, std::chrono::seconds{localSeconds}});
     if (!resolved)
     {
-        return refuse(tr("The time zone of this entry is not known."));
+        return refuse(tr("The app does not know the time zone of this entry."));
     }
     if (resolved->m_Skipped)
     {
-        return refuse(tr("That time does not exist on that day, because the clocks go forward. Choose another time."));
+        return refuse(
+            tr("This time does not occur on this day, because the clocks go forward. Select a different time."));
     }
 
     QVariantMap map;
     map.insert(QStringLiteral("ok"), true);
     map.insert(QStringLiteral("utcMillis"), static_cast<qlonglong>(resolved->m_Utc.time_since_epoch().count()));
     map.insert(QStringLiteral("repeated"), resolved->m_Repeated);
-    map.insert(QStringLiteral("message"),
-               resolved->m_Repeated ? tr("That time happens twice on that day, because the clocks go back. The first "
-                                         "one is used.")
-                                    : QString());
+    map.insert(
+        QStringLiteral("message"),
+        resolved->m_Repeated
+            ? tr("This time occurs two times on this day, because the clocks go back. The app uses the first time.")
+            : QString());
     return map;
 }
 
