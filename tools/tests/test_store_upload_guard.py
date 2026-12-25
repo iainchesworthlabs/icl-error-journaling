@@ -59,7 +59,7 @@ class StoreUploadGuardTest(unittest.TestCase):
 
     def test_workflow_runs_by_hand_only(self) -> None:
         workflow = code(WORKFLOW)
-        triggers = re.search(r"^on:\n((?:[ \t]+.*\n|\n)+?)^\S", workflow + "\nend", re.MULTILINE)
+        triggers = re.search(r"^on:\n((?:[ \t].*\n|\n)+?)^\S", workflow + "\nend", re.MULTILINE)
         self.assertIsNotNone(triggers)
         self.assertRegex(triggers.group(1), r"^\s{2}workflow_dispatch:", "the only trigger is workflow_dispatch")
         self.assertIsNone(re.search(r"^\s{2}(push|pull_request|pull_request_target|schedule|release|workflow_run):",
