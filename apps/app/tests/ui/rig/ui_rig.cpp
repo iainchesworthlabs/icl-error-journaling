@@ -54,10 +54,10 @@ struct UiRig::Impl
 {
     // The animation clock first: it must be installed before any animation starts and outlive them all.
     ManualAnimationDriver m_Driver;
-    // An animation that never ends, which `steady_time` starts. While it runs the driver ticks all the time, and an animation
-    // that starts is not credited with the virtual time that went by while none ran (Qt gives it all the time since the driver
-    // last ticked, so a hold started after the test had advanced the clock by a second would be at its end after one frame).
-    // A QML Timer is ticked by the driver too while it runs, so it is off unless a test asks.
+    // An animation that never ends, which `steady_time` starts. While it runs the driver ticks all the time, and an
+    // animation that starts is not credited with the virtual time that went by while none ran (Qt gives it all the time
+    // since the driver last ticked, so a hold started after the test had advanced the clock by a second would be at its
+    // end after one frame). A QML Timer is ticked by the driver too while it runs, so it is off unless a test asks.
     QVariantAnimation m_KeepAlive;
     QQmlEngine m_Engine;
     std::unique_ptr<QQuickWindow> m_Window = std::make_unique<QQuickWindow>();
@@ -431,9 +431,17 @@ void UiRig::type(const QString& text)
     QCoreApplication::processEvents();
 }
 
-void UiRig::key(Qt::Key key)
+void UiRig::key(Qt::Key key, Qt::KeyboardModifiers modifiers)
 {
-    QTest::keyClick(m_Impl->m_Window.get(), key);
+    QTest::keyClick(m_Impl->m_Window.get(), key, modifiers);
+    QCoreApplication::processEvents();
+}
+
+void UiRig::right_click(QQuickItem* item, std::optional<QPointF> at)
+{
+    layout();
+    const QPointF where = item->mapToScene(at.value_or(QPointF(item->width() / 2, item->height() / 2)));
+    QTest::mouseClick(m_Impl->m_Window.get(), Qt::RightButton, Qt::NoModifier, where.toPoint());
     QCoreApplication::processEvents();
 }
 

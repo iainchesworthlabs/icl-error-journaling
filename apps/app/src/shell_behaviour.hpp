@@ -11,6 +11,11 @@
 class QObject;
 class QWindow;
 
+namespace ej::bridge
+{
+struct PlatformServices;
+}
+
 namespace ej::app
 {
 
@@ -46,6 +51,9 @@ public:
     /// Whether a file that the system opens in the application is a copy made for it, as on a phone, or the person's
     /// own.
     [[nodiscard]] virtual bool opened_files_are_copies() const = 0;
+
+    /// Before anything uses the services of the platform: replaces the ones that this system has an own version of.
+    virtual void adapt(ej::bridge::PlatformServices& services) = 0;
 
     /// The initial properties of the window: the place it had last time, and where the shell gets the setup files that
     /// the system opens. `setup_files` is the `SetupFiles`, which the phone's file chooser listens to itself.

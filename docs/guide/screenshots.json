@@ -30,6 +30,11 @@
     {"file": "new-day", "state": "NewDay", "mode": "light"},
     {"file": "history", "state": "History", "mode": "light"},
     {"file": "past-log", "state": "PastLogReview", "mode": "light"},
-    {"file": "delete-log", "state": "DeleteLog", "mode": "light"}
+    {"file": "delete-log", "state": "DeleteLog", "mode": "light"},
+    {"file": "error-counts", "state": "ErrorCounts", "mode": "light"},
+    {"file": "csv-export", "state": "CsvExport", "mode": "light"},
+    {"file": "entry-details", "state": "EntryDetails", "mode": "light"},
+    {"file": "error-type-edit", "state": "ErrorTypeDetails", "mode": "light"},
+    {"file": "board-for", "state": "BoardLocations", "mode": "light"}
   ]
 }

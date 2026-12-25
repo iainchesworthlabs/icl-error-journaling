@@ -25,7 +25,7 @@ struct AboutFacts
     bool m_Dirty = false;  ///< A tracked file differed from that commit when the program was built.
     QString m_Ref;         ///< The tag or branch; empty when neither is known.
     QString m_BuildDate;   ///< The date of the commit in UTC, or $SOURCE_DATE_EPOCH, or "unknown".
-    QString m_Platform;    ///< "ios", or "desktop-stub" where the bridge is a stub.
+    QString m_Platform;    ///< "ios", or "desktop" on a computer.
     QString m_Storage;     ///< The storage backend, such as "sqlite".
     QString m_QtVersion;   ///< The Qt the program is running on.
     QString m_SourceUrl;   ///< Where the source code is.

@@ -89,6 +89,12 @@ Item {
     // The setup files that the system opens in the application (SetupFiles), for a platform whose file chooser only shows
     // dialogs. Null: the chooser gives them too, as on a phone.
     property var openedFiles: null
+    // What waits to be copied or saved, on a system without a share sheet (ShareDesk). Null where the system has one.
+    property var shareDesk: null
+    // The system has a menu bar outside the window (a Mac), which is filled with the actions of ShellKeys.
+    property bool menuBarWanted: false
+    // The app runs on a computer: its texts say what a mouse does (Words).
+    property bool computer: false
     // The QmlBridge: the haptics, the share sheet and the accessibility settings.
     required property var bridge
     // The file chooser that import and export go through. The platform's own unless the test of the shell gives it another.
@@ -305,6 +311,95 @@ Item {
             settingsScreen.popToRoot();
     }
 
+    // ---- the keys of a computer (ShellKeys) ----
+
+    // A menu of a row is open: its own keys come first.
+    readonly property bool menuOpen: Overlay.overlay !== null && Overlay.overlay.visible
+    // Nothing is over the window that has to be answered first.
+    readonly property bool uncovered: !windowHost.modalOpen && !menuOpen && !importFlow.active
+
+    // The page of the log that is in view: the log beside the board when there is one, or Review, which is shown for it.
+    function withLog(use: var): void {
+        const pane = isBoardTab(currentTab) ? logScreen.logPane : null;
+        if (pane !== null) {
+            use(pane);
+            return;
+        }
+        selectTab(reviewIndex);
+        // The Review tab is made when it is first shown, and its button has a place after the next layout.
+        Qt.callLater(() => use(reviewStack.get(0) as Review));
+    }
+
+    // Escape: typing ends first, and the next press goes back, as the control at the top left of the page does.
+    function goBack(): void {
+        if (Keyboard.focusedInput(root) !== null) {
+            Keyboard.dismiss(root, null);
+            return;
+        }
+        if (currentTab === historyIndex && historyScreen !== null && historyScreen.reviewShown) {
+            historyScreen.closeReview();
+            return;
+        }
+        backControl(windowHost)?.leadingTriggered();
+    }
+
+    // The title bar in view that has an action at its left, or null.
+    function backControl(item: Item): NavBar {
+        if (!item.visible)
+            return null;
+        const bar = item as NavBar;
+        if (bar !== null)
+            return bar.leadingText.length > 0 ? bar : null;
+        for (let i = item.children.length - 1; i >= 0; --i) {
+            const found = backControl(item.children[i]);
+            if (found !== null)
+                return found;
+        }
+        return null;
+    }
+
+    ShellKeys {
+        id: shellKeys
+
+        objectName: "shellKeys"
+        ready: root.uncovered && !root.detailsOpen && !root.firstLaunchShown
+        importReady: root.uncovered && !root.detailsOpen
+        hasLog: root.timeline.entryCount > 0
+        canUndo: root.undo.active && !root.undo.undoing
+        canGoBack: root.uncovered && !root.firstLaunchShown
+        tabs: tabBar.tabs
+        onTabRequested: position => root.selectTab(root.tabAt(position))
+        onNoteRequested: {
+            if (!root.isBoardTab(root.currentTab))
+                root.selectTab(root.logIndex);
+            logScreen.focusNote();
+        }
+        onUndoRequested: root.undo.undo()
+        onFindRequested: {
+            root.selectTab(root.reviewIndex);
+            Qt.callLater(() => (root.reviewStack.get(0) as Review).find());
+        }
+        onCopyRequested: root.withLog(page => page.copyAll())
+        onShareRequested: root.withLog(page => page.startShare())
+        onImportRequested: root.fileChooser.chooseToOpen()
+        onExportRequested: root.fileChooser.chooseToSave(SetupFile.defaultFileName)
+        onAboutRequested: {
+            root.selectTab(root.settingsIndex);
+            Qt.callLater(() => root.settingsScreen.showAbout());
+        }
+        onGuideRequested: root.urlOpener.open(HelpTopics.siteUrl + HelpTopics.guidePath)
+        onBackRequested: root.goBack()
+    }
+
+    Loader {
+        objectName: "menuBarLoader"
+        active: root.menuBarWanted
+
+        sourceComponent: AppMenuBar {
+            keys: shellKeys
+        }
+    }
+
     implicitWidth: Theme.frame.width
     implicitHeight: Theme.frame.height
 
@@ -382,6 +477,12 @@ Item {
     }
 
     Binding {
+        target: Words
+        property: "computer"
+        value: root.computer
+    }
+
+    Binding {
         target: Theme
         property: "reduceMotion"
         value: root.bridge.reduceMotion
@@ -418,6 +519,7 @@ Item {
     Connections {
         function onActiveFocusItemChanged(): void {
             Qt.callLater(root.checkKeyboard);
+            Keyboard.revealControl(root.Window.window.activeFocusItem);
         }
 
         target: root.Window.window
@@ -730,7 +832,7 @@ Item {
             target: root.openedFiles
         }
 
-        // The new-day alert is after the Other picker, so that it is over everything. It follows `day.promptVisible`.
+        // The new-day alert is after the Other picker, so that it is over everything but the share sheet. It follows `day.promptVisible`.
         sheets: [
             OtherPicker {
                 id: otherPicker
@@ -758,6 +860,11 @@ Item {
             NewDay {
                 objectName: "newDay"
                 day: root.day
+            },
+            // The share sheet of Windows and Linux. Last, because the new-day alert can ask for a share.
+            SharePanel {
+                objectName: "sharePanel"
+                desk: root.shareDesk
             }
         ]
     }

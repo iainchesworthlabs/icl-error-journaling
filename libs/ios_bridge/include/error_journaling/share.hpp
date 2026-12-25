@@ -34,7 +34,10 @@ struct ShareAnchor
 /// What to share: exactly one of the two members is set.
 struct ShareRequest
 {
-    std::string m_Text;           ///< The export text, UTF-8. Empty when sharing a file.
+    std::string m_Text; ///< The export text, UTF-8. Empty when sharing a file.
+    /// The name to offer when the text is saved as a file ("field-test-2026-11-07.txt"). A system sheet does not use
+    /// it.
+    std::string m_FileName;
     std::filesystem::path m_File; ///< A file to share (the configuration export). Empty when sharing text.
     /// The control the popover points at. Unset points it at the whole view, which is what a share without a control to
     /// point at (a prompt, the setup export) gets.

@@ -41,23 +41,37 @@ icl_relax_generated_warnings(ej_app_root)
 set(ej_shell_platform mobile)
 if(NOT IOS AND NOT ANDROID)
     set(ej_shell_platform desktop)
-    set(ej_desktop_platform posix)
-    if(ICL_PLATFORM STREQUAL "windows")
-        set(ej_desktop_platform windows)
+    # The directories of src/desktop/platform and tests/desktop/platform: one for the system, and posix/ for what the Mac
+    # and Linux have in common.
+    set(ej_desktop_platforms ${ICL_PLATFORM})
+    if(NOT ICL_PLATFORM STREQUAL "windows")
+        list(APPEND ej_desktop_platforms posix)
     endif()
     find_package(Qt6 6.9 REQUIRED COMPONENTS Gui)
     file(GLOB ej_desktop_sources CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/*.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/*.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/platform/${ej_desktop_platform}/*.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/*.hpp")
+    foreach(platform IN LISTS ej_desktop_platforms)
+        file(GLOB ej_desktop_platform_sources CONFIGURE_DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/platform/${platform}/*.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/platform/${platform}/*.mm")
+        list(APPEND ej_desktop_sources ${ej_desktop_platform_sources})
+    endforeach()
     add_library(ej_desktop STATIC ${ej_desktop_sources})
     add_library(error_journaling::desktop ALIAS ej_desktop)
     target_include_directories(ej_desktop PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>")
     target_compile_features(ej_desktop PUBLIC cxx_std_23)
     target_link_libraries(ej_desktop
-        PUBLIC ej_storage Qt6::Gui
+        PUBLIC ej_storage ej_ios_bridge Qt6::Gui
         PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
     icl_relax_generated_warnings(ej_desktop)
+    if(ICL_PLATFORM STREQUAL "macos")
+        # Objective-C++ with reference counting, for the share menu.
+        set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/src/desktop/platform/macos/share_menu.mm"
+            PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+        target_link_libraries(ej_desktop
+            PRIVATE "$<LINK_LIBRARY:FRAMEWORK,AppKit>" "$<LINK_LIBRARY:FRAMEWORK,UniformTypeIdentifiers>")
+    endif()
 endif()
 
 # Where the data is kept differs on Windows only.

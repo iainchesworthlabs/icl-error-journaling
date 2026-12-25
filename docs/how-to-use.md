@@ -72,6 +72,8 @@ description: "How to use Field Test in three steps: set up the board, double-tap
 <li><a href="../guide/setup/#note-templates">Note templates</a><p>Tap a chip above the note field to add a line to the log.</p></li>
 <li><a href="../guide/todays-details/#when-the-software-version-changes">Changing the software version during the day</a><p>The entries before the change keep the previous version.</p></li>
 <li><a href="../guide/history/">Past logs</a><p>All past logs stay on your device until you delete them.</p></li>
+<li><a href="../guide/history/#export-as-csv">A CSV file for a spreadsheet</a><p>Share the entries of several days in one file.</p></li>
+<li><a href="../guide/logging/#log-from-outside-the-app">The Action Button and the Lock Screen</a><p>On iPhone and iPad, log an error without the board.</p></li>
 <li><a href="../guide/setup-file/">A setup file for a team</a><p>For the person who prepares the setup for a team.</p></li>
 </ul>
 </div></section>

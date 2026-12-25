@@ -180,6 +180,31 @@ signals:
     void failed(const QString& message);
 };
 
+/// The calls of `ShareDesk` that the share sheet of a computer makes.
+class FakeDesk : public QObject
+{
+    Q_OBJECT
+
+public:
+    Q_INVOKABLE void copy()
+    {
+        m_Calls.append(QStringLiteral("copy"));
+    }
+    Q_INVOKABLE void saveTo(const QUrl& place)
+    {
+        m_Calls.append(QStringLiteral("save ") + place.fileName());
+    }
+    Q_INVOKABLE void cancel()
+    {
+        m_Calls.append(QStringLiteral("cancel"));
+    }
+
+    QStringList m_Calls;
+
+signals:
+    void asked(bool isText, const QString& fileName);
+};
+
 QVariant role_of(const QAbstractItemModel& model, int row, const char* role)
 {
     const QHash<int, QByteArray> names = model.roleNames();
@@ -609,6 +634,32 @@ TEST_CASE("app.opened_file: a setup file that the system opens on a computer is 
     CHECK(app.need(QStringLiteral("writeFailedBanner"))->property("message").toString() ==
           QStringLiteral("The file could not be read."));
     CHECK(app.shown(QStringLiteral("writeFailedBanner")));
+}
+
+TEST_CASE(
+    "app.share_sheet: on a computer without a share sheet a text can be copied, and a sheet that is closed cancels",
+    "[ui][app]")
+{
+    App app;
+    FakeDesk desk;
+    REQUIRE(app.shell->setProperty("shareDesk", QVariant::fromValue<QObject*>(&desk)));
+    CHECK_FALSE(app.shown(QStringLiteral("shareSheetCopy")));
+
+    emit desk.asked(true, QStringLiteral("field-test-2026-11-07.txt"));
+    app.play();
+    CHECK(app.shown(QStringLiteral("shareSheetCopy")));
+    CHECK(app.shown(QStringLiteral("shareSheetSave")));
+    CHECK(desk.m_Calls.isEmpty());
+    app.tap(QStringLiteral("shareSheetCopy"));
+    app.play();
+    CHECK(desk.m_Calls == QStringList{QStringLiteral("copy")});
+    CHECK_FALSE(app.shown(QStringLiteral("shareSheetCopy")));
+
+    emit desk.asked(true, QStringLiteral("field-test-2026-11-07.txt"));
+    app.play();
+    REQUIRE(QMetaObject::invokeMethod(app.need(QStringLiteral("shareSheet")), "close"));
+    app.play();
+    CHECK(desk.m_Calls == QStringList{QStringLiteral("copy"), QStringLiteral("cancel")});
 }
 
 TEST_CASE("app.navigation: each tab shows its screen, a tab that is tapped again goes back to its first page, and the "
@@ -3966,4 +4017,37 @@ TEST_CASE("fold.state_kept: a fold or unfold on the Interactions board loses no 
         CHECK(app.need(QStringLiteral("interactionsStripTitle"))->property("text").toString() ==
               QStringLiteral("Observations"));
     }
+}
+
+TEST_CASE("shell.keys: the keys of a computer go through the tabs, the log and back", "[ui][shell][keys]")
+{
+    App app;
+    app.load();
+    app.ui.key(Qt::Key_3, Qt::ControlModifier);
+    app.play();
+    CHECK(app.current_tab() == 2);
+    app.ui.key(Qt::Key_N, Qt::ControlModifier);
+    app.play();
+    CHECK(app.current_tab() == 0);
+    QObject* typed = app.ui.window().activeFocusItem();
+    REQUIRE(typed != nullptr);
+    CHECK(typed->property("inputMethodHints").isValid());
+
+    // Escape ends the typing first, and has nowhere to go from the first page of a tab.
+    app.ui.key(Qt::Key_Escape);
+    CHECK(app.ui.window().activeFocusItem() != typed);
+    app.ui.key(Qt::Key_Escape);
+    CHECK(app.current_tab() == 0);
+
+    // A page of Settings goes back to the list.
+    app.ui.key(Qt::Key_Comma, Qt::ControlModifier);
+    app.play();
+    CHECK(app.current_tab() == 3);
+    QQuickItem* settings = app.need(QStringLiteral("settingsScreen"));
+    REQUIRE(QMetaObject::invokeMethod(settings, "showAbout"));
+    app.play();
+    REQUIRE(settings->property("depth").toInt() == 2);
+    app.ui.key(Qt::Key_Escape);
+    app.play();
+    CHECK(settings->property("depth").toInt() == 1);
 }

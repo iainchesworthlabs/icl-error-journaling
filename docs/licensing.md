@@ -16,7 +16,7 @@ page names the licence and opens its full text from the bundled notices.
 | Build number | iOS: `ERROR_JOURNALING_IOS_BUILD_NUMBER`, the same value as `CFBundleVersion` (the project version when empty). Elsewhere `$GITHUB_RUN_NUMBER`, else `unknown` |
 | Commit, branch or tag | `git rev-parse --short=7 HEAD`, `git describe --tags --exact-match`, the branch; else `$GITHUB_SHA` and `$GITHUB_REF_NAME`; else `unknown` and nothing |
 | Date | `$SOURCE_DATE_EPOCH`, else the date of the commit, else `unknown`. Never the time of the build |
-| Platform, storage | the bridge (`ios` or `desktop-stub`) and `storage::backend_name()` |
+| Platform, storage | the bridge (`ios` or `desktop`) and `storage::backend_name()` |
 | Qt | `qVersion()` at run time |
 | Source address | `HOMEPAGE_URL` of `project()` |
 | Components and texts | `tools/licences/notices.py`, below |

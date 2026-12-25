@@ -127,6 +127,7 @@ EditorPage {
 
             // What a template is for, in one sentence.
             Text {
+                textFormat: Text.PlainText
                 objectName: "introText"
                 x: Theme.space.tileGap / 2
                 width: parent.width - 2 * x
@@ -134,7 +135,7 @@ EditorPage {
                 font: Theme.font.description.font
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Theme.font.description.linePitch
-                text: qsTr("Templates are quick notes that you log frequently. Tap a template on the Log screen and answer one question.")
+                text: Words.forInput(qsTr("Templates are quick notes that you log frequently. Tap a template on the Log screen and answer one question."))
                 wrapMode: Text.WordWrap
             }
 
@@ -165,7 +166,7 @@ EditorPage {
                 border: true
                 label: qsTr("Question to ask")
                 text: root.draftPrompt
-                hint: qsTr("The app shows this question when you tap the chip.")
+                hint: Words.forInput(qsTr("The app shows this question when you tap the chip."))
                 onTextEdited: text => {
                     root.promptEdited = true;
                     root.draftPrompt = text;
@@ -186,7 +187,7 @@ EditorPage {
                 border: true
                 label: qsTr("Line in the log")
                 text: root.draftLine
-                hint: qsTr("The app writes this text. Tap Insert answer to put %1 in the line.").arg(root.answerToken)
+                hint: Words.forInput(qsTr("The app writes this text. Tap Insert answer to put %1 in the line.")).arg(root.answerToken)
                 errorText: root.draftLine.length > 0 ? root.patternMessage : ""
                 inputMethodHints: Qt.ImhNoPredictiveText
                 onTextEdited: text => {
@@ -210,7 +211,7 @@ EditorPage {
                 iconKind: "plus"
                 text: qsTr("Insert answer")
                 accessibleName: qsTr("Insert answer")
-                Accessible.description: qsTr("Puts %1 in the line at the cursor. When you tap the chip, the answer that you type replaces %1.").arg(root.answerToken)
+                Accessible.description: Words.forInput(qsTr("Puts %1 in the line at the cursor. When you tap the chip, the answer that you type replaces %1.")).arg(root.answerToken)
                 onClicked: lineField.insertAtCursor(root.answerToken)
             }
 

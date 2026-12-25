@@ -42,6 +42,12 @@ Window {
     property QtObject exportPreferences: null
     // The setup files that the system opens in the application (SetupFiles). Null on a phone: its file chooser has them.
     property QtObject openedFiles: null
+    // What waits to be copied or saved, on a system without a share sheet (ShareDesk). Null where the system has one.
+    property QtObject shareDesk: null
+    // The system has a menu bar outside the window (a Mac), which the shell fills.
+    property bool menuBarWanted: false
+    // The app runs on a computer, so its texts are for a mouse.
+    property bool computer: false
     // The pages over several days behind History (ErrorCountsModel, CsvExportModel). Null: no row for the page.
     property QtObject errorCounts: null
     property QtObject csvExport: null
@@ -90,6 +96,9 @@ Window {
         interactionBoard: root.interactionBoard
         exportPreferences: root.exportPreferences
         openedFiles: root.openedFiles
+        shareDesk: root.shareDesk
+        menuBarWanted: root.menuBarWanted
+        computer: root.computer
         errorCounts: root.errorCounts
         csvExport: root.csvExport
         logRequests: root.logRequests
