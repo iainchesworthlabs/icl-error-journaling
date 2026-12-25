@@ -563,3 +563,18 @@ TEST_CASE("shell.observations_tab: the fifth tab is a page tab named Observation
         CHECK(icon->property("known").toBool());
     }
 }
+
+TEST_CASE("tab_bar.keys: the arrow keys move the focus along the tabs, and Return selects", "[ui][tab_bar][keys]")
+{
+    UiRig rig;
+    QQuickItem* bar = load_bar(rig);
+    tab_item(rig, QStringLiteral("tabLog"))->forceActiveFocus(Qt::TabFocusReason);
+    rig.key(Qt::Key_Left);
+    CHECK(tab_item(rig, QStringLiteral("tabLog"))->hasActiveFocus());
+    rig.key(Qt::Key_Right);
+    CHECK(tab_item(rig, QStringLiteral("tabReview"))->hasActiveFocus());
+    // Going there does not select it.
+    CHECK(bar->property("currentIndex").toInt() == 0);
+    rig.key(Qt::Key_Return);
+    CHECK(bar->property("currentIndex").toInt() == 1);
+}

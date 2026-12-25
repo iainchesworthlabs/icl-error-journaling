@@ -7,7 +7,7 @@ layout: prose
 ---
 # Privacy
 
-Last changed: 18 November 2026.
+Last changed: 23 December 2026.
 
 **Field Test does not collect data about you.** It has no accounts, no analytics, no advertising and no crash
 reporting. It does not send data over the internet. This page explains this in more detail.
@@ -69,14 +69,35 @@ you unlock the device for the first time.
 
 ## What leaves your device
 
-Only the data that you send, and only to the location that you select:
+Only the data that you send, and only to the location that you select. The profiler is the one exception:
 
 - **Share.** When you share a log, the share sheet of the system opens. You select where the log goes, for example a chat app,
   email or Files. The developer does not get it.
 - **Copy.** When you copy a log, it goes to your clipboard.
 - **Export a setup file.** The file goes to the location where you save it or send it.
+- **[Profiling](#profiling), from version 1.1.** Only while the profiler is on, a computer on the same network can read times
+  and data about your device.
 - **Open a link.** The app has links to the pages of the project (this site and the source code). A link opens in your
-  browser, and the browser makes the connection. The app does not make a connection.
+  browser, and the browser makes the connection. The app does not make a connection to the internet.
+
+## Profiling
+
+From version 1.1, Field Test has a profiler for the persons who develop the app. The Tracy program, on a computer on the
+same network, can read how much time each part of the app uses. When a computer connects, the profiler sends this data to it:
+
+- Times, and the names of the parts of the app.
+- The processor, the memory and the system version of your device.
+- The name of your device and the name of the user account, if the system gives them. On a computer, these can include your name.
+
+The profiler does not send your logs, your notes, your setup or the names of people in them. While it is on, the app also announces
+itself on that network, and any computer on that network can connect. The profiler does not use the internet.
+
+- **App Store version:** the profiler is off. To turn it on, open Settings, then About Field Test. Tap the version
+  to open the changelog, and tap the heading of the newest version five times. Go back, open Developer, and turn on
+  Profiling. The app keeps this switch in a small file of its own.
+- **TestFlight test versions:** the profiler is on. You can turn it off on the same page.
+
+While the profiler is on, iOS asks if the app can use your local network. The app operates correctly if you do not allow it.
 
 ## Your device backup
 

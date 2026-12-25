@@ -203,12 +203,13 @@ Sheet {
             }
 
             Text {
+                textFormat: Text.PlainText
                 objectName: "personPickerUnavailable"
                 width: parent.width
                 visible: !root.people.available
                 color: Theme.colour.textSecondary
                 font: Theme.font.bodySmall.font
-                text: qsTr("The list of people is not available at this time. Tap Skip to keep this observation as it is.")
+                text: Words.forInput(qsTr("The list of people is not available at this time. Tap Skip to keep this observation as it is."))
                 wrapMode: Text.WordWrap
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
