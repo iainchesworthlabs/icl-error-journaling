@@ -155,7 +155,7 @@ apps/app/             ej_app: the Qt Quick application (executable error-journal
   src/desktop/        ej_desktop, not built for a phone: running_copy.* (one copy for each data folder), day_turn.* (the day
                       check in a window that stays open), session_end.* (the draft is kept at sign-out), window_memory.*
                       (the size and place). platform/<system>/ holds the signals, the right to come to the
-                      front and the Mac's share menu (share_menu.mm); posix/ is for the Mac and Linux
+                      front, the Mac's share menu (share_menu.mm) and whether there is a menu bar; posix/ is for the Mac and Linux
   src/                main.cpp (builds the root and hands the models to QML), app_root.* (`ej_app_root`: the composition root,
                       the product's environment and the opening of the store), qt_clipboard.* (the QtGui clipboard)
   src/viewmodel/      ej_viewmodel: the thin QObject layer between the core and storage and QML (Stage 3), namespace
@@ -359,6 +359,11 @@ Windows and Linux have no share sheet for a desktop program. There `ShareDesk` (
 `Share`, and `qml/platform/desktop/SharePanel.qml` asks: copy the text, or save it as a file. Both count as shared, so the screens and
 `ShareService` are the same everywhere. A Mac shows the system's share menu (`make_share_menu`), with the same two entries added,
 because the menu has none that saves a file.
+
+The keys and the mouse need no question about the platform either: a phone or a tablet with a keyboard has them too. A control that
+takes a tap also takes the Tab key, Return and Space, and shows a `FocusRing`. `SwipeRow` opens `RowMenu` on a right click, with the
+actions of its swipe. The keys of the whole window are the actions of `qml/shell/ShellKeys.qml`, which only say what was asked for;
+`AppShell` answers them. On a Mac `AppMenuBar` shows the same actions in the system's menu bar (`has_menu_bar`).
 
 ## Platform code
 

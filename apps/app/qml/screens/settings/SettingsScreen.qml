@@ -92,6 +92,13 @@ Item {
         stack.push(component, properties);
     }
 
+    // The About page, over the list.
+    function showAbout(): void {
+        popToRoot();
+        if (about !== null)
+            stack.push(aboutPage);
+    }
+
     function popPage(): void {
         stack.pop();
     }

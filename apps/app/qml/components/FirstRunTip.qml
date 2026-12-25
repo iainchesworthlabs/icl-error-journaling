@@ -108,7 +108,16 @@ Item {
             height: Theme.size.minTouchTarget
             Accessible.role: Accessible.Button
             Accessible.name: root.closeLabel
+            Accessible.focusable: true
             Accessible.onPressAction: root.closeRequested()
+            activeFocusOnTab: true
+            Keys.onReturnPressed: root.closeRequested()
+            Keys.onSpacePressed: root.closeRequested()
+
+            FocusRing {
+                target: closeButton
+                shown: closeButton.activeFocus
+            }
 
             TapHandler {
                 onTapped: root.closeRequested()

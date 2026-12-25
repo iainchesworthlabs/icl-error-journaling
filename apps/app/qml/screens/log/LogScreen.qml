@@ -364,6 +364,14 @@ Item {
         }
     }
 
+    // The note field, for the key that asks for it.
+    function focusNote(): void {
+        composer.focusField();
+    }
+
+    // The log beside the board, or null where the window has no room for it.
+    readonly property LogPane logPane: logPaneLoader.item as LogPane
+
     // A row of the log pane was tapped: Edit entry opens on it, in the sheet that a hold uses (made at the first need).
     function openEdit(entryId: string): void {
         editLoader.active = true;

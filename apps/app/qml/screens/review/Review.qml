@@ -173,6 +173,16 @@ Item {
         filterOpen = !filterOpen;
     }
 
+    // Opens the filter with its field ready to type in: the key that finds something in the log.
+    function find(): void {
+        filterOpen = true;
+        list.positionViewAtBeginning();
+        findRequested();
+    }
+
+    // The field is in the header of the list, which a function of the page cannot name.
+    signal findRequested
+
     // A button of the filter, black and white like the list: a pill with a hairline border, or, for a toggle that is on, filled
     // with the text colour so that it reads without colour (NFR-07). It is 32 pt high and 44 pt to touch.
     component FilterAction: Item {
@@ -729,6 +739,14 @@ Item {
                                 colour: Theme.colour.reviewTextSecondary
                             }
 
+                            Connections {
+                                function onFindRequested(): void {
+                                    fieldInput.forceActiveFocus();
+                                }
+
+                                target: root
+                            }
+
                             TextInput {
                                 id: fieldInput
 
@@ -773,6 +791,14 @@ Item {
                                 Accessible.focusable: true
                                 Accessible.ignored: !visible
                                 Accessible.onPressAction: root.filter.text = ""
+                                activeFocusOnTab: visible
+                                Keys.onReturnPressed: root.filter.text = ""
+                                Keys.onSpacePressed: root.filter.text = ""
+
+                                FocusRing {
+                                    target: fieldClear
+                                    shown: fieldClear.activeFocus
+                                }
 
                                 TapHandler {
                                     enabled: fieldClear.visible

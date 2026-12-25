@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
 import QtQuick
 import ErrorJournalingApp
 
@@ -18,6 +19,11 @@ import ErrorJournalingApp
 // in the accessibility tree, named after the row ("Copy, 10:20 Stopped Responding"), that a screen reader reaches without a
 // swipe. They sit under the row and are activated where they are; the swipe is the shortcut for a finger.
 //
+// Mouse and keys. A right click opens a RowMenu with the same three actions, and so does the menu key, or Shift+F10, on the row
+// that has the focus. On that row Return and Space open it, Delete (and Backspace, which is the delete key of a Mac) deletes it,
+// the keys for a copy copy it when the first action is a copy (`copyKeys`), and Up and Down go to the row before and after it.
+// Copy and Delete under a closed row are not stops of the Tab key: nothing shows there.
+//
 // Layout: the content sits 13 pt from the top and the bottom (Theme.font.rowText, 15 pt with a 1.35 line height, is the
 // text of the design; `verticalPadding` sets another), and the row is at least `minimumHeight` (48; Theme.size.rowHeightTall,
 // 60, for History). The separator runs the full width of the card; a screen sets `showDivider: false` on the last row of a
@@ -32,6 +38,10 @@ Item {
     property string copyText: qsTr("Copy")
     property string deleteText: qsTr("Delete")
     property bool showCopy: true
+    // What the menu calls `activated`.
+    property string openText: qsTr("Edit")
+    // The first action is a copy, so the keys for a copy do it. False for a list that uses it for something else.
+    property bool copyKeys: true
     // The surface of the row. Review is black and white, so its screen passes the review surface.
     property color surface: Theme.colour.surface
     // The row is open (its actions are shown). A swipe sets it; a screen sets it to false to close the row.
@@ -78,7 +88,7 @@ Item {
         // 76 pt, wider for a long word, and never more than two fifths of the row.
         width: Math.min(rowWidth * 0.4, Math.max(Theme.size.minTouchTarget + 2 * Theme.space.screenMargin, metrics.advanceWidth + 2 * Theme.space.rowPadding))
         height: rowHeight
-        activeFocusOnTab: true
+        activeFocusOnTab: action.armed
 
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("%1, %2").arg(action.label).arg(action.rowName)
@@ -122,15 +132,17 @@ Item {
         Keys.onSpacePressed: action.triggered()
     }
 
+    // The type of the row's face, by which `focusRow` knows the next row of the list from anything else that takes the focus.
+    component Face: Rectangle {}
+
     // The row itself.
-    Rectangle {
+    Face {
         id: face
 
         objectName: "face"
         width: parent.width
         height: parent.height
         color: root.pressed ? Theme.colour.primaryTint : root.surface
-
         Accessible.role: Accessible.Button
         Accessible.name: root.accessibleName
         Accessible.focusable: true
@@ -182,9 +194,76 @@ Item {
             }
         }
 
+        TapHandler {
+            objectName: "swipeMenuTap"
+            // A finger has no right button, and a handler that hears it takes the tap from the one above.
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            acceptedButtons: Qt.RightButton
+            onTapped: eventPoint => root.openMenu(eventPoint.position.x, eventPoint.position.y)
+        }
+
         activeFocusOnTab: true
         Keys.onReturnPressed: root.activated()
         Keys.onSpacePressed: root.activated()
+        Keys.onUpPressed: event => event.accepted = root.focusRow(false)
+        Keys.onDownPressed: event => event.accepted = root.focusRow(true)
+        Keys.onPressed: event => root.takeKey(event)
+
+        // The line of the keyboard focus, inside the row because the row is clipped.
+        FocusRing {
+            target: face
+            shown: face.activeFocus
+        }
+    }
+
+    Component {
+        id: menuComponent
+
+        RowMenu {
+            openText: root.openText
+            copyText: root.copyText
+            deleteText: root.deleteText
+            showCopy: root.showCopy
+            copyKeys: root.copyKeys
+            onOpenRequested: root.activated()
+            onCopyRequested: root.copyRequested()
+            onDeleteRequested: root.deleteRequested()
+            onClosed: destroy()
+        }
+    }
+
+    // The menu is made when it is asked for, so a list of rows pays nothing for it.
+    function openMenu(x: real, y: real): void {
+        root.revealed = false;
+        (menuComponent.createObject(root) as RowMenu)?.popup(face, x, y);
+    }
+
+    function takeKey(event: KeyEvent): void {
+        const isMenuKey = event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier));
+        if (event.isAutoRepeat)
+            return;
+        if (isMenuKey) {
+            root.openMenu(Theme.space.rowPadding, face.height / 2);
+        } else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
+            // The row may go, and the focus with it: it moves to a neighbour first.
+            if (!root.focusRow(true))
+                root.focusRow(false);
+            root.deleteRequested();
+        } else if (root.showCopy && root.copyKeys && event.matches(StandardKey.Copy)) {
+            root.copyRequested();
+        } else {
+            return;
+        }
+        event.accepted = true;
+    }
+
+    // Gives the keyboard focus to the row after this one, or before it. False when there is none next to it.
+    function focusRow(forward: bool): bool {
+        const next = face.nextItemInFocusChain(forward) as Face;
+        if (next === null || next === face)
+            return false;
+        next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+        return true;
     }
 
     // The actions, at the right edge.

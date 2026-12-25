@@ -176,6 +176,11 @@ Item {
             if (button.enabled)
                 button.activated();
         }
+        activeFocusOnTab: true
+        border.width: button.activeFocus ? Theme.border.otherWidth : 0
+        border.color: Theme.colour.primaryText
+        Keys.onReturnPressed: button.activated()
+        Keys.onSpacePressed: button.activated()
 
         Column {
             id: content
@@ -256,6 +261,15 @@ Item {
                     Accessible.checked: tile.selected
                     Accessible.focusable: true
                     Accessible.onPressAction: root.activate(tile)
+                    activeFocusOnTab: !tile.isOther
+                    Keys.onReturnPressed: root.activate(tile)
+                    Keys.onSpacePressed: root.activate(tile)
+
+                    FocusRing {
+                        target: tile
+                        reach: Theme.miniBoard.ringGap + root.outlineWidth
+                        shown: tile.activeFocus
+                    }
 
                     // The model put the type that was asked to move where it was asked to go: the selection goes with it.
                     onTypeIdChanged: {
@@ -574,6 +588,8 @@ Item {
                 }
 
                 Item {
+                    id: doneButton
+
                     objectName: "miniDone"
                     width: parent.width
                     height: Theme.size.chipHeight
@@ -581,6 +597,14 @@ Item {
                     Accessible.name: qsTr("Done")
                     Accessible.focusable: true
                     Accessible.onPressAction: root.selectedPosition = 0
+                    activeFocusOnTab: true
+                    Keys.onReturnPressed: root.selectedPosition = 0
+                    Keys.onSpacePressed: root.selectedPosition = 0
+
+                    FocusRing {
+                        target: doneButton
+                        shown: doneButton.activeFocus
+                    }
 
                     Text {
                         anchors.centerIn: parent

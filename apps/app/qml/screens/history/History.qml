@@ -518,7 +518,9 @@ Item {
 
                         objectName: "historySwipe"
                         accessibleName: line.rowName
+                        openText: qsTr("Open")
                         copyText: qsTr("Share")
+                        copyKeys: false
                         showCopy: root.share.available
                         minimumHeight: Theme.size.rowHeightTall
                         // 8 pt above and below the two lines of text, as the design has them.

@@ -90,8 +90,10 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible: root.pressed
-        color: Theme.colour.primaryTint
+        visible: root.pressed || root.activeFocus
+        color: root.pressed ? Theme.colour.primaryTint : "transparent"
+        border.width: root.activeFocus ? Theme.border.otherWidth : 0
+        border.color: Theme.colour.primaryText
         topLeftRadius: root.isFirst ? Theme.radius.groupedList : 0
         topRightRadius: root.isFirst ? Theme.radius.groupedList : 0
         bottomLeftRadius: root.isLast ? Theme.radius.groupedList : 0
