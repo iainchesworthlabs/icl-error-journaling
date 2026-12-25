@@ -12,15 +12,23 @@ This page has short answers. For more data, follow the links to the Guide.
 ## Price and devices
 
 **Is there an Android version?**
-: No. Field Test is for iPhone and iPad.
+: No. Field Test is for iPhone, iPad, Mac, Windows and Linux. See [Downloads](downloads.md).
 
 **Is there a subscription?**
-: No. You pay 6.99 USD one time. There are no in-app purchases. The App Store shows the price in your country.
+: No. For iPhone, iPad and Mac, you pay 6.99 USD one time. One purchase is for all three. There are no in-app purchases. The App Store shows the price in your country. For Windows and Linux, the app is free.
 
 **Can I try it before I pay?**
-: No. You must pay for the app before you download it. There is a free [sample setup file](index.md#try) for the app. The names in it are not real.
+: On Windows and Linux, the app is free. On iPhone, iPad and Mac, you must pay for the app before you download it. There is a free [sample setup file](index.md#try) for the app. The names in it are not real.
+
+**How do I update the app?**
+: The App Store updates the app on iPhone, iPad and Mac. On Windows and Linux, download the new version and install it. See [Downloads](downloads.md#update).
+
+**Can I use the same logs on my phone and my computer?**
+: No. Each device keeps its own logs. You can use the same setup file on all your devices.
 
 ## Logging
+
+These answers use the words for a touch screen. For the mouse and the keys, see [Field Test on a computer](guide/computer.md).
 
 **Why does one tap not log an error?**
 : You must double-tap a tile to log an error. Thus, an accidental touch does not make an entry. One tap shows the hint "Double-tap to log". See [A day of logging](guide/logging.md#log-an-error-double-tap).
@@ -63,6 +71,6 @@ This page has short answers. For more data, follow the links to the Guide.
 : In History, swipe the log left and tap Delete. You cannot get a deleted log back.
 
 **Is there a backup of my logs?**
-: If the backup of your device is on, it includes the files of the app. This backup is in your account. See [Privacy](privacy.md).
+: If the backup of your device is on, it includes the files of the app. On Windows and Linux, make sure that your backup includes the folder of the app. See [Privacy](privacy.md).
 
 For all the questions, see [Questions and answers](guide/faq.md) in the Guide.

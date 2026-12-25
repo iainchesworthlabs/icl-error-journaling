@@ -21,6 +21,7 @@ guide covers using the app and, for people who prepare setups or read the shared
 | Know what a setting does | [Settings](settings.md) |
 | Know where my data is, and what a repair means | [Where your data is kept](your-data.md) |
 | Find a word I do not know | [Glossary](glossary.md) |
+| Use the app on Mac, Windows or Linux | [Field Test on a computer](computer.md) |
 | Fix a problem | [Troubleshooting](troubleshooting.md) |
 | Get a short answer | [Questions and answers](faq.md) |
 

@@ -51,6 +51,7 @@ nav:
       - Start:
           - Getting started: guide/getting-started.md
           - Quick reference: guide/quick-reference.md
+          - Field Test on a computer: guide/computer.md
       - Use:
           - Setting up the board: guide/setup.md
           - A day of logging: guide/logging.md

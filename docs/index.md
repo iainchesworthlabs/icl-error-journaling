@@ -1,8 +1,8 @@
 ---
 template: marketing.html
 title: Field Test
-title_tag: "Field Test: a session error log for iPhone and iPad"
-description: "Log the errors that occur in software and hardware tests, and share the day's log as plain text. No account, no internet, no tracking. For iPhone and iPad."
+title_tag: "Field Test: a session error log for phone, tablet and computer"
+description: "Log the errors that occur in software and hardware tests, and share the day's log as plain text. No account, no internet, no tracking. For iPhone, iPad, Mac, Windows and Linux."
 ---
 <section class="icl-hero icl-hero--app"><div class="icl-wrap"><div class="icl-hero__grid">
 <div>
@@ -12,9 +12,10 @@ description: "Log the errors that occur in software and hardware tests, and shar
 <div class="icl-actions" id="get">
 <!-- OWNER DECISION: Apple's App Store badge (its artwork, unmodified) can replace this link. -->
 <a class="icl-button" href="https://apps.apple.com/app/id6833719819">Get it on the App Store</a>
+<a class="icl-button" href="downloads/">Download for Windows and Linux</a>
 <a class="icl-button" href="how-to-use/">How to use it</a>
 </div>
-<p class="icl-hero__meta">iPhone and iPad &middot; 6.99 USD, once &middot; No account &middot; No connection necessary &middot; Data Not Collected</p>
+<p class="icl-hero__meta">iPhone, iPad and Mac: 6.99 USD, once &middot; Windows and Linux: free &middot; No account &middot; No connection necessary &middot; No data collected</p>
 </div>
 <figure class="icl-device"><img src="guide/img/log-board.png" width="402" height="874" alt="The Log screen: a purple card for UNIT-27 at North Site, two chips (Began task, Entered room), a note box, and a board of coloured tiles including Wrong Response, with a message that says Stopped Responding logged at 10:20."></figure>
 </div></div></section>
@@ -87,18 +88,19 @@ description: "Log the errors that occur in software and hardware tests, and shar
 <section class="icl-section"><div class="icl-wrap ft-two">
 <div>
 <h2>Privacy</h2>
-<p>Field Test has no account, no analytics, no advertising and no crash reporting, and the app does not use the internet. Your logs stay on your device, and the data protection of the device keeps them safe. They go out of the app only when you share or copy them. The App Store lists the app as Data Not Collected.</p>
+<p>Field Test has no account, no analytics, no advertising and no crash reporting, and the app does not use the internet. Your logs stay on your device, and only you select where they go. They go out of the app only when you share or copy them. The App Store lists the app as Data Not Collected.</p>
 <p><a href="privacy/">Read the privacy page</a>. The source code is public. Its licence is the GNU General Public License, version 3 or later.</p>
 </div>
 <div>
 <h2>One price, no subscription</h2>
-<p>You pay 6.99 USD one time. There are no in-app purchases. The app operates on iPhone and iPad with iOS 18.0 or later. The App Store shows the price in your country.</p>
+<p>For iPhone, iPad and Mac, you pay 6.99 USD one time on the App Store. One purchase is for all three. There are no in-app purchases. The App Store shows the price in your country.</p>
+<p>For Windows and Linux, the app is a free download. The <a href="downloads/">Downloads</a> page has the system requirements.</p>
 </div>
 </div></section>
 
 <section class="icl-section icl-section--tint" id="try"><div class="icl-wrap">
 <h2>Try the sample setup</h2>
-<p>Download a sample setup file. The names in it are not real: the tester is Sam Example, the unit is UNIT and the location is North Site. The board has sample error types, for example Wrong Response. When you open the file on your phone, Field Test asks you to confirm the import. The file does not contain logs.</p>
+<p>Download a sample setup file. The names in it are not real: the tester is Sam Example, the unit is UNIT and the location is North Site. The board has sample error types, for example Wrong Response. When you open the file on your device, Field Test asks you to confirm the import. The file does not contain logs.</p>
 <p><a class="icl-button" href="demo/demo-setup.ejconfig">Download the sample setup</a></p>
 </div></section>
 

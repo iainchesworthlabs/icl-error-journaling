@@ -11,7 +11,7 @@ Every page:
 - has a <title>, exactly one <h1>, lang="en-AU" on the Field Test pages, and a canonical address;
 - links to a file that exists, with an anchor that exists in it. Links that start with "/" are the company shell's
   (/, /support/, /assets/v1/...) and are not followed, but none of them may start with /field-test/ (the pages must work
-  under a preview address, so the pages of this site use relative links). An absolute link is allowed to GitHub and to gnu.org only.
+  under a preview address, so the pages of this site use relative links). An absolute link is allowed to the hosts in ALLOWED_HOSTS only.
 
 The Field Test pages (tools/docs/theme/marketing.html), which run under a preview that blocks every script, also have
 
@@ -37,9 +37,9 @@ from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXED = ["index.html", "privacy/index.html", "support/index.html", "guide/index.html", "demo/demo-setup.ejconfig",
-         "how-to-use/index.html", "features/index.html", "faq/index.html", "whats-new/index.html",
+         "downloads/index.html", "how-to-use/index.html", "features/index.html", "faq/index.html", "whats-new/index.html",
          "accessibility/index.html", "press/index.html", "theme.css"]
-ALLOWED_HOSTS = {"apps.apple.com", "github.com", "www.gnu.org"}
+ALLOWED_HOSTS = {"apps.apple.com", "buymeacoffee.com", "github.com", "www.gnu.org"}
 # Pictures that still show an old name of the app ("CS Bingo Board"): not for the Field Test pages until they are re-rendered
 # (the owner does that on a Mac with Qt; docs/guide/screenshots.json lists them). Remove a name here when it is done.
 STALE_PICTURES = {"first-launch.png"}
