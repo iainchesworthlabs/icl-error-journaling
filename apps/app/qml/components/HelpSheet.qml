@@ -83,7 +83,7 @@ Sheet {
                         textFormat: Text.StyledText
                         color: Theme.colour.textPrimary
                         font: Theme.font.body.font
-                        text: modelData
+                        text: Words.forInput(modelData)
                     }
                 }
             }

@@ -150,7 +150,7 @@ Sheet {
                 border: true
                 label: qsTr("Line in the log")
                 text: root.draftLine
-                hint: qsTr("Optional. To log only the name, keep this field empty. Tap Insert person to put %1 in the line.").arg(root.personToken)
+                hint: Words.forInput(qsTr("Optional. To log only the name, keep this field empty. Tap Insert person to put %1 in the line.")).arg(root.personToken)
                 errorText: root.lineMessage
                 inputMethodHints: Qt.ImhNoPredictiveText
                 onTextEdited: text => {

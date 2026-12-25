@@ -83,7 +83,7 @@ Column {
                         textFormat: Text.PlainText
                         color: Theme.colour.textPrimary
                         font: Theme.font.body.font
-                        text: change.modelData
+                        text: Words.forInput(change.modelData)
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text
                     }

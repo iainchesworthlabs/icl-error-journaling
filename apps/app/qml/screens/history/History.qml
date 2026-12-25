@@ -184,7 +184,7 @@ Item {
         if (token.length === 0)
             return;
         root.deleteToken = token;
-        root.deleteMessage = qsTr("%1, %2, %3. The app removes it from this phone. You cannot get it back.").arg(longDate).arg(root.placeSentence(unit, location)).arg(entries);
+        root.deleteMessage = Words.forInput(qsTr("%1, %2, %3. The app removes it from this phone. You cannot get it back.")).arg(longDate).arg(root.placeSentence(unit, location)).arg(entries);
         deleteAlert.open();
     }
 
@@ -518,7 +518,9 @@ Item {
 
                         objectName: "historySwipe"
                         accessibleName: line.rowName
+                        openText: qsTr("Open")
                         copyText: qsTr("Share")
+                        copyKeys: false
                         showCopy: root.share.available
                         minimumHeight: Theme.size.rowHeightTall
                         // 8 pt above and below the two lines of text, as the design has them.

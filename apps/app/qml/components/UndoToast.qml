@@ -174,7 +174,14 @@ Item {
                 Accessible.name: qsTr("Undo, %1").arg(root.text)
                 Accessible.ignored: !root.active
                 Accessible.focusable: true
-                Accessible.onPressAction: {
+                Accessible.onPressAction: undoButton.undo()
+                activeFocusOnTab: root.active
+                border.width: undoButton.activeFocus ? Theme.border.otherWidth : 0
+                border.color: Theme.colour.toastAccent
+                Keys.onReturnPressed: undoButton.undo()
+                Keys.onSpacePressed: undoButton.undo()
+
+                function undo(): void {
                     if (!root.undoing)
                         root.undoRequested();
                 }

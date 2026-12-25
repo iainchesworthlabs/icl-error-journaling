@@ -111,7 +111,7 @@ SettingsPage {
         target: root.settings
 
         function onWriteFailed(operation: string, text: string): void {
-            root.show(text);
+            root.show(Words.forInput(text));
         }
     }
 
@@ -255,7 +255,7 @@ SettingsPage {
             font: Theme.font.footnote.font
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.font.footnote.linePitch
-            text: board.selectedPosition > 0 ? qsTr("Tap a tile to select it. To move the tile, hold and drag it, or use the buttons. Each type keeps its colour.") : qsTr("Hold and drag a tile to move it. Tap a tile to change its error type. Tap + to add an error type. Each type keeps its colour.")
+            text: board.selectedPosition > 0 ? Words.forInput(qsTr("Tap a tile to select it. To move the tile, hold and drag it, or use the buttons. Each type keeps its colour.")) : Words.forInput(qsTr("Hold and drag a tile to move it. Tap a tile to change its error type. Tap + to add an error type. Each type keeps its colour."))
             wrapMode: Text.WordWrap
         }
 

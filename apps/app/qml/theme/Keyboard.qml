@@ -101,12 +101,28 @@ QtObject {
         const margin = Theme.space.screenMargin + Theme.space.sectionGap;
         const top = field.mapToItem(flick.contentItem, 0, 0).y;
         const bottom = top + field.height;
-        const lowest = -flick.topMargin;
-        const highest = Math.max(lowest, flick.contentHeight + flick.bottomMargin - flick.height);
+        // A list that has laid out only some of its rows starts at `originY` and not at 0.
+        const lowest = flick.originY - flick.topMargin;
+        const highest = Math.max(lowest, flick.originY + flick.contentHeight + flick.bottomMargin - flick.height);
         if (bottom + margin > flick.contentY + flick.height)
             flick.contentY = Math.min(highest, bottom + margin - flick.height);
         if (top - margin < flick.contentY + covered)
             flick.contentY = Math.max(lowest, top - margin - covered);
+    }
+
+    // The same for a control that the Tab key or an arrow key has reached: the nearest Flickable round it shows it. A text field
+    // is left to its own screen, which knows the on-screen keyboard and the bars.
+    function revealControl(control: Item): void {
+        if (control === null || isTextInput(control))
+            return;
+        for (let owner = control.parent; owner !== null; owner = owner.parent) {
+            const flick = owner as Flickable;
+            if (flick !== null) {
+                if (flick.interactive)
+                    reveal(flick, control, 0);
+                return;
+            }
+        }
     }
 
     // The same for the text field that has the focus, when it is in the Flickable: for a Flickable that gets shorter when the

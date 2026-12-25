@@ -2,6 +2,7 @@
 #include "shell_behaviour.hpp"
 
 #include "desktop/day_turn.hpp"
+#include "desktop/menu_bar.hpp"
 #include "desktop/running_copy.hpp"
 #include "desktop/session_end.hpp"
 #include "desktop/share_desk.hpp"
@@ -66,6 +67,8 @@ public:
         m_Memory = std::make_unique<desktop::WindowMemory>(QDir(m_Folder).filePath(QStringLiteral("window-state.ini")));
         QVariantMap properties = m_Memory->properties();
         properties.insert(QStringLiteral("openedFiles"), QVariant::fromValue(&setup_files));
+        properties.insert(QStringLiteral("computer"), true);
+        properties.insert(QStringLiteral("menuBarWanted"), desktop::has_menu_bar());
         if (m_ShareDesk != nullptr)
         {
             QQmlEngine::setObjectOwnership(m_ShareDesk, QQmlEngine::CppOwnership);
