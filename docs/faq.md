@@ -53,6 +53,9 @@ These answers use the words for a touch screen. For the mouse and the keys, see 
 **What is in the shared log?**
 : The log has a header, then one line for each entry. See [How to use](how-to-use.md).
 
+**Can I open my logs in a spreadsheet?**
+: Yes. In History, tap Export as CSV. See [History](guide/history.md#export-as-csv).
+
 **Does Copy log identify a log as shared?**
 : No. Only Share log does this.
 

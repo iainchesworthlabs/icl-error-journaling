@@ -111,7 +111,7 @@ class GuideScreenshotsCheck(unittest.TestCase):
         self.assertTrue(any("log-tap-hint is not used" in p for p in found))
 
     def test_missing_alt_text_is_found(self) -> None:
-        self.change_page("history.md", "![History: logs grouped by date. Each row shows the unit and place, the number of entries and Shared with a time, or Not shared.](img/history.png)", "![History](img/history.png)")
+        self.change_page("history.md", "![History: the rows Error counts and Export as CSV, then the logs grouped by date. Each row shows the unit and location, the number of entries and Shared with a time, or Not shared.](img/history.png)", "![History](img/history.png)")
         self.assertTrue(any("needs alt text" in p for p in self.problems()))
 
     def test_an_image_outside_img_is_found(self) -> None:

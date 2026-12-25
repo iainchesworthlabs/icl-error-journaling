@@ -1,58 +1,60 @@
 # Where your data is kept
 
-This page says what Field Test keeps on your phone, how it protects an entry from being lost, and what happens when the app
-did not close properly. For what leaves the phone, and what does not, read [Privacy](../privacy.md); this page does not
-repeat it.
+This page tells you what Field Test keeps on your phone, how it protects your entries, and what occurs when the app stops
+incorrectly. For the data that goes out of the phone, read [Privacy](../privacy.md).
 
 ## What is on the phone
 
-Everything is in the space the system gives the app, on your phone or tablet. Other apps cannot read it. The app keeps:
+All the data is in the storage that the system gives to the app, on your phone or tablet. Other apps cannot read it. The app
+keeps:
 
-- **Your logs**: each day's entries and the day's details.
-- **Your setup**: the error types, places, note templates, observation types and preferences.
-- **The people list**, if you use Observations, in a file of its own.
-- **A note you started and did not add**, so that it is there when you come back.
+- **Your logs**: the entries and the details of each day.
+- **Your setup**: the error types, locations, note templates, observation types and preferences.
+- **The people list**, if you use Observations. It is in a different file.
+- **A note that you started and did not add**, so that you can continue it.
 
-The files use the system's data protection: they stay locked after a restart until the phone is first unlocked. A log
-leaves the phone only when you share it or copy it.
+The files use the data protection of the system. After the phone starts again, the files stay locked until you unlock the phone
+for the first time. A log goes out of the phone only when you share it, copy it or export it as a CSV file.
+
+On iPhone and iPad, the app also gives the names of your error types to the system. The Shortcuts app and Siri use them to show
+you a list. The app does not give your logs to the system.
 
 ## How an entry is saved
 
-The app keeps each log in two forms: a database, and a **journal**, a file of records that the app only adds to. When you
-double-tap a tile, the app writes the entry's record to the journal and makes sure it has reached the phone's storage
-**before** it writes the entry to the database. It shows the entry as logged only when both are done.
+The app keeps each log in two forms: a database and a **journal**. A journal is a file of records, and the app only adds records
+to it. When you double-tap a tile, the app writes the record of the entry to the journal. It makes sure that the record is in the
+storage of the phone **before** it writes the entry to the database. The app shows the entry as logged only after these two steps
+are complete.
 
-That order is why the app never shows an entry as logged before it is saved, and why [“… wasn't saved”](troubleshooting.md)
-appears if the write fails: nothing was added, and you tap the tile again.
+Thus, the app does not show an entry as logged before it is saved. If the app cannot write the entry, it shows the message
+[“The app did not save …”](troubleshooting.md#the-app-did-not-save). Then you double-tap the tile again.
 
 ## When the app did not close properly
 
-A phone that runs out of battery, or an app that is stopped in the middle of a write, can leave the database and the journal
-out of step. Every time the app starts, before the board appears, it checks them against each other:
+If the phone has no battery power, or if the app stops while it writes, the database and the journal can be different. Each time
+that the app starts, it compares them before it shows the board:
 
-| What the app finds | What it does | What you see |
+| What the app finds | What the app does | What you see |
 |---|---|---|
-| Nothing wrong | Nothing | Nothing |
-| The database is behind the journal | Brings the database up to date from the journal | Possibly [“Your log was repaired”](troubleshooting.md#your-log-was-repaired) |
-| The database is damaged or missing | Builds a new one from the journals, and puts the damaged files in a quarantine folder | “Your log was repaired” |
-| A journal ends with half a record | Cuts off the half record | Nothing, or “Your log was repaired” |
-| Some records are damaged | Rebuilds from the records that are good, and says how many were skipped | A message that says some entries could not be recovered |
-| The open log cannot be recovered | Starts a new, empty log | A message that says so |
+| No problem | No change | No message |
+| The journal has records that are not in the database | Adds the records to the database | Possibly [“The app repaired your log”](troubleshooting.md#the-app-repaired-your-log) |
+| The database is damaged or missing | Makes a new database from the journals, and puts the damaged files in a quarantine folder | “The app repaired your log” |
+| The last record of a journal is not complete | Removes that record | No message, or “The app repaired your log” |
+| Some records are damaged | Makes the log again from the good records | A message with the number of records that the app could not read |
+| The app cannot repair the open log | Starts a new, empty log | A message that tells you this |
 
-The files that the app replaces go to a folder called `quarantine` in the app's storage. The app does not delete a file
-from a quarantine folder one by one. It keeps the newest five quarantine folders and removes older ones. The folders stay
-on the phone and are not sent anywhere.
+The app puts the files that it replaces in a folder with the name `quarantine` in its storage. It keeps the newest five quarantine
+folders and removes the older ones. The folders stay on the phone, and the app does not send them.
 
-After a repair, open **Review** and read the last few entries against what you remember. The app rebuilds from what it had
-saved, so an entry that was never saved cannot come back.
+After a repair, open **Review** and make sure that the last entries are correct. The app can get back only the entries that it
+saved.
 
 ## Deleting
 
-- **A day's log:** delete it in History. A deleted log cannot be brought back.
-- **Everything:** delete the app. Its logs, setup and settings go with it.
+- **The log of one day:** delete it in History. You cannot get a deleted log back.
+- **All the data:** delete the app. This also deletes its logs, its setup and its settings.
 
 ## Backups
 
-The app's files are part of the phone's normal backup, if you have one on, under your own account. The app leaves none of
-them out. The developer cannot see the backup. A copy in a backup stays until the backup is replaced or deleted. See
-[Privacy](../privacy.md#your-device-backup).
+If the backup of the phone is on, it includes all the files of the app. The backup is in your account, and the developer cannot see
+it. A copy in a backup stays there until you replace or delete the backup. See [Privacy](../privacy.md#your-device-backup).

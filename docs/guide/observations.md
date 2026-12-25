@@ -1,68 +1,67 @@
 # Observations
 
-Observations is an optional second board. Use it for what you did around the unit, as well as what went wrong: who you
-paired with, which task you began, which room you entered. It is **off** until you turn it on, and while it is off the app works as it
-always has.
+Observations is an optional second board. Use it for the work that you did near the unit. For example, log the
+person that you paired with, the task that you started, or the room that you entered. It is **off** until you set it to on.
 
-This page is the overview. The steps are in the pages it links to.
+This page is a summary. The other pages have the procedures.
 
 ## How it differs from the Errors board
 
 | | Errors board | Observations board |
 |---|---|---|
-| What it logs | What went wrong | What you did or saw |
-| Tile types | Error types | Observation types, which you make yourself |
-| After a double-tap | Logged at once | Logged at once, or asks who or for an answer if the type's line has a place for one |
+| What it logs | The errors that occurred | The work that you did, or what you saw |
+| Tile types | Error types | Observation types, which you make |
+| After a double-tap | The app logs the error immediately | The app logs the observation immediately. If the line of the type has a person or an answer, the app then asks for it |
 | Line in the shared log | `10:05 T| Wrong Response` | `10:12 Paired with A.S.` |
-| Read by the ticket indexer | Yes, by the `T|` marker | No: the line has no `T|` |
-| In the totals line | Counted | Not counted |
+| The ticket indexer reads it | Yes, by the `T|` marker | No. The line has no `T|` |
+| In the totals | On the **Totals** line | On a different line, **Observations** |
 
-The header card, the note box and the **Last** bar are the same on both boards, so there is one note draft, and **Last**
-shows the latest entry of either kind.
+The header card, the note field and the **Last** bar are the same on the two boards. Thus, there is only one draft of a note,
+and **Last** shows the latest entry from the two boards.
 
 ## Turn it on
 
-In **Settings**, turn on **Second board: Observations**. A fifth tab appears, and the first tab is now called **Errors**.
-Turning it off hides the board and the tab. Nothing is deleted: the entries stay in the log, in Review and in History.
-[Setting up the board](setup.md#the-second-board-observations-optional) has the steps.
+In **Settings**, set **Second board: Observations** to on. A fifth tab shows, and the name of the first tab becomes
+**Errors**. When you set it to off, the app hides the board and the tab. It does not delete the entries. They stay in the log,
+in Review and in History. [Setting up the board](setup.md#the-second-board-observations-optional) has the procedure.
 
-The app has no observation types of its own. Until you make one, or import a setup file that brings some, the board is
-empty.
+The app does not contain observation types. The board is empty until you make a type or import a setup file that has types.
 
 ## Observation types and their lines
 
-Each type has a name and, if you want, a **line in the log**:
+Each type has a name. It can also have a **line in the log**:
 
-- `[person]` in the line asks who it was, after you double-tap. “Paired with [person]” writes “Paired with Alex Sample”.
-- `[answer]` in the line asks for a word or two. “Began task [answer]” writes “Began task 1”.
-- A line with neither never asks anything. With no line, the log shows the name of the type.
+- If the line has `[person]`, the app asks for the person after you double-tap. “Paired with [person]” becomes “Paired with
+  Alex Sample”.
+- If the line has `[answer]`, the app asks for a short answer. “Began task [answer]” becomes “Began task 1”.
+- If the line has none of these, the app does not show a question. If there is no line, the log shows the name of the type.
 
-[Setting up the Observations board](setup.md#setting-up-the-observations-board) has the editor. A setup file can bring
-observation types too, as `observation_types` ([The setup file](setup-file.md#observation-types)).
+[Setting up the Observations board](setup.md#setting-up-the-observations-board) explains the editor. A setup file can also
+contain observation types, as `observation_types` ([The setup file](setup-file.md#observation-types)).
 
 ## People
 
-The list of people is optional, and it stays on the phone. It is never part of a setup file, and the app never fills it
-in. [People](setup.md#people) in the setup page covers adding, renaming, retiring and forgetting a person.
+The list of people is optional, and it stays on the phone. It is not in a setup file, and the app does not add names to it.
+[People](setup.md#people) on the setup page tells you how to add, rename, retire and forget a person.
 
-What a shared log shows for a person follows **Names in shared logs**:
+**Names in shared logs** controls how a shared log shows a person:
 
-| Setting | Writes |
+| Setting | Text in the log |
 |---|---|
 | Initials (the default) | `A.S.` |
 | Full name | `Alex Sample` |
 | Someone | `someone` |
 
-**Review** and the **Observations** board always show the full name, because they never leave the phone. A person you have
-forgotten reads “someone”. A type that asks for a person, with none chosen, reads “(person not set)”.
+**Review** and the **Observations** board always show the full name, because they stay on the phone. A person that you forgot
+with **Forget** shows as “someone”. If a type asks for a person and you did not select one, the line shows “(person not set)”.
 
 ## Review and sharing
 
-An observation is a line of its own in [Review](sharing.md#observations-in-review). Tap it to change the observation, the
-people, the answer, the time or the note. The shared text for observations is described in
-[The shared log format](shared-log-format.md#an-observation).
+An observation has its own line in [Review](sharing.md#observations-in-review). Tap it to change the observation, the
+people, the answer, the time or the note. [The shared log format](shared-log-format.md#an-observation) explains the shared
+text of an observation.
 
 ## What it does not do
 
-It does not keep a list of people outside the phone, count observations in the totals, or add anything to the lines the
-ticket indexer reads. A log with no observations looks exactly as it did before the board existed.
+Observations does not keep a list of people outside the phone. It does not change the lines that the ticket indexer reads. If
+a log has no observations, its text is the same as when the board is off.

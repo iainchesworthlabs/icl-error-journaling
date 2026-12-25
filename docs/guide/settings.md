@@ -1,65 +1,69 @@
 # Settings
 
-What each setting does, its default, and where to read more. The list is by purpose and not by where a row sits on the
-screen, because the screen changes more often than the meaning.
+This page explains each setting and its default. The groups on this page can be different from the groups on the screen.
 
 ## Who you are
 
-| Setting | What it does | Default |
+| Setting | Function | Default |
 |---|---|---|
-| **Tester** | Your name, at the top of every log you share | Asked on first launch |
-| **Unit prefix** | The letters before a unit's number, for example `UNIT`. You type the number in Today's details | Asked on first launch |
-| **Number suffixes** | The words offered after a unit number, such as `prod` and `dev`. **None** is always the first choice | `prod` and `dev` |
+| **Tester** | Your name, at the top of each log that you share | You enter it the first time that you open the app |
+| **Unit prefix** | The letters before the number of a unit, for example `UNIT`. You type the number in Today's details | You enter it the first time that you open the app |
+| **Number suffixes** | The options that you can add after a unit number, for example `prod` and `dev`. The first option is always **None** | `prod` and `dev` |
 
-[Today's details](todays-details.md) shows how the three come together as `UNIT-27-prod`.
+[Today's details](todays-details.md) shows how these three become `UNIT-27-prod`.
 
 ## What you log
 
-| Setting | What it does | More |
+| Setting | Function | More |
 |---|---|---|
-| **Error types** | The whole list of what you can log. The first 11 are the board; the rest are under **Other…** | [Setting up the board](setup.md#error-types) |
-| **Your board** | Which type is on which tile | [Setting up the board](setup.md#your-board) |
-| **Locations** | The places Today's details offers | [Setting up the board](setup.md#locations-and-number-suffixes) |
-| **Note templates** | The chips above the note field. Each asks a question and writes the line for you | [Setting up the board](setup.md#note-templates) |
+| **Error types** | All the errors that you can log. The first 11 are on the board. The other types are in **Other…** | [Setting up the board](setup.md#error-types) |
+| **Board for** | The locations that use the board that you see: all locations, or one | [Setting up the board](setup.md#a-board-for-one-location) |
+| **Your board** | The type of each tile | [Setting up the board](setup.md#your-board) |
+| **Locations** | The options for Location in Today's details | [Setting up the board](setup.md#locations-and-number-suffixes) |
+| **Note templates** | The chips above the note field. Each chip asks a question and adds a line to the log | [Setting up the board](setup.md#note-templates) |
 
-A type you **retire** leaves the board and **Other…**, and stays on the entries already logged.
+When you **retire** a type, the app removes it from the board and from **Other…**. The type stays on the entries that you logged
+before.
 
 ## What the shared log says
 
-| Setting | What it does | Default |
+| Setting | Function | Default |
 |---|---|---|
-| **Include a totals line** | Ends a shared log with the count of each error type | Off |
-| **Time format** | 24-hour or 12-hour, with or without seconds. It applies to every log, earlier days too | 24-hour, no seconds |
-| **Error prefix** | The marker before each error line. Change it only if the tool that reads your log expects another. **Reset to T\|** puts it back | `T\|` |
-| **Names in shared logs** | How a person's name is written when a log leaves the phone: Initials, Full name or Someone | Initials |
+| **Include a totals line** | Adds the count of each error type and each observation type at the end of a shared log | Off |
+| **Time format** | 24-hour or 12-hour, with or without seconds. All your logs use this format, also past logs | 24-hour, no seconds |
+| **Error prefix** | The marker before each error. Change it only if the tool that reads your log uses a different marker. **Reset to T\|** sets it to the default | `T\|` |
+| **Names in shared logs** | How a shared log or a CSV file shows the name of a person: Initials, Full name or Someone | Initials |
 
-[The shared log format](shared-log-format.md) shows what each of these changes in the text.
+[The shared log format](shared-log-format.md) shows how these settings change the text.
 
 ## The second board
 
-| Setting | What it does | Default |
+| Setting | Function | Default |
 |---|---|---|
 | **Second board: Observations** | Shows the Observations board and its tab | Off |
-| **Observation types** | The tiles of that board and the line each writes | None: the app has no types of its own |
-| **People** | The list of names an observation can use | Empty |
+| **Observation types** | The tiles of that board, and the line for each tile | None. The app does not contain observation types |
+| **People** | The names for an observation | Empty |
 
-[Observations](observations.md) is the overview.
+[Observations](observations.md) has a summary.
 
 ## Setup files
 
-**Import or export** moves your setup between phones, or restores it. Importing replaces your setup and touches no logs.
-[Rolling out to a team](rolling-out.md) covers sending one to other people.
+**Import or export** moves your setup to a different phone, or gets it back from a file. An import replaces your setup, but your
+logs do not change. [Rolling out to a team](rolling-out.md) tells you how to send a setup to other people.
 
 ## Help and about
 
-- **Quick help** opens short answers that work without a connection. Each topic ends with a link to this guide.
-- **User guide**, **Support** and **Privacy** open pages of this site in your browser. The app itself makes no connection:
-  the browser does.
-- **About Field Test** lists the version of the app and, under **This build**, the commit. Give both to Support when you
-  report a problem. It also lists the open-source components and their licences, and links to the source code.
+- **Quick help** has short answers that you can read without a connection. Each topic has a link to this guide.
+- **User guide**, **Support** and **Privacy** open pages of this site in your browser. The browser makes the connection. The app
+  does not.
+- **About Field Test** shows the version of the app. The commit is in the **This build** group. When you report a problem, send
+  these two values to Support. Tap **Version** to see the changes in each version. After an update, the app also shows these
+  changes one time. The page also has the open-source components with their licences, and a link to the source code.
+- **Developer** is a page for the people who develop the app. It is on the About page of a TestFlight version, and has the switch
+  for the [profiler](../privacy.md#profiling).
 
 ## What is not a setting
 
-- There is no account, and nothing to sign in to.
-- There is no setting for syncing, backup or sending data anywhere, because the app does none of those.
-- The time of an entry comes from the phone's clock. You can change an entry's time in [Review](sharing.md#review).
+- There is no account, and you do not sign in.
+- There are no settings for cloud sync or backup, because the app does not have these functions.
+- The time of an entry comes from the clock of the phone. You can change the time of an entry in [Review](sharing.md#review).

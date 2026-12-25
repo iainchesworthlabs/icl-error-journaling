@@ -59,6 +59,8 @@ Open **Review**. Then click **Share log**.
 - **On Windows and Linux,** select **Copy the text** or **Save as a text file**. The app then shows the log as **Shared**. If you
   close the sheet or the save window, the log stays **Not shared**.
 
+**Export as CSV** in History operates in the same way: the share menu opens on a Mac, and you save the file on Windows and Linux.
+
 **Copy log** operates as on a phone: it does not identify the log as shared.
 
 ## Open a setup file
