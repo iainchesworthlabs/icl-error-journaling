@@ -885,10 +885,10 @@ Item {
                     }
 
                     Text {
-                        textFormat: Text.PlainText
                         id: hint
 
                         objectName: "reviewHint"
+                        textFormat: Text.PlainText
                         visible: parent.hintShown
                         width: parent.width
                         topPadding: Theme.space.sectionGap
