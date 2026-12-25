@@ -15,6 +15,9 @@
    The version before the suffix must equal `VERSION` in `project()` in `CMakeLists.txt` and `version`
    in `vcpkg.json`; the Release workflow stops at its first job when it does not, so change them in the
    pull request that assembles the changelog.
+   Then push a branch at the same commit, `git push origin 'v1.2.0^{}:refs/heads/release/1.2.0'`, and delete it when the
+   release run is complete. GitHub refuses the last step of the run (HTTP 403) when a workflow file at the tag is on no branch
+   in that version, which happens when `develop` changes a workflow before `main` moves.
 4. The Release workflow archives the source at the tag (the only asset of the GitHub release) and, when
    `SIGN_IOS_UPLOAD` is `true`, builds, signs and uploads the iOS application to TestFlight (below). No desktop package
    is released yet: `desktop-build.yml` builds unsigned ones to try (`docs/plan/desktop.md`).
