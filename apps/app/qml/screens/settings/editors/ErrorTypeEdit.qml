@@ -304,7 +304,7 @@ Sheet {
                 objectName: "colourGroup"
                 width: parent.width
                 title: qsTr("Colour")
-                footer: !root.adding ? "" : root.targetPosition > 0 ? qsTr("The app puts it on the board at position %1.").arg(root.targetPosition) : qsTr("The board is full. Thus, the app puts the type in Other. To put it on the board, tap a tile in Settings.")
+                footer: !root.adding ? "" : root.targetPosition > 0 ? qsTr("The app puts it on the board at position %1.").arg(root.targetPosition) : Words.forInput(qsTr("The board is full. Thus, the app puts the type in Other. To put it on the board, tap a tile in Settings."))
                 surface: Theme.colour.surfaceRaised
 
                 Item {

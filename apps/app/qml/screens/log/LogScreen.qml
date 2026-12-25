@@ -448,7 +448,8 @@ Item {
         // failure as a write failure of "recordError", which is ignored here so that two banners do not appear.
         function onRecordFailed(errorTypeId: string, errorTypeName: string, title: string, message: string): void {
             root.failureTitle = title;
-            root.failureMessage = message;
+            // The first of these words is the app's own; the name of the error type comes after it.
+            root.failureMessage = message.replace("Double-tap", Words.forInput("Double-tap"));
         }
         function onWriteFailed(operation: string, message: string): void {
             if (operation !== "recordError" && operation !== "recordInteraction")
@@ -657,7 +658,7 @@ Item {
             sourceComponent: FirstRunTip {
                 objectName: "logFirstRunTip"
                 title: qsTr("Three things to know")
-                message: qsTr("Double-tap a tile to log it.\nHold a tile to log it with a note.\nTo remove the entry, tap Undo on the message.")
+                message: Words.forInput(qsTr("Double-tap a tile to log it.\nHold a tile to log it with a note.\nTo remove the entry, tap Undo on the message."))
                 closeLabel: qsTr("Close")
                 onCloseRequested: root.help.closeTip()
             }
@@ -795,7 +796,7 @@ Item {
             anchors.topMargin: Theme.space.sectionGap
             visible: root.onInteractions
             Accessible.role: Accessible.Heading
-            Accessible.name: qsTr("Observations board. Swipe here to switch to the Errors board.")
+            Accessible.name: Words.forInput(qsTr("Observations board. Swipe here to switch to the Errors board."))
             Accessible.onPressAction: root.boardSwitchRequested("errors")
 
             // The contents are made only on the Interactions board, so the Errors board pays two items for the strip (perf.scene).
@@ -826,12 +827,13 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.space.tileGap / 2
                         anchors.verticalCenter: parent.verticalCenter
                         color: Theme.colour.textSecondary
                         font: Theme.font.footnote.font
-                        text: qsTr("Swipe here to switch to Errors")
+                        text: Words.forInput(qsTr("Swipe here to switch to Errors"))
                         elide: Text.ElideLeft
                         width: Math.min(implicitWidth, parent.width / 2)
                         horizontalAlignment: Text.AlignRight

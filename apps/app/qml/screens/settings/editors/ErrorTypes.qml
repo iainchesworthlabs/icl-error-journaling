@@ -63,7 +63,7 @@ SheetHost {
                 root.noticeText = qsTr("%1 is on the first empty tile.").arg(name);
             } else {
                 root.noticeTitle = qsTr("Added to Other");
-                root.noticeText = qsTr("The board is full. Thus, %1 is in Other. To put it on the board, tap a tile in Settings.").arg(name);
+                root.noticeText = Words.forInput(qsTr("The board is full. Thus, %1 is in Other. To put it on the board, tap a tile in Settings.")).arg(name);
             }
             Accessible.announce(qsTr("%1. %2").arg(root.noticeTitle).arg(root.noticeText));
         }

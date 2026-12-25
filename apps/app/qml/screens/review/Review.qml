@@ -885,6 +885,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: hint
 
                         objectName: "reviewHint"
@@ -897,7 +898,7 @@ Item {
                         font: Theme.font.footnote.font
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Theme.font.footnote.linePitch
-                        text: qsTr("Tap a line to edit it. Swipe left to show Copy and Delete.")
+                        text: Words.forInput(qsTr("Tap a line to edit it. Swipe left to show Copy and Delete."))
                         wrapMode: Text.WordWrap
                         // For a finger: a screen reader has each row as a button, and Copy and Delete as buttons under it.
                         Accessible.ignored: true
