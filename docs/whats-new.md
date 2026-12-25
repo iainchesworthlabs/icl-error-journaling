@@ -10,7 +10,6 @@ description: "Release notes for Field Test."
 
 <section class="ft-text">
 <h2>1.1</h2>
-<p>You can get this version from the App Store after Apple approves it.</p>
 <ul>
 <li>In History, count the errors of each type for the last 7 days, the last 30 days or all days. <a href="../guide/history/#error-counts">Guide: error counts</a></li>
 <li>In History, share the entries of several days as a CSV file. A spreadsheet can open the file. <a href="../guide/history/#export-as-csv">Guide: export as CSV</a></li>
