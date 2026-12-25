@@ -142,11 +142,8 @@ Item {
 
         // One line for the whole bar, over the tab that has the keyboard focus.
         FocusRing {
+            target: root.focusedTab
             shown: root.focusedTab !== null
-            x: shown ? root.focusedTab.x : 0
-            y: Theme.border.hairline
-            width: root.tabWidth
-            height: root.contentHeight - Theme.border.hairline
         }
 
         Repeater {

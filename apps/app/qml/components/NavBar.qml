@@ -106,7 +106,7 @@ Item {
         Keys.onSpacePressed: root.leadingTriggered()
 
         FocusRing {
-            anchors.fill: parent
+            target: leadingItem
             reach: Theme.border.otherWidth * 2
             shown: leadingItem.activeFocus
         }
@@ -206,7 +206,7 @@ Item {
         Keys.onSpacePressed: root.trailingTriggered()
 
         FocusRing {
-            anchors.fill: parent
+            target: trailingItem
             reach: Theme.border.otherWidth * 2
             shown: trailingItem.activeFocus
         }

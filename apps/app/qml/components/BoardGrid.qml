@@ -134,12 +134,10 @@ Item {
 
     // One line for the whole board, over the tile that has the focus.
     FocusRing {
+        target: root.focusedTile
         shown: root.focusedTile !== null
-        x: shown ? root.focusedTile.x - Theme.border.otherWidth * 2 : 0
-        y: shown ? root.focusedTile.y - Theme.border.otherWidth * 2 : 0
-        width: root.tileWidth + Theme.border.otherWidth * 4
-        height: root.tileHeight + Theme.border.otherWidth * 4
-        radius: Theme.radius.tile + Theme.border.otherWidth * 2
+        reach: Theme.border.otherWidth * 2
+        radius: Theme.radius.tile + reach
     }
 
     // "Log <name> with note" for VoiceOver (BRD-07), one for each tile that can be held, while there is a draft. Qt has no

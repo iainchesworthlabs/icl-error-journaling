@@ -13,22 +13,27 @@
 using namespace ej::ui;
 using namespace ej::ui::input;
 
-TEST_CASE("focus_ring.look: it is drawn only while it is shown, outside its control by its reach", "[ui][focus_ring]")
+TEST_CASE("focus_ring.look: it is there only while it is shown, outside its control by its reach", "[ui][focus_ring]")
 {
     UiRig rig;
     REQUIRE(load_host(rig, QStringLiteral(R"(
         Item {
+            id: control
             objectName: "control"
             x: 50; y: 50; width: 100; height: 44
-            FocusRing { anchors.fill: parent; reach: 3; shown: parent.activeFocus }
+            FocusRing { target: control; reach: 3; shown: control.activeFocus }
         })")) != nullptr);
     QQuickItem* control = require_item(rig, QStringLiteral("control"));
-    QQuickItem* ring = require_item(rig, QStringLiteral("focusRing"));
-    CHECK_FALSE(ring->isVisible());
+    CHECK(rig.find_item(QStringLiteral("focusRing")) == nullptr);
     control->forceActiveFocus(Qt::TabFocusReason);
+    QQuickItem* ring = require_item(rig, QStringLiteral("focusRing"));
     CHECK(ring->isVisible());
     CHECK(rig.geometry(ring) == QRectF(47, 47, 106, 50));
     CHECK(require_object(ring, "border")->property("color").value<QColor>() == theme_colour(rig, "primaryText"));
+
+    control->setFocus(false);
+    rig.settle();
+    CHECK(rig.find_item(QStringLiteral("focusRing")) == nullptr);
 }
 
 TEST_CASE("focus_ring.controls: each button of the bars and cards is reached with Tab and used with Return and Space",

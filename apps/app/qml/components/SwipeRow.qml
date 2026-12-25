@@ -211,7 +211,7 @@ Item {
 
         // The line of the keyboard focus, inside the row because the row is clipped.
         FocusRing {
-            anchors.fill: parent
+            target: face
             shown: face.activeFocus
         }
     }

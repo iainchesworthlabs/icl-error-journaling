@@ -115,7 +115,7 @@ Item {
             Keys.onSpacePressed: root.closeRequested()
 
             FocusRing {
-                anchors.fill: parent
+                target: closeButton
                 shown: closeButton.activeFocus
             }
 
