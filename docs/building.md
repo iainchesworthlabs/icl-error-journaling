@@ -194,5 +194,6 @@ and may read and write only the files that the user chooses, so `--data-dir` wor
 |---|---|---|
 | `ERROR_JOURNALING_MACOS_BUILD_NUMBER` | empty | `CFBundleVersion`; the project version when empty |
 | `ERROR_JOURNALING_MACOS_SIGNING_IDENTITY` | `-` | The certificate that signs the bundle. `-` is an ad-hoc signature, which needs no Apple account |
+| `ERROR_JOURNALING_MACOS_PROVISIONING_PROFILE` | empty | The provisioning profile that goes into the bundle, for TestFlight and the App Store |
 
 Put personal settings in `CMakeUserPresets.json`, which is ignored by git.

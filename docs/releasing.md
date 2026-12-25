@@ -18,14 +18,15 @@
    Then push a branch at the same commit, `git push origin 'v1.2.0^{}:refs/heads/release/1.2.0'`, and delete it when the
    release run is complete. GitHub refuses the last step of the run (HTTP 403) when a workflow file at the tag is on no branch
    in that version, which happens when `develop` changes a workflow before `main` moves.
-4. The Release workflow archives the source at the tag (the only asset of the GitHub release) and, when
-   `SIGN_IOS_UPLOAD` is `true`, builds, signs and uploads the iOS application to TestFlight (below). No desktop package
-   is released yet: `desktop-build.yml` builds unsigned ones to try (`docs/plan/desktop.md`).
+4. The Release workflow archives the source at the tag and, when `SIGN_IOS_UPLOAD` is `true`, builds, signs and uploads the
+   iOS application to TestFlight ([below](#ios-and-testflight)). When `RELEASE_DESKTOP` is `true`, it also builds the Windows
+   and Linux packages ([below](#windows-and-linux)).
 5. The publish job waits for approval in the `release` environment, then writes `SHA512SUMS`,
    detached GPG signatures, an SPDX SBOM and build provenance, creates the GitHub Release, and for a
    final release fast-forwards `main` to the tag. The GitHub Release of a final version is a draft.
 6. When the version is on the App Store, publish the draft on the Releases page, so that the latest release on GitHub is the
-   version that people can install. A pre-release is published at once.
+   version that people can install. The Windows and Linux files are in the same draft, so they come out on that day too. A
+   pre-release is published at once.
 
 `main` only ever moves by that fast-forward. The docs site does not wait for a release, and a merge to `develop` that changes it publishes it ([below](#publishing-the-documentation)).
 
@@ -86,6 +87,40 @@ gh attestation verify <file> --repo iainchesworthlabs/<repository>
 ```
 
 The public key is `docs/signing-key.asc`. Its fingerprint is published in `SECURITY.md` of the organisation `.github` repository.
+
+## Windows and Linux
+
+The `desktop` job of `release.yml` runs `desktop-build.yml` with `release`: the build, the package checks and the trial installation
+are those of a pull request. It puts the installer, the `.deb`, the `.rpm` and the `.tar.gz` on the GitHub release, and the
+publish job signs and attests them with the source. A failure stops the release.
+
+- **The switch.** The job runs only when the repository variable `RELEASE_DESKTOP` is `true`. With it unset, the release has no
+  desktop files and does not wait for them.
+- **Windows signing.** The repository variable `SIGN_WINDOWS` is `false` (or unset), `test` or `production`; `sign-windows` in
+  `icl-common-infra` has the details. The program and the installer are signed, and the name of the installer ends in `-unsigned`
+  or `-testsigned` until there is a public certificate. `test` needs the organisation secrets `WIN_TESTSIGN_PFX_BASE64` and
+  `WIN_TESTSIGN_PFX_PASSWORD`. Windows warns about both kinds.
+- **To try it** without a release: `gh workflow run desktop-build.yml --ref <branch> -f release=true`. It publishes nothing; the
+  packages are artifacts of the run for 14 days.
+
+## Mac
+
+The `mac` job of `release.yml` builds the application with the preset `macos-app-store`, signs it, checks it
+(`check_mac_app.py --store`), makes the installer package that App Store Connect takes, and has Apple validate it. A tag, or a
+manual run with `upload_testflight`, uploads it to TestFlight. The package is a workflow artifact for 7 days and is never put on
+the release. The job runs only when the repository variable `SIGN_MAC_UPLOAD` is `true`.
+
+It uses the organisation secrets of the iPhone application, because an Apple Distribution certificate signs for both, and three
+repository secrets of its own: `MAC_INSTALLER_CERT_P12_BASE64`, `MAC_INSTALLER_CERT_PASSWORD` and
+`MAC_PROVISIONING_PROFILE_BASE64`. What the owner does once:
+
+1. App Store Connect, the app, Add Platform: macOS, with the version of the next release.
+2. Certificates: a **Mac Installer Distribution** certificate. Export it with its private key as a `.p12`; its base64 and its
+   password are the first two secrets.
+3. Profiles, Distribution: a **Mac App Store Connect** profile for `com.iainchesworthlabs.fieldtest` and the Apple Distribution
+   certificate. Its base64 is the third secret.
+4. Set `SIGN_MAC_UPLOAD` to `true`. Run `gh workflow run release.yml --ref develop` first: Apple validates the build, and nothing
+   is uploaded.
 
 ## Phones and tablets
 

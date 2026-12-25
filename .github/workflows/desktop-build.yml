@@ -1,7 +1,7 @@
 name: Desktop packages
 
 # The Windows installer, the Linux packages and the Mac application (apps/app/packaging/desktop.cmake), built, looked at and
-# started. Without a certificate: it needs no secret. Windows also runs the tests here, because ci.yml has no Windows leg; Linux runs them there.
+# started. A pull request needs no secret: only a release signs (release.yml, when RELEASE_DESKTOP is `true`). Windows also runs the tests here, because ci.yml has no Windows leg; Linux runs them there.
 #
 # Not a required check, and not on the merge queue, for the reasons ios-build.yml gives: a pull request runs it only when it
 # touches what the packages are made from. Dispatch it by hand to run it anywhere:
@@ -44,9 +44,26 @@ on:
       - ".github/workflows/desktop-build.yml"
       - ".github/toolchain-versions.json"
   workflow_dispatch:
+    inputs:
+      release:
+        description: Make the Windows and Linux packages as a release does (it publishes nothing)
+        type: boolean
+        default: false
+  # The Windows and Linux packages of a release (release.yml): the same build, signed when SIGN_WINDOWS says so.
+  workflow_call:
+    inputs:
+      release:
+        description: Sign the Windows files, name the artifacts release-* for the publish job, and leave the Mac out.
+        type: boolean
+        default: false
+    secrets:
+      WIN_TESTSIGN_PFX_BASE64:
+        required: false
+      WIN_TESTSIGN_PFX_PASSWORD:
+        required: false
 
 concurrency:
-  group: desktop-build-${{ github.ref }}
+  group: desktop-build-${{ inputs.release && 'release-' || '' }}${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
 
 # No job gets more than it names below.
@@ -57,7 +74,7 @@ env:
 
 jobs:
   package:
-    name: ${{ matrix.name }} (unsigned)
+    name: ${{ matrix.name }}${{ !inputs.release && ' (unsigned)' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -129,6 +146,17 @@ jobs:
         # Keep going after a failure, so that one run shows every file that does not compile.
         run: cmake --build --preset "$PRESET" -- -k 0
 
+      # Before the package is made, so that the installed program is signed too. Its name stays; the installer gets the suffix.
+      - name: Sign the program (Windows)
+        if: inputs.release && runner.os == 'Windows'
+        uses: iainchesworthlabs/icl-common-infra/actions/sign-windows@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+        with:
+          mode: ${{ vars.SIGN_WINDOWS || 'false' }}
+          files: build/${{ matrix.preset }}/apps/app/field-test.exe
+          rename: "false"
+          pfx-base64: ${{ secrets.WIN_TESTSIGN_PFX_BASE64 }}
+          pfx-password: ${{ secrets.WIN_TESTSIGN_PFX_PASSWORD }}
+
       - name: Package
         shell: bash
         env:
@@ -192,10 +220,26 @@ jobs:
           if ($uninstall.ExitCode -ne 0) { throw "the uninstaller ended with $($uninstall.ExitCode)" }
           if (Test-Path "HKLM:\Software\Classes\.ejconfig") { throw "the uninstaller left the type of a setup file" }
 
+      # The file name says how it is signed: -unsigned or -testsigned, and no suffix with a public certificate.
+      - name: Find the installer (Windows)
+        id: installer
+        if: inputs.release && runner.os == 'Windows'
+        shell: bash
+        run: echo "file=$(ls dist/*.exe)" >> "$GITHUB_OUTPUT"
+
+      - name: Sign the installer (Windows)
+        if: inputs.release && runner.os == 'Windows'
+        uses: iainchesworthlabs/icl-common-infra/actions/sign-windows@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+        with:
+          mode: ${{ vars.SIGN_WINDOWS || 'false' }}
+          files: ${{ steps.installer.outputs.file }}
+          pfx-base64: ${{ secrets.WIN_TESTSIGN_PFX_BASE64 }}
+          pfx-password: ${{ secrets.WIN_TESTSIGN_PFX_PASSWORD }}
+
       - name: Upload the packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.artifact }}
+          name: ${{ inputs.release && 'release-' || '' }}${{ matrix.artifact }}
           path: |
             dist/*.exe
             dist/*.deb
@@ -223,6 +267,7 @@ jobs:
 
   mac:
     name: Mac (ad-hoc signature)
+    if: ${{ !inputs.release }}
     runs-on: macos-26
     timeout-minutes: 60
     permissions:

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Look inside Field Test.app, the counterpart of check_desktop_package.py and packaging/ios/verify_app.sh.
 
-    python3 tools/ci/check_mac_app.py "Field Test.app" --version 1.0.1
+    python3 tools/ci/check_mac_app.py "Field Test.app" --version 1.0.1 [--store]
 
 It checks:
 - that Qt, the platform plugin, the QML modules, the icon, the privacy manifest and the licence files are there, and that the
@@ -12,7 +12,8 @@ It checks:
 - every program and library is for Apple silicon, runs on the oldest macOS that the property list names, and links only
   the bundle and the system;
 - the program carries no Tracy profiler;
-- the signature is whole, and its entitlements are exactly those of packaging/macos/field-test.entitlements.
+- the signature is whole, and its entitlements are exactly those of packaging/macos/field-test.entitlements;
+- with --store, the provisioning profile is in the bundle and the entitlements name its identifier and team, as TestFlight asks.
 
 It needs a Mac (otool, lipo, codesign). The parsing is pure and tested in tools/tests/test_mac_app.py; only the functions
 that call `run` use the tools. Whether Apple accepts Qt's own use of the system is known only after an upload.
@@ -48,6 +49,7 @@ REQUIRED = {
     "the source note": r"^Contents/Resources/doc/SOURCE\.txt$",
     "the signature": r"^Contents/_CodeSignature/CodeResources$",
 }
+STORE_REQUIRED = {"the provisioning profile": r"^Contents/embedded\.provisionprofile$"}
 REFUSED = {
     "the QML debugger": r"PlugIns/qmltooling",
     "a network plugin": r"PlugIns/(tls|networkinformation)/",
@@ -116,6 +118,15 @@ def check_entitlements(signed: dict, wanted: dict) -> list[str]:
     return problems + [f"the signature carries the entitlement {key}" for key in extra]
 
 
+def check_store_entitlements(signed: dict) -> list[str]:
+    """The two that TestFlight asks for: <team>.<bundle id>, and the same team."""
+    team = str(signed.get("com.apple.developer.team-identifier") or "")
+    identifier = signed.get("com.apple.application-identifier")
+    if team and identifier == f"{team}.{APPLICATION_ID}":
+        return []
+    return [f"the signature names the application {identifier!r} and the team {team!r}, not <team>.{APPLICATION_ID} and that team"]
+
+
 def mach_o_files(app: Path) -> list[Path]:
     found = []
     for path in sorted(app.rglob("*")):
@@ -140,9 +151,9 @@ def check_mach_o(app: Path, oldest: str) -> list[str]:
     return problems
 
 
-def check_app(app: Path, version: str) -> list[str]:
+def check_app(app: Path, version: str, store: bool = False) -> list[str]:
     names = [path.relative_to(app).as_posix() for path in app.rglob("*") if not path.is_dir()]
-    problems = check_names(names, REQUIRED, REFUSED)
+    problems = check_names(names, {**REQUIRED, **(STORE_REQUIRED if store else {})}, REFUSED)
     if problems:
         return problems
     plist = plistlib.loads((app / "Contents/Info.plist").read_bytes())
@@ -154,9 +165,10 @@ def check_app(app: Path, version: str) -> list[str]:
         problems.append("the program carries the Tracy profiler")
     run("codesign", "--verify", "--deep", "--strict", str(app))
     signed = run("codesign", "-d", "--entitlements", "-", "--xml", str(app))
-    problems += check_entitlements(
-        plistlib.loads(signed.encode()) if signed.strip() else {}, plistlib.loads(ENTITLEMENTS.read_bytes())
-    )
+    entitlements = plistlib.loads(signed.encode()) if signed.strip() else {}
+    problems += check_entitlements(entitlements, plistlib.loads(ENTITLEMENTS.read_bytes()))
+    if store:
+        problems += check_store_entitlements(entitlements)
     return problems
 
 
@@ -164,8 +176,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("app", type=Path)
     parser.add_argument("--version", required=True, help="the version of the project")
+    parser.add_argument("--store", action="store_true", help="signed with a certificate and a profile, for TestFlight")
     args = parser.parse_args(argv)
-    problems = check_app(args.app, args.version)
+    problems = check_app(args.app, args.version, args.store)
     for problem in problems:
         print(f"error: {args.app.name}: {problem}", file=sys.stderr)
     if not problems:
