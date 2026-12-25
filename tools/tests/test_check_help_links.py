@@ -77,7 +77,8 @@ class HelpLinksCheck(unittest.TestCase):
 
     def test_the_site_address_must_match_mkdocs(self) -> None:
         self.edit("mkdocs.yml", "site_url: https://iainchesworthlabs.com/", "site_url: https://docs.example.org/")
-        self.assertTrue(any("siteUrl" in p and "docs.example.org" in p for p in self.problems()))
+        self.assertTrue(any("siteUrl is 'https://iainchesworthlabs.com/" in p and "has site_url 'https://docs.example.org/" in p
+                            for p in self.problems()))
 
     def test_a_topic_that_a_screen_asks_for_must_exist(self) -> None:
         self.edit("apps/app/qml/shell/AppShell.qml", 'helpSheet.show(topic);', 'helpSheet.show(topic);\n        helpSheet.show("noSuchTopic");')
