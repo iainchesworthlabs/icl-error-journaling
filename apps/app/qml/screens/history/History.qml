@@ -184,7 +184,7 @@ Item {
         if (token.length === 0)
             return;
         root.deleteToken = token;
-        root.deleteMessage = qsTr("%1, %2, %3. The app removes it from this phone. You cannot get it back.").arg(longDate).arg(root.placeSentence(unit, location)).arg(entries);
+        root.deleteMessage = Words.forInput(qsTr("%1, %2, %3. The app removes it from this phone. You cannot get it back.")).arg(longDate).arg(root.placeSentence(unit, location)).arg(entries);
         deleteAlert.open();
     }
 

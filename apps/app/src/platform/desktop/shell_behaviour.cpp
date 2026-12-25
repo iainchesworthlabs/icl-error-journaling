@@ -67,6 +67,7 @@ public:
         m_Memory = std::make_unique<desktop::WindowMemory>(QDir(m_Folder).filePath(QStringLiteral("window-state.ini")));
         QVariantMap properties = m_Memory->properties();
         properties.insert(QStringLiteral("openedFiles"), QVariant::fromValue(&setup_files));
+        properties.insert(QStringLiteral("computer"), true);
         properties.insert(QStringLiteral("menuBarWanted"), desktop::has_menu_bar());
         if (m_ShareDesk != nullptr)
         {

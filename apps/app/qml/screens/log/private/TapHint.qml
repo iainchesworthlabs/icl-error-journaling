@@ -19,7 +19,7 @@ import ErrorJournalingApp
 Item {
     id: root
 
-    property string text: qsTr("Double-tap to log")
+    property string text: Words.forInput(qsTr("Double-tap to log"))
     property int visibleMs: Theme.motion.tapHintVisibleMs
     property int intervalMs: Theme.motion.tapHintIntervalMs
 

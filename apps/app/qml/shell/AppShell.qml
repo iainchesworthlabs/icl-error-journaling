@@ -93,6 +93,8 @@ Item {
     property var shareDesk: null
     // The system has a menu bar outside the window (a Mac), which is filled with the actions of ShellKeys.
     property bool menuBarWanted: false
+    // The app runs on a computer: its texts say what a mouse does (Words).
+    property bool computer: false
     // The QmlBridge: the haptics, the share sheet and the accessibility settings.
     required property var bridge
     // The file chooser that import and export go through. The platform's own unless the test of the shell gives it another.
@@ -472,6 +474,12 @@ Item {
         target: Theme
         property: "textScale"
         value: root.bridge.textScale
+    }
+
+    Binding {
+        target: Words
+        property: "computer"
+        value: root.computer
     }
 
     Binding {
