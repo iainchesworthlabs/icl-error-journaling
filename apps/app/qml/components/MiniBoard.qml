@@ -266,8 +266,7 @@ Item {
                     Keys.onSpacePressed: root.activate(tile)
 
                     FocusRing {
-                        anchors.fill: parent
-                        z: 2
+                        target: tile
                         reach: Theme.miniBoard.ringGap + root.outlineWidth
                         shown: tile.activeFocus
                     }
@@ -589,6 +588,8 @@ Item {
                 }
 
                 Item {
+                    id: doneButton
+
                     objectName: "miniDone"
                     width: parent.width
                     height: Theme.size.chipHeight
@@ -601,8 +602,8 @@ Item {
                     Keys.onSpacePressed: root.selectedPosition = 0
 
                     FocusRing {
-                        anchors.fill: parent
-                        shown: parent.activeFocus
+                        target: doneButton
+                        shown: doneButton.activeFocus
                     }
 
                     Text {

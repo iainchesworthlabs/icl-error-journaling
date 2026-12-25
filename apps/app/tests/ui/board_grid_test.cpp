@@ -465,11 +465,12 @@ TEST_CASE("grid.keys: the arrow keys move the focus over the tiles, Return logs 
     QSignalSpy pressed(grid, SIGNAL(tilePressed(int, QString, bool)));
     QSignalSpy held(grid, SIGNAL(tileHeld(int, QString)));
     QSignalSpy tapped(grid, SIGNAL(tileTapped(int, QString, bool)));
-    QQuickItem* ring = rig.find(QStringLiteral("focusRing"));
-    REQUIRE(ring != nullptr);
-    CHECK_FALSE(ring->isVisible());
+    CHECK(rig.find_item(QStringLiteral("focusRing")) == nullptr);
 
     tile_at(rig, 0)->forceActiveFocus(Qt::TabFocusReason);
+    rig.settle();
+    QQuickItem* ring = rig.find_item(QStringLiteral("focusRing"));
+    REQUIRE(ring != nullptr);
     CHECK(ring->isVisible());
 
     rig.key(Qt::Key_Right);
@@ -477,6 +478,9 @@ TEST_CASE("grid.keys: the arrow keys move the focus over the tiles, Return logs 
     rig.key(Qt::Key_Down);
     CHECK(tile_at(rig, 4)->hasActiveFocus());
     // The line is round that tile.
+    rig.settle();
+    ring = rig.find_item(QStringLiteral("focusRing"));
+    REQUIRE(ring != nullptr);
     CHECK(rig.geometry(ring).contains(rig.geometry(tile_at(rig, 4))));
     rig.key(Qt::Key_Left);
     CHECK(tile_at(rig, 3)->hasActiveFocus());

@@ -29,7 +29,7 @@ Item {
     Keys.onSpacePressed: root.triggered()
 
     FocusRing {
-        anchors.fill: parent
+        target: root
         shown: root.activeFocus
     }
 

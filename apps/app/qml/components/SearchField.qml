@@ -115,7 +115,7 @@ Item {
         Keys.onSpacePressed: clearButton.clear()
 
         FocusRing {
-            anchors.fill: parent
+            target: clearButton
             shown: clearButton.activeFocus
         }
 

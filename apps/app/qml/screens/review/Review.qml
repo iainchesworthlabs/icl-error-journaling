@@ -796,7 +796,7 @@ Item {
                                 Keys.onSpacePressed: root.filter.text = ""
 
                                 FocusRing {
-                                    anchors.fill: parent
+                                    target: fieldClear
                                     shown: fieldClear.activeFocus
                                 }
 

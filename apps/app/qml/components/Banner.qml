@@ -118,7 +118,7 @@ Item {
             Keys.onSpacePressed: root.closeRequested()
 
             FocusRing {
-                anchors.fill: parent
+                target: closeButton
                 shown: closeButton.activeFocus
             }
 
@@ -200,7 +200,7 @@ Item {
                     Keys.onSpacePressed: root.actionTriggered()
 
                     FocusRing {
-                        anchors.fill: parent
+                        target: action
                         shown: action.activeFocus
                     }
 
