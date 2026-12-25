@@ -14,7 +14,10 @@ keeps:
 - **A note that you started and did not add**, so that you can continue it.
 
 The files use the data protection of the system. After the phone starts again, the files stay locked until you unlock the phone
-for the first time. A log goes out of the phone only when you share it or copy it.
+for the first time. A log goes out of the phone only when you share it, copy it or export it as a CSV file.
+
+On iPhone and iPad, the app also gives the names of your error types to the system. The Shortcuts app and Siri use them to show
+you a list. The app does not give your logs to the system.
 
 ## How an entry is saved
 

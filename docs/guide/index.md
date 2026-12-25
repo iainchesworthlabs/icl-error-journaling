@@ -14,6 +14,8 @@ tool.
 | Enter the unit, location and software version | [Today's details](todays-details.md) |
 | Send the day's log | [Sharing and the next day](sharing.md) |
 | Find a past log | [History](history.md) |
+| Count the errors of several days, or open them in a spreadsheet | [History](history.md#error-counts) |
+| Log an error from the Action Button or the Lock Screen | [A day of logging](logging.md#log-from-outside-the-app) |
 | Make my own board, locations and notes | [Setting up the board](setup.md) |
 | Log the work that I did, and not only the errors | [Observations](observations.md) |
 | Give the same setup to a team | [Rolling out to a team](rolling-out.md) |

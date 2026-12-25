@@ -28,6 +28,10 @@ Tap **Other…**. It shows all the error types and a search field. If the type i
 Open Today's details and change the **Software version**. Then select **It changed during the day**. The entries before the change
 keep the previous version. See [Today's details](todays-details.md#when-the-software-version-changes).
 
+**Can I log an error without opening the app first?**
+Yes, on iPhone and iPad. Use a shortcut, the Action Button or a Lock Screen widget. See
+[A day of logging](logging.md#log-from-outside-the-app).
+
 **Can I log without a connection?**
 Yes. The app does not use the internet ([Privacy](../privacy.md)).
 
@@ -36,6 +40,9 @@ Yes. The app does not use the internet ([Privacy](../privacy.md)).
 **What is in the shared log, and what reads it?**
 The log has a header, then one line for each entry. An error line has the time, the marker `T|`, the error type, and then a dash and
 the note. The downstream ticket indexer reads the `T|` marker. See [Sharing and the next day](sharing.md#share-the-log).
+
+**Can I open my logs in a spreadsheet?**
+Yes. In History, tap **Export as CSV**. See [History](history.md#export-as-csv).
 
 **Does Copy log identify a log as shared?**
 No. Only **Share log** does this. After you copy a log, it stays as **Not shared**.
@@ -55,6 +62,9 @@ Use **Settings**. See [Setting up the board](setup.md).
 **Can I delete an error type?**
 No, but you can retire it. The app removes a retired type from the board and from Other. The type stays on the entries that you
 logged before, so past logs do not change.
+
+**Can each location have a different board?**
+Yes. In Settings, tap **Board for** and select the location. See [Setting up the board](setup.md#a-board-for-one-location).
 
 **How do I move my setup to a different phone?**
 On the first phone, open **Settings**, **Import or export**, and tap **Export this setup…**. Send the file to the other phone, open it

@@ -53,6 +53,10 @@ description: "The functions of Field Test: double-tap to log, notes, the day's l
 <ul class="icl-points">
 <li><h3>Review, edit, copy, delete</h3><p>Open an entry in Review to change the error, the time or the note. Swipe an entry left to copy it or delete it. Copy log copies the full log.</p></li>
 <li><h3>History</h3><p>All past logs stay on your device until you delete them. If you change a log after you share it, the app shows "Changed since sharing". Then you can share the log again.</p></li>
+<li><h3>Error counts and CSV</h3><p>History counts the errors of each type for the last 7 days, the last 30 days or all days. You can also share the entries as a CSV file for a spreadsheet.</p></li>
+<li><h3>Log from outside the app</h3><p>On iPhone and iPad, log an error from the Shortcuts app, the Action Button or a Lock Screen widget.</p></li>
+<li><h3>Details and phrases</h3><p>An error type can ask for a maximum of two details, for example "Expected" and "Actual". It can also have its own phrase for the log.</p></li>
+<li><h3>A board for each location</h3><p>A location can have its own board. The error types are the same for all locations.</p></li>
 <li><h3>Note templates</h3><p>A template is a chip above the note field. Tap the chip and answer its question. The app shows the line, then adds it to the log.</p></li>
 <li><h3>Observations (optional)</h3><p>Observations is a second board for the work that you did. It is off until you set it to on in Settings. An observation can include a person from your list.</p></li>
 <li><h3>Setup and appearance</h3><p>Set up the app by hand, or import a file from a Mac or a different device. The app has a light and a dark appearance, and you can make the text larger.</p></li>

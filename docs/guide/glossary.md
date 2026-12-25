@@ -14,6 +14,13 @@ This page explains the words that Field Test uses, in alphabetical sequence.
 : The short code (7 to 12 letters and numbers) that identifies the build of the software that you test. It is optional.
   See [Today's details](todays-details.md#the-fields).
 
+**CSV file**
+: A file with the entries of several days, for a spreadsheet. See [History](history.md#export-as-csv).
+
+**Details**
+: One or two answers that an error type asks for after you log it, for example Expected and Actual.
+  See [A day of logging](logging.md#details-of-an-error).
+
 **Double-tap**
 : Two quick taps on a tile. This logs the error. One tap only shows a hint.
 
@@ -56,6 +63,9 @@ This page explains the words that Field Test uses, in alphabetical sequence.
 
 **Other…**
 : The last tile. It shows all the error types and a search field. You can also add a new type there.
+
+**Phrase**
+: The words that the log shows in place of the name of an error type. See [Setting up the board](setup.md#a-phrase-in-the-log).
 
 **Quarantine**
 : The folder for the files that the app replaces when it repairs a log.

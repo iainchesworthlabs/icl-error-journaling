@@ -9,6 +9,7 @@ This page has the problems that can occur, their causes and their solutions. If 
 | A yellow message: "The app repaired your log" | [“The app repaired your log”](#the-app-repaired-your-log) |
 | "The app cannot import this file" | [“The app cannot import this file”](#the-app-cannot-import-this-file) |
 | "The app did not share the log" | [“The app did not share the log”](#the-app-did-not-share-the-log) |
+| "The shortcut or widget asked for an error type that is not in Settings" | [The shortcut or widget](#the-shortcut-or-widget-asked-for-an-error-type) |
 | An empty board, or a tile that is missing | [The board is empty](#the-board-is-empty), [A tile is missing](#a-tile-is-missing-from-the-board) |
 | An incorrect time, or a problem with the new day prompt | [An entry has the wrong time](#an-entry-has-the-wrong-time), [The new day prompt](#the-new-day-prompt-did-not-appear-or-came-back) |
 | A different setup after an import | [I replaced my setup by mistake](#i-replaced-my-setup-by-mistake) |
@@ -51,6 +52,13 @@ the file from a different person, send the list to that person.
 **Solution:** try again. As an alternative, tap **Copy log** at the top of Review and paste the log into a message. Copy log does not
 identify the log as shared.
 
+## The shortcut or widget asked for an error type
+
+**Cause:** the shortcut or the widget uses an error type that you retired, or a name that changed. The app did not log an error.
+
+**Solution:** edit the shortcut or the widget. For a widget, type the name as it is in **Settings**, **Error types**. See
+[Log from outside the app](logging.md#log-from-outside-the-app).
+
 ## The board is empty
 
 There are no error types. Tap **Add error types**, or import a setup file. See [Setting up the board](setup.md).
@@ -58,7 +66,8 @@ There are no error types. Tap **Add error types**, or import a setup file. See [
 ## A tile is missing from the board
 
 The board has a maximum of 11 error types. A type is not on the board if you retired it, or if it is after the 11th type in the
-**Error types** list. The types after the 11th are in **Other…**.
+**Error types** list. The types after the 11th are in **Other…**. If the location in Today's details has
+[its own board](setup.md#a-board-for-one-location), its tiles can be different.
 
 To put a type on the board, open **Settings**, tap the tile that you want to replace, and select the type. See
 [Setting up the board](setup.md#your-board).

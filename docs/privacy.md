@@ -7,7 +7,7 @@ layout: prose
 ---
 # Privacy
 
-Last changed: 23 December 2026.
+Last changed: 26 December 2026.
 
 **Field Test does not collect data about you.** It has no accounts, no analytics, no advertising and no crash
 reporting. It does not send data over the internet. This page explains this in more detail.
@@ -25,7 +25,8 @@ The source code is public. Its licence is the GNU General Public License, versio
 - **Your setup.** The error types, locations and note templates that you make, and your preferences, for example the time
   format.
 - **Some settings of the app.** For example: if you closed the tip on the Log screen, if the second board is on, and which
-  board you used last. They also include how a shared log shows names, and the label of an observation line. These settings
+  board you used last. They also include how a shared log shows names, the label of an observation line, and the last version
+  whose changes the app showed you. These settings
   are in a small file. They are not in your logs, and they are not in a setup file.
 
 ## People you add
@@ -40,7 +41,7 @@ add a name to that log.
   the picker, but it stays on past entries.
 - **What goes out of the device.** Only the data that you share or copy. In Settings, you select how the text shows names. The
   default is initials: for "Alex Sample", the text shows "A.S.". You can also select the full name or "someone". Share, Copy
-  and Copy log all use this setting. The app also uses it when you share a past log again. Review and the board show the full
+  and Copy log all use this setting, and a CSV file uses it too. The app also uses it when you share a past log again. Review and the board show the full
   name, because they stay on the device. A setup file does not contain people, and you cannot export the list.
 - **When you delete a log,** the app deletes its entries and their links to people. It does not remove people from your list.
   To remove a person from the list, use Forget.
@@ -69,12 +70,16 @@ you unlock the device for the first time.
 
 ## What leaves your device
 
-Only the data that you send, and only to the location that you select. The profiler is the one exception:
+Only the data that you send, and only to the location that you select. There are two exceptions, Shortcuts and the profiler:
 
 - **Share.** When you share a log, the share sheet of the system opens. You select where the log goes, for example a chat app,
   email or Files. The developer does not get it.
 - **Copy.** When you copy a log, it goes to your clipboard.
+- **Export a CSV file.** From version 1.1, you can export the entries of several days from History. The share sheet opens, and you
+  select where the file goes.
 - **Export a setup file.** The file goes to the location where you save it or send it.
+- **Shortcuts and Siri, from version 1.1.** On iPhone and iPad, the app gives the names of your error types to the system, so that
+  the Shortcuts app and Siri can show them. It does not give your logs or your notes to the system.
 - **[Profiling](#profiling), from version 1.1.** Only while the profiler is on, a computer on the same network can read times
   and data about your device.
 - **Open a link.** The app has links to the pages of the project (this site and the source code). A link opens in your
@@ -82,19 +87,19 @@ Only the data that you send, and only to the location that you select. The profi
 
 ## Profiling
 
-From version 1.1, Field Test has a profiler for the persons who develop the app. The Tracy program, on a computer on the
+From version 1.1, Field Test has a profiler for the people who develop the app. The Tracy program, on a computer on the
 same network, can read how much time each part of the app uses. When a computer connects, the profiler sends this data to it:
 
 - Times, and the names of the parts of the app.
 - The processor, the memory and the system version of your device.
 - The name of your device and the name of the user account, if the system gives them. On a computer, these can include your name.
 
-The profiler does not send your logs, your notes, your setup or the names of people in them. While it is on, the app also announces
-itself on that network, and any computer on that network can connect. The profiler does not use the internet.
+The profiler does not send your logs, your notes, your setup or the names of people in them. While the profiler is
+on, the app also announces itself on that network. Any computer on that network can connect. The profiler does not use the internet.
 
 - **App Store version:** the profiler is off. To turn it on, open Settings, then About Field Test. Tap the version
   to open the changelog, and tap the heading of the newest version five times. Go back, open Developer, and turn on
-  Profiling. The app keeps this switch in a small file of its own.
+  Profiling. The app keeps this setting in a small file.
 - **TestFlight test versions:** the profiler is on. You can turn it off on the same page.
 
 While the profiler is on, iOS asks if the app can use your local network. The app operates correctly if you do not allow it.

@@ -81,6 +81,10 @@ An error line is `<time> <prefix> <error type>`. If the entry has a note, ` – 
   characters. If the prefix is empty, there is also no space after it: `10:05 Wrong Response`.
 - The downstream ticket indexer reads this marker. Do not edit it in a log that you shared.
 - If a note has more than one line, the log shows it on one line.
+- If the error type has a [phrase](setup.md#a-phrase-in-the-log), the log shows the phrase in place of the name. The unit in the
+  phrase is the unit at the time of the entry: `10:05 T| UNIT-27 gave a wrong response`.
+- If you gave [details](logging.md#details-of-an-error), they are in parentheses after the error and before the note:
+  `11:02 T| Wrong Response (Expected: task 1) – second try`. The log does not show a detail that you left empty.
 
 ### A note on its own
 
@@ -133,6 +137,7 @@ If **Include a totals line** is on and the log has one or more errors, the log e
 Totals: Wrong Response 3, Stopped Responding 1, Slow Response 2, Connection Lost 1
 ```
 
+- This line shows the name of each error type, also if the type has a phrase.
 - This line counts only errors. It does not count notes, header changes or observations.
 - If the log has observations, a line for them follows: `Observations: Paired with 2, Began task 1`. If the log has no errors, it has
   only this line. It has the observation types in the sequence of their first use, but not the names of people.

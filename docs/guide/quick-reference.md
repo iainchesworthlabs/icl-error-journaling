@@ -33,6 +33,8 @@ This page has the gestures, times and limits of Field Test. Each row has a link 
 | Tiles on a board | 11, and the **Other…** tile |
 | Error prefix | A maximum of 12 characters, on one line. It can be empty |
 | Unit prefix | A maximum of 20 characters, without `-` or `#` |
+| Details that an error type can ask for | A maximum of 2. Each name has a maximum of 40 characters, and each answer 200 |
+| Phrase of an error type | A maximum of 500 characters, with the unit a maximum of one time |
 | The name of a person | A maximum of 60 characters. Two people cannot have the same name |
 | A setup file | A maximum of 1 MiB, and a maximum of 500 entries in each list |
 

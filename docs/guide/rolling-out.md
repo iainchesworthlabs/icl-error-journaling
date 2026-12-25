@@ -8,6 +8,9 @@ locations, notes and settings.
 You set up one phone, export a **setup file**, and send the file to the other people. Each person imports it. A setup file
 contains the board, the locations, the note templates and the settings. It does not contain logs or people.
 
+Version 1.0 of the app does not accept a file that has a phrase, details or a board for one location. If your file has one of
+these, make sure that each person has version 1.1 before you send it.
+
 ## Prepare the file
 
 1. On one phone, set up the error types, locations, note templates, unit prefix, time format, error prefix and totals line.

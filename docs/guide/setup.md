@@ -13,7 +13,7 @@ prefix.
 | The full setup, for a team | [Importing and exporting a setup file](#importing-and-exporting-a-setup-file) |
 | The optional second board | [The second board: Observations](#the-second-board-observations-optional) |
 
-![The Settings screen. At the top is Your board, a miniature of the tiles. Below are Error types, Note templates, Locations, Number suffixes, Tester, Unit prefix and a switch for a totals line.](img/board-settings.png){ width="270" }
+![The Settings screen. At the top is Board for, set to All locations, then a miniature of the tiles. Below are Error types, Note templates, Locations and Number suffixes.](img/board-settings.png){ width="270" }
 
 ## Your board
 
@@ -27,6 +27,18 @@ and the **Other…** tile. You cannot move the **Other…** tile.
 
 ![The Add error type sheet: New error type at the top, then the list of error types, each with its position on the board or Not on the board.](img/board-type-picker.png){ width="270" }
 
+### A board for one location
+
+All locations use the same board until you give a location its own board. This row shows only if you have locations.
+
+1. Tap **Board for** above the tiles, and select the location. Then tap **Done**.
+2. Change a tile. The location then gets its own copy of the board.
+
+![The Board for sheet: All locations, North Site, which has its own board, and South Site, which uses the board for all locations.](img/board-for.png){ width="270" }
+
+The Log screen shows the board of the location in [Today's details](todays-details.md). The error types are the same for all
+locations, so your logs and counts do not change. To remove the board of a location, tap **Use the board for all locations here**.
+
 ## Error types
 
 **Error types** shows all the errors that you can log. To add a type, tap **Add an error type**. The first 11 types in the list
@@ -39,6 +51,26 @@ are on the board, in the same sequence. The other types are in **Other** on the 
 
 ![The Error types list: Add an error type, then the types on the board with arrows to move them.](img/error-types.png){ width="270" }
 
+### A phrase in the log
+
+The log shows the name of the error type. To show different words, tap the type and fill in **Phrase in the log**. Tap **Insert
+unit** to put `[unit]` in the phrase. The log then shows the unit in that position.
+
+For example, the phrase "[unit] gave a wrong response" becomes `UNIT-27 gave a wrong response`. The tile, the totals and **Error
+counts** continue to show the name.
+
+### Details to ask for
+
+An error type can ask for a maximum of two details after you log it, for example **Expected** and **Actual**. Tap the type and
+type the names in **Details to ask for**. The **Example** shows how the line will look. See
+[A day of logging](logging.md#details-of-an-error).
+
+![The Error type sheet: the name, the phrase in the log with an Insert unit button, the two details to ask for and an example of the line.](img/error-type-edit.png){ width="270" }
+
+!!! note "Setup files and version 1.0"
+    Version 1.0 of the app does not accept a setup file that has a phrase, details or a board for one location. Before you send such
+    a file, make sure that each person has version 1.1.
+
 ## Locations and number suffixes
 
 **Locations** are the sites where you do tests, for example North Site. Today's details shows them as the options for Location.
@@ -50,7 +82,7 @@ always **None**.
 A template is a note that you log frequently. Tap its chip above the note field on the Log screen and answer its question. The
 app adds the line to the log.
 
-![The list of note templates: Began task, which asks Which task and logs Began task and the answer, and Entered room 1.](img/templates.png){ width="270" }
+![The list of note templates: Began task, which asks Which task and logs Began task and the answer, and Entered room, which asks Which room.](img/templates.png){ width="270" }
 
 Each template has three parts:
 

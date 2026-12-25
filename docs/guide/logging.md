@@ -12,6 +12,7 @@ You use the Log screen during the day. From the top, it has **Today's details**,
 | Remove the last entry | Tap **Undo** in less than five seconds |
 | Log an error that is not on the board | Tap **Other…** |
 | Log a note without an error | Type it and tap **Add** |
+| Log an error from the Lock Screen or the Action Button | See [Log from outside the app](#log-from-outside-the-app) |
 
 The [Quick reference](quick-reference.md) has these procedures with the times and the limits.
 
@@ -43,6 +44,22 @@ When the message does not show, change or delete an entry in [Review](sharing.md
   note. **Cancel** keeps the entry without a note.
 
 ![The Edit entry sheet after holding a tile: the error, the time, an empty Note field and a preview of the line in the shared log.](img/log-hold-note.png){ width="270" }
+
+## Details of an error
+
+An error type can ask for one or two details, for example **Expected** and **Actual**. You set them for each
+[error type](setup.md#details-to-ask-for).
+
+After you double-tap the tile, a small sheet asks for the details. The app logged the error before the sheet opened, so the
+entry stays if you close the sheet.
+
+![The sheet for a Wrong Response error: the message Logged at 10:30, the fields Expected and Actual, with Skip and Done.](img/entry-details.png){ width="270" }
+
+- Type the details and tap **Done**. Each detail has a maximum of 200 characters, and you can leave a field empty.
+- **Skip** does not change the entry.
+- To add or change the details later, tap the entry in [Review](sharing.md#review).
+
+The log shows the details after the error: `10:05 T| Wrong Response (Expected: task 2, Actual: task 3)`.
 
 ## Other: errors that are not on the board
 
@@ -82,6 +99,36 @@ log. The sheet shows the line before you add it.
 ## The Last bar
 
 The **Last** bar shows the latest entry and the number of entries for today. Tap it to open Review.
+
+## Log from outside the app
+
+On iPhone and iPad, you can log an error with a shortcut, the Action Button or a Lock Screen widget. Each of them opens Field Test
+and logs the error type that you selected. The app then operates as if you double-tapped the tile. It shows **Undo**, and it asks
+for the details if the error type has them.
+
+### The Shortcuts app and Siri
+
+In the Shortcuts app, find Field Test and the action **Log an error**. Select an error type. You can also say "Log an error in
+Field Test" to Siri.
+
+### The Action Button
+
+This is for an iPhone that has an Action Button.
+
+1. Open the **Settings** app of the iPhone and tap **Action Button**.
+2. Select **Shortcut**, then select **Log an error** from Field Test.
+3. If you do not select an error type, the iPhone asks for it each time.
+
+### A Lock Screen widget
+
+1. Hold the Lock Screen, tap **Customise** and select the Lock Screen.
+2. Tap the area for widgets, then select **Field Test**.
+3. Tap the new widget and type the name of an error type. Use the same name as in **Settings**, **Error types**.
+
+The widget does not get data from the app. Thus, it cannot show a list of error types or a count.
+
+If you retire an error type or change its name, change the shortcut or the widget too. If not, the app shows a
+[message](troubleshooting.md#the-shortcut-or-widget-asked-for-an-error-type) and does not log an error.
 
 ## The Observations board (optional)
 
