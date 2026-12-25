@@ -1,63 +1,65 @@
 # Rolling out to a team
 
-This page is for whoever sets Field Test up for other people: a team lead, or someone who looks after the tools. The aim is
-that everyone starts with the same board, places, notes and settings, and nobody has to type them.
+This page is for the person who sets up Field Test for other people. Then all the people in the team start with the same board,
+locations, notes and settings.
 
 ## The idea
 
-You set up one phone, export a **setup file**, and send it to the others. Each person imports it. A setup file holds the
-board, the places, the note templates and the settings. It holds no logs and no people.
+You set up one phone, export a **setup file**, and send the file to the other people. Each person imports it. A setup file
+contains the board, the locations, the note templates and the settings. It does not contain logs or people.
+
+Version 1.0 of the app does not accept a file that has a phrase, details or a board for one location. If your file has one of
+these, make sure that each person has version 1.1 before you send it.
 
 ## Prepare the file
 
-1. On one phone, set up the board: error types, places, note templates, unit prefix, time format, error prefix and whether
-   the shared log ends with a totals line. [Setting up the board](setup.md) has the steps.
-2. The file holds the tester's name and the unit prefix (they are required in the file). Every phone that imports it shows
-   that name until its owner changes it in **Settings**, so put a placeholder name in, or tell people to change it.
-3. In **Settings**, **Import or export**, tap **Export this setup…** and save or send the file.
+1. On one phone, set up the error types, locations, note templates, unit prefix, time format, error prefix and totals line.
+   [Setting up the board](setup.md) has the procedures.
+2. The file must contain the name of the tester and the unit prefix. Each phone that imports the file shows that name until the
+   user changes it in **Settings**. Thus, use a general name in the file, or tell the users to change it.
+3. In **Settings**, **Import or export**, tap **Export this setup…**. Then save or send the file.
 
-If you prefer to write the file by hand, or to change it with a script, every key is described on
-[The setup file](setup-file.md). The reader is strict: a key it does not know is an error, so a typo is found and not
-ignored.
+You can also write the file by hand or change it with a script. [The setup file](setup-file.md) explains all the keys. The app
+does not accept a key that it does not know. Thus, it finds spelling errors.
 
 ## Check it before you send it
 
-1. Import the file on a second phone. The app lists what is in it and asks you to confirm.
-2. If it lists problems, it changes nothing. Each message says where the problem is in the file
+1. Import the file on a second phone. The app shows the contents of the file and asks you to confirm.
+2. If the file has errors, the app does not change the setup. Each message shows where the error is in the file
    ([When the app refuses a file](setup-file.md#when-the-app-refuses-a-file)).
-3. Share a log from that phone and read the text. Check the error prefix, the times and the totals line against what the
-   tool that reads the log expects ([The shared log format](shared-log-format.md)).
+3. Share a log from that phone and read the text. Make sure that the error prefix, the times and the totals line are correct for
+   the tool that reads the log ([The shared log format](shared-log-format.md)).
 
 ## Send it
 
-Send the file the way you send any file: a chat app, Mail, AirDrop or a shared folder. A setup file ends in `.ejconfig`.
-On the other phone, opening the file offers to import it in Field Test.
+Send the file with a chat app, Mail, AirDrop or a shared folder. The extension of a setup file is `.ejconfig`. When a user opens
+the file on a phone, Field Test asks to import it.
 
-Do not post a real setup file in a public place, or attach it to a support request. It names your places and your units. The
-[sample setup file]({{ site_url }}demo/demo-setup.ejconfig) has made-up names and is safe to share.
-[Keeping the file out of the wrong hands](setup-file.md#keeping-the-file-out-of-the-wrong-hands) says more.
+Do not put a real setup file in a public location, and do not attach it to a support request. It contains the names of your
+locations and units. The names in the [sample setup file]({{ site_url }}demo/demo-setup.ejconfig) are not real, and you can share
+it. [Keeping the file out of the wrong hands](setup-file.md#keeping-the-file-out-of-the-wrong-hands) has more data.
 
 ## What import changes, and what it keeps
 
-| Changes | Keeps |
+| Changes | Does not change |
 |---|---|
-| The board, locations, note templates and preferences (including the name and the unit prefix) | Every log, past and present |
+| The board, locations, note templates and preferences (with the name and the unit prefix) | All the logs |
 | The observation types, if the file has them | The people list |
 
-Importing **replaces** the setup on that phone. The app shows what will be replaced and asks first. If someone replaced
-their setup by mistake, [Troubleshooting](troubleshooting.md#i-replaced-my-setup-by-mistake) says what to do.
+An import **replaces** the setup on that phone. The app asks you to confirm first. If a person replaces a setup by accident, see
+[Troubleshooting](troubleshooting.md#i-replaced-my-setup-by-mistake).
 
 ## Update the team
 
-Change the file, export again, and send the new file. Each person imports it. Keep the `id` of each entry as it was: the
-app keeps an entry's id when you export and import again, and a new id is a new entry.
+Change the file, export it again, and send the new file. Each person imports it. Do not change the `id` of an entry. The app
+keeps the id of an entry when you export and import it. If you change an id, the app adds a new entry.
 
 ## Check that a phone has it
 
-On the phone, open **Settings** and look at the board and the lists. The **About** page lists the version of the app and,
-under **This build**, the commit.
+On the phone, open **Settings** and look at the board and the lists. The **About** page shows the version of the app. The commit
+is in the **This build** group.
 
 ## Limits to remember
 
-A setup file is at most 1 MiB and each list holds at most 500 entries. The board has 11 tiles and the fixed **Other…** tile.
-The whole list is on [The setup file](setup-file.md#the-rules-for-the-whole-file).
+A setup file has a maximum of 1 MiB, and each list has a maximum of 500 entries. The board has 11 tiles and the **Other…** tile.
+[The setup file](setup-file.md#the-rules-for-the-whole-file) has all the limits.

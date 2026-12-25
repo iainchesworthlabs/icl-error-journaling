@@ -62,10 +62,11 @@ description: "Log the errors that occur in software and hardware tests, and shar
 <div>
 <h3>History</h3>
 <p>All past logs stay on your device until you delete them. If you change a log after you share it, the app shows "Changed since sharing". Then you can share the log again.</p>
+<p>You can also count the errors of each type across days, or share the entries as a CSV file for a spreadsheet.</p>
 <h3>Setup and appearance</h3>
 <p>Set up the app by hand, or import a file from a Mac or a different device. The app has a light and a dark appearance, and you can make the text larger. On an iPad in landscape, the app shows the board adjacent to the log.</p>
 </div>
-<figure class="icl-device"><img src="guide/img/history.png" width="402" height="874" loading="lazy" alt="History: logs grouped by date. Each row shows the unit and place, the number of entries and Shared with a time, or Not shared."></figure>
+<figure class="icl-device"><img src="guide/img/history.png" width="402" height="874" loading="lazy" alt="History: the rows Error counts and Export as CSV, then the logs grouped by date. Each row shows the unit and location, the number of entries and Shared with a time, or Not shared."></figure>
 </div>
 
 <p><a href="features/">All features</a></p>

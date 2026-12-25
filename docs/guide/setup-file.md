@@ -1,20 +1,25 @@
 # The setup file
 
-A setup file holds everything about how you work that is not in a day's log: your name, the unit prefix, the error types
-and where they sit on the board, your places, your note templates, the observation types of the second board and your time format. It is a plain text file with the
-extension `.ejconfig`. You can export one from the app, change it in a text editor and import it again, or prepare one for
-someone else.
+A setup file contains your setup:
 
-On an iPhone or iPad a setup file sent by AirDrop opens in the app and starts the import. A file saved in Files opens
-the same way when you tap it.
+- your name, the unit prefix and the time format
+- the error types and their positions on the board
+- the locations and the note templates
+- the observation types of the second board.
 
-A setup file has **no logs** in it. Importing one replaces your setup and leaves every past log as it is.
+It is a plain text file with the extension `.ejconfig`. You can export a file from the app, change it in a text editor and import
+it again. You can also prepare a file for a different person.
 
-This page is for whoever prepares a file. If you only set up the board in the app, you do not need it.
+If you send a setup file to an iPhone or iPad with AirDrop, it opens in the app and starts the import. If the file is in Files, tap
+it to do the same.
+
+A setup file does **not contain logs**. When you import a file, it replaces your setup. Your past logs do not change.
+
+This page is for the person who prepares a file. If you set up the board only in the app, this page is not necessary.
 
 ## A complete example
 
-The file below is the sample setup that the app's tests use. All the names in it are made up.
+This file is the sample setup for the tests of the app. The names in it are not real.
 
 ```json
 {
@@ -175,18 +180,19 @@ The file below is the sample setup that the app's tests use. All the names in it
 
 ## The rules for the whole file
 
-- The file is text in UTF-8 and is JSON: names and text in double quotes, entries in `[ ... ]`, objects in `{ ... }`,
-  commas between entries and none after the last one.
-- The file can be at most 1 MiB, and each list can hold at most 500 entries.
-- Every key is spelled exactly as below. **A key the app does not know is an error**, so a typo is found, not ignored.
-- Every key marked *required* must be there. The three lists (`error_types`, `locations`, `note_templates`) are required
-  but can be empty: `[]`.
-- Text is never blank, and is at most the length in the tables.
-- Every `id` is a unique identifier in the form `0f8fad5b-d9cb-469f-a165-70867728950e` (8-4-4-4-12 hexadecimal digits),
-  not all zeros and used once in its list. The app keeps an entry's id when you export and import again, so do not change the ids in a file
-  you exported. Make a new id for each new entry.
-- Names must be different within a list, ignoring capitals, among entries that are not retired. A template's name must
-  differ from every other template's.
+- The file is JSON text in UTF-8. Put names and text in double quotes, lists in `[ ... ]` and objects in `{ ... }`. Put a comma
+  between entries, but not after the last entry.
+- The file has a maximum of 1 MiB, and each list has a maximum of 500 entries.
+- Use the exact spelling of each key on this page. **A key that the app does not know is an error.** Thus, the app finds spelling
+  errors.
+- The file must have all the *required* keys. The three lists (`error_types`, `locations`, `note_templates`) are required, but they
+  can be empty: `[]`.
+- A text value must not be blank. The tables give its maximum length.
+- Each `id` is a unique identifier in the form `0f8fad5b-d9cb-469f-a165-70867728950e` (8-4-4-4-12 hexadecimal digits). It must not
+  be all zeros, and you can use it only one time in its list. The app keeps the id of an entry when you export and import it. Do not
+  change the ids in a file that you exported. Make a new id for each new entry.
+- In a list, two entries that are not retired cannot have the same name. Capital letters do not make a name different. Two templates
+  cannot have the same name.
 
 | Limit | Value |
 |---|---|
@@ -199,140 +205,140 @@ The file below is the sample setup that the app's tests use. All the names in it
 
 <!-- fields: top -->
 
-| Key | Needed | What it is | Allowed |
+| Key | Necessary | Function | Permitted values |
 |---|---|---|---|
-| `schema_version` | Required | The version of the file format. | The number 1. A file with a higher number was made by a newer app; update the app. |
-| `preferences` | Required | Your name, unit prefix and display choices. | An object, below. |
-| `error_types` | Required | The error types. | A list, below. It may be empty. |
-| `locations` | Required | The places you work in. | A list, below. It may be empty. |
-| `note_templates` | Required | The quick notes. | A list, below. It may be empty. |
-| `observation_types` | Optional | The tiles of the second board, Observations. | A list, below. It may be empty. Without this key your observation types are left as they are. With no types at all, the Observations board is empty: the app has no observation types of its own. |
-| `interaction_types` | Optional | The earlier name of `observation_types`, from files made before the board was renamed. | The same list. The app still reads it. Use only one of the two keys: a file with both is refused. The app writes `observation_types`. |
+| `schema_version` | Required | The version of the file format. | The number 1. If the number is higher, a newer app made the file. Update the app. |
+| `preferences` | Required | Your name, the unit prefix and your preferences. | An object, below. |
+| `error_types` | Required | The error types. | A list, below. It can be empty. |
+| `locations` | Required | The locations where you do tests. | A list, below. It can be empty. |
+| `note_templates` | Required | The note templates. | A list, below. It can be empty. |
+| `observation_types` | Optional | The tiles of the second board, Observations. | A list, below. It can be empty. Without this key, your observation types do not change. If there are no types, the Observations board is empty. The app does not contain observation types. |
+| `interaction_types` | Optional | The previous name of `observation_types`, in older files. | The same list. The app can read it. Use only one of the two keys. The app does not import a file that has both. The app writes `observation_types`. |
 
 ## Preferences
 
 <!-- fields: preferences -->
 
-| Key | Needed | What it is | Allowed |
+| Key | Necessary | Function | Permitted values |
 |---|---|---|---|
-| `facilitator` | Required | Your name, as it appears in the header of a log. | Text, up to 200 characters. |
-| `unit_prefix` | Required | The letters before a unit's number. The app adds the dash and the number: `UNIT-27`. | Text, up to 20 characters, without `-` or `#`. |
-| `unit_environments` | Optional | The environments the unit picker offers in Today's details, in the order shown. "None" is always the first choice and is not in the list. | A list of names, not empty, up to 500 of them, each up to 20 characters of lower-case letters, digits and dashes, not starting or ending with a dash, each used once. Without this key the choices are `prod` and `dev`. |
-| `time_format` | Optional | How times are shown and shared. | An object, below. Without it: 24-hour clock, no seconds. |
-| `include_totals` | Optional | Whether a shared log ends with a totals line, per error type. | `true` or `false`. Without it: `false`. |
-| `error_prefix` | Optional | The text before the error name on each error line of a shared log. | Text, up to 12 characters, on one line; may be empty. Without it: `T|`. |
-| `observations_board_enabled` | Optional | Whether the second board, Observations, is on. | `true` or `false`. Without it, the app leaves its own setting as it is (it is off until someone turns it on). |
-| `interactions_board_enabled` | Optional | The earlier name of `observations_board_enabled`, from files made before the board was renamed. | The same. The app still reads it. Use only one of the two keys: a file with both is refused. The app writes `observations_board_enabled`. |
+| `facilitator` | Required | Your name, as the header of a log shows it. | Text, a maximum of 200 characters. |
+| `unit_prefix` | Required | The letters before the number of a unit. The app adds the dash and the number: `UNIT-27`. | Text, a maximum of 20 characters, without `-` or `#`. |
+| `unit_environments` | Optional | The options for the number suffix in Today's details, in the same sequence. The first option is always "None", and it is not in the list. | A list with a minimum of one name and a maximum of 500. Each name has a maximum of 20 characters: lower-case letters, digits and dashes. A name cannot start or end with a dash. Use each name one time. Without this key, the options are `prod` and `dev`. |
+| `time_format` | Optional | How the app shows the time. | An object, below. Without this key: 24-hour clock, no seconds. |
+| `include_totals` | Optional | If a shared log ends with a totals line. | `true` or `false`. Without this key: `false`. |
+| `error_prefix` | Optional | The text before the name of the error on each error line of a shared log. | Text, a maximum of 12 characters, on one line. It can be empty. Without this key: `T|`. |
+| `observations_board_enabled` | Optional | If the second board, Observations, is on. | `true` or `false`. Without this key, the setting in the app does not change (the default is off). |
+| `interactions_board_enabled` | Optional | The previous name of `observations_board_enabled`, in older files. | The same. The app can read it. Use only one of the two keys. The app does not import a file that has both. The app writes `observations_board_enabled`. |
 
 ### Time format
 
 <!-- fields: preferences.time_format -->
 
-| Key | Needed | What it is | Allowed |
+| Key | Necessary | Function | Permitted values |
 |---|---|---|---|
-| `style` | Optional | The clock. | `"24h"` or `"12h"`. Without it: `"24h"`. |
-| `seconds` | Optional | Whether times show seconds. | `true` or `false`. Without it: `false`. |
-| `meridiem` | Optional | The capitals of AM and PM on a 12-hour clock. | `"upper"` or `"lower"`. Without it: `"upper"`. |
+| `style` | Optional | The clock. | `"24h"` or `"12h"`. Without this key: `"24h"`. |
+| `seconds` | Optional | If the time shows seconds. | `true` or `false`. Without this key: `false`. |
+| `meridiem` | Optional | Upper-case or lower-case AM and PM on a 12-hour clock. | `"upper"` or `"lower"`. Without this key: `"upper"`. |
 
 ## Error types
 
-Each entry in `error_types` is one kind of error. A type with a `board_position` has a tile on the board; the others are
-found under Other.
+Each entry in `error_types` is one type of error. A type with a `board_position` has a tile on the board. The other types are in
+Other.
 
 <!-- fields: error_types -->
 
-| Key | Needed | What it is | Allowed |
+| Key | Necessary | Function | Permitted values |
 |---|---|---|---|
-| `id` | Required | The type's identifier. | See the rules above. |
-| `name` | Required | What the tile and the shared log call it. | Text, up to 200 characters. |
-| `retired` | Optional | A retired type is one you no longer use. It has no tile on the board. | `true` or `false`. Without it: `false`. |
-| `board_position` | Optional | Which of the 11 tiles on the board this type has. | A whole number from 1 to 11. Each position is used by one type that is not retired. A retired type keeps its number and is left out of the board. |
-| `export_phrase` | Optional | What the log writes in place of the name, for example `{unit} gave a wrong response`. From version 1.1 of the app: an earlier version refuses a file with this key. | Text, up to 500 characters, with `{unit}` at most once. Write `{{` or `}}` for a brace that is part of the phrase. No other placeholder is allowed. Without it, the log writes the name. |
-| `details` | Optional | What the app asks for after it logs the error, for example `["Expected", "Actual"]`. From version 1.1 of the app: an earlier version refuses a file with this key. | A list of up to 2 names, each used once, on one line, up to 40 characters. Without it, the app asks for nothing. |
+| `id` | Required | The identifier of the type. | See the rules above. |
+| `name` | Required | The text on the tile and in the shared log. | Text, a maximum of 200 characters. |
+| `retired` | Optional | A retired type is a type that you do not use now. It has no tile on the board. | `true` or `false`. Without this key: `false`. |
+| `board_position` | Optional | The position of the type on the board (11 tiles). | A whole number from 1 to 11. Two types that are not retired cannot have the same position. A retired type keeps its number, but it is not on the board. |
+| `export_phrase` | Optional | The text that the log shows in place of the name, for example `{unit} gave a wrong response`. This key is for version 1.1 of the app or later. An earlier version does not accept a file with this key. | Text, a maximum of 500 characters. You can use `{unit}` one time. To show a curly bracket in the log, write `{{` or `}}`. Other placeholders are not permitted. Without this key: the log shows the name. |
+| `details` | Optional | The data that the app asks for after it logs the error, for example `["Expected", "Actual"]`. This key is for version 1.1 of the app or later. An earlier version does not accept a file with this key. | A list of a maximum of 2 different names. Each name is on one line and has a maximum of 40 characters. Without this key: the app does not ask for data. |
 
 ## Locations
 
 <!-- fields: locations -->
 
-| Key | Needed | What it is | Allowed |
+| Key | Necessary | Function | Permitted values |
 |---|---|---|---|
-| `id` | Required | The place's identifier. | See the rules above. |
-| `name` | Required | What Today's details shows, for example "North Site". | Text, up to 200 characters. |
-| `sort_order` | Optional | Where the place is in the list: the lowest first. | A whole number from -1,000,000 to 1,000,000. Without it: 0. |
-| `retired` | Optional | A retired place is one you no longer use. | `true` or `false`. Without it: `false`. |
-| `board` | Optional | A board for this place only, in the order of the tiles. From version 1.1 of the app: an earlier version refuses a file with this key. | A list of up to 11 entries. Each is the `id` of an error type in this file, used once, or `null` for an empty tile. Without it, the place uses the `board_position` of each error type. |
+| `id` | Required | The identifier of the location. | See the rules above. |
+| `name` | Required | The text in Today's details, for example "North Site". | Text, a maximum of 200 characters. |
+| `sort_order` | Optional | The position of the location in the list. The lowest number is first. | A whole number from -1,000,000 to 1,000,000. Without this key: 0. |
+| `retired` | Optional | A retired location is a location that you do not use now. | `true` or `false`. Without this key: `false`. |
+| `board` | Optional | A board for this location only, in the sequence of the tiles. This key is for version 1.1 of the app or later. An earlier version does not accept a file with this key. | A list of a maximum of 11 entries. Each entry is the `id` of an error type in this file, or `null` for an empty tile. You can use each `id` one time. Without this key: the location uses the `board_position` of each error type. |
 
 ## Note templates
 
-A template is a quick note. In the app you give it a name (the chip on the Log screen), a question to ask, and the line
-that goes in the log, with an Insert answer button for the answer.
+A template is a note that you log frequently. It has a name (the text on the chip), a question, and the line that the app adds to the
+log.
 
 <!-- fields: note_templates -->
 
-| Key | Needed | What it is | Allowed |
+| Key | Necessary | Function | Permitted values |
 |---|---|---|---|
-| `id` | Required | The template's identifier. | See the rules above. |
-| `name` | Required | The text on the chip. In the app: Name. | Text, up to 200 characters. |
-| `value_prompt` | Required | What you are asked when you tap the chip. In the app: Question to ask. | Text, up to 200 characters. |
-| `output_pattern` | Required | The line that goes in the log. In the app: Line in the log. It must have `{value}` once, where the answer goes. | Text, up to 500 characters. Write `{{` or `}}` for a brace that is part of the line. No other placeholder is allowed. |
-| `icon` | Optional | The picture on the chip. A name the app has no picture for shows the standard one. | Up to 32 characters of lower-case letters, digits and dashes. |
-| `sort_order` | Optional | Where the chip is in the list: the lowest first. | A whole number from -1,000,000 to 1,000,000. Without it: 0. |
+| `id` | Required | The identifier of the template. | See the rules above. |
+| `name` | Required | The text on the chip. In the app: Name. | Text, a maximum of 200 characters. |
+| `value_prompt` | Required | The question that the app shows when you tap the chip. In the app: Question to ask. | Text, a maximum of 200 characters. |
+| `output_pattern` | Required | The line that the app adds to the log. In the app: Line in the log. It must have `{value}` one time, in the position of the answer. | Text, a maximum of 500 characters. To show a curly bracket in the log, write `{{` or `}}`. No other placeholder is permitted. |
+| `icon` | Optional | The picture on the chip. If the app does not have a picture with this name, it shows the default picture. | A maximum of 32 characters: lower-case letters, digits and dashes. |
+| `sort_order` | Optional | The position of the chip in the list. The lowest number is first. | A whole number from -1,000,000 to 1,000,000. Without this key: 0. |
 
 ## Observation types
 
-Each entry in `observation_types` (or in `interaction_types`, its earlier name) is one tile of the second board, Observations. It works like an error type, with one
-addition: a type can have the line that goes in the log, with `{person}` where the people go and `{value}` where a typed
-answer goes. The line takes the place of a separate template. A type with no `line_pattern` shows as its name. The app
-works out from the line whether to ask for a person, for text or for nothing after a tap.
+Each entry in `observation_types` (or in `interaction_types`, its previous name) is one tile of the second board, Observations. It
+has the same keys as an error type, and it can also have a `line_pattern`. This is the line that the app adds to the log. In the
+line, `{person}` is the position of the people, and `{value}` is the position of the answer. After you log the type, the app asks
+for the people or the answer that the line has. If there is no `line_pattern`, the log shows the name of the type.
 
-**People are never in a setup file.** A name list stays on the device where it was typed. A file with a `people` or
-`residents` key is refused.
+**A setup file cannot contain people.** The list of names stays on the device where you typed it. The app does not import a file
+that has a `people` or `residents` key.
 
 <!-- fields: observation_types -->
 
-| Key | Needed | What it is | Allowed |
+| Key | Necessary | Function | Permitted values |
 |---|---|---|---|
-| `id` | Required | The type's identifier. | See the rules above. |
-| `name` | Required | What the tile and the shared log call it. | Text, up to 200 characters. |
-| `retired` | Optional | A retired type is one you no longer use. It has no tile on the board. | `true` or `false`. Without it: `false`. |
-| `board_position` | Optional | Which of the 11 tiles on the board this type has. | A whole number from 1 to 11. Each position is used by one type that is not retired. A retired type keeps its number and is left out of the board. |
-| `line_pattern` | Optional | The line that goes in the log, for example `Paired with {person}` or `Began task {value}`. | Text, up to 500 characters, with `{person}` at most once and `{value}` at most once. Write `{{` or `}}` for a brace that is part of the line. No other placeholder is allowed. |
+| `id` | Required | The identifier of the type. | See the rules above. |
+| `name` | Required | The text on the tile and in the shared log. | Text, a maximum of 200 characters. |
+| `retired` | Optional | A retired type is a type that you do not use now. It has no tile on the board. | `true` or `false`. Without this key: `false`. |
+| `board_position` | Optional | The position of the type on the board (11 tiles). | A whole number from 1 to 11. Two types that are not retired cannot have the same position. A retired type keeps its number, but it is not on the board. |
+| `line_pattern` | Optional | The line that the app adds to the log, for example `Paired with {person}` or `Began task {value}`. | Text, a maximum of 500 characters, with `{person}` and `{value}` a maximum of one time each. To show a curly bracket in the log, write `{{` or `}}`. No other placeholder is permitted. |
 
 ## When the app refuses a file
 
-The app reads the whole file and lists every problem, in the order they appear in the file, and changes nothing until the
-file has none. Each message names where the problem is and says how to fix it. The messages fall into these kinds.
+The app reads the full file and shows all the errors, in the sequence of the file. It does not import a file that has errors. Each
+message shows where the error is. This table has the types of message.
 
 <!-- messages: the kinds of problem, by the code the app gives them -->
 
-| Kind | What it means | What to do |
+| Type | Cause | Solution |
 |---|---|---|
-| <!-- code:MALFORMED_JSON --> Not valid JSON | The file cannot be read as JSON, or is larger than 1 MiB. The message gives the place. | Open the file in a text editor and look at that spot for a missing comma, quote or bracket. Check that it is the right file. |
-| <!-- code:WRONG_TYPE --> Wrong kind of value | A value is text where a number, a list or true/false is wanted, or the other way round. | Use the kind the tables above give for that key. |
-| <!-- code:MISSING_FIELD --> A required key is missing | The key is not in the file or is `null`. | Add it. |
-| <!-- code:UNKNOWN_FIELD --> A key the app does not use | A typo, or a key from another tool. | Remove it, or correct the spelling. |
-| <!-- code:UNSUPPORTED_VERSION --> A newer file | `schema_version` is higher than the app reads. | Update the app, then import the file again. |
-| <!-- code:DUPLICATE --> Used twice | Two entries have the same id or name, two types on the board have the same position, the `board` of a place has a type twice, or the `details` of an error type have a name twice. | Give each entry its own id, name or position, or mark one as retired. Put a type once on a board, and a name once in `details`. |
-| <!-- code:OUT_OF_RANGE --> Outside what is allowed | A value is blank, too long, too small or large, or not one of the choices. | Use a value that the tables above allow. |
-| <!-- code:BAD_PATTERN --> A line that does not work | A template's `output_pattern`, an observation type's `line_pattern` or an error type's `export_phrase` is wrong. | See the next table. |
-| <!-- code:BAD_ID --> Not an identifier | An `id` is not 8-4-4-4-12 hexadecimal digits, or is all zeros, or the `board` of a place names a type that is not in the file. | Make a new one, or use the `id` of an error type in the file. |
+| <!-- code:MALFORMED_JSON --> The file is not JSON | The app cannot read the file as JSON, or the file is larger than 1 MiB. The message gives the position. | Open the file in a text editor. Look at that position for a missing comma, quote or bracket. Make sure that it is the correct file. |
+| <!-- code:WRONG_TYPE --> Incorrect type of value | The value has an incorrect type, for example text in the position of a number. | Use the type that the tables above give for that key. |
+| <!-- code:MISSING_FIELD --> A required key is missing | The key is not in the file, or its value is `null`. | Add the key and its value. |
+| <!-- code:UNKNOWN_FIELD --> A key that the app does not know | The spelling of the key is incorrect, or the key is from a different tool. | Remove the key, or correct the spelling. |
+| <!-- code:UNSUPPORTED_VERSION --> A newer file | `schema_version` is higher than the app can read. | Update the app, then import the file again. |
+| <!-- code:DUPLICATE --> Used two times | Two entries have the same id or name, or two types on the board have the same position. As an alternative, the `board` of a location has a type two times, or the `details` of an error type have a name two times. | Give each entry a different id, name or position. For a name or a position, you can also set one entry to retired. Use each type one time in a `board`, and each name one time in `details`. |
+| <!-- code:OUT_OF_RANGE --> Out of limits | The value is blank, too long, too small or too large, or it is not one of the options. | Use a value that the tables above permit. |
+| <!-- code:BAD_PATTERN --> An incorrect line | The `output_pattern` of a template, the `line_pattern` of an observation type or the `export_phrase` of an error type is incorrect. | See the next table. |
+| <!-- code:BAD_ID --> Not an identifier | An `id` is not 8-4-4-4-12 hexadecimal digits, or is all zeros. As an alternative, the `board` of a location has the `id` of a type that is not in the file. | Make a new id. In a `board`, use the `id` of an error type in the file. |
 
-Some of these problems the app also says in its own words, with the entry's number in its list:
+For some of these errors, the app shows a different message, with the number of the entry in its list:
 
-| Problem | What the app says | What to do |
+| Error | Cause | Solution |
 |---|---|---|
-| <!-- problem:OTHER --> Anything else | The message above, as written. | Follow it. |
-| <!-- problem:EMPTY --> Missing or blank | A required value is not there or is empty. | Fill it in. |
-| <!-- problem:TOO_LONG --> Too long | A text is longer than its limit. | Shorten it to the limit in the tables. |
-| <!-- problem:NAME_TAKEN --> Name used twice | Another entry has the same name. | Rename one, or retire one. |
-| <!-- problem:POSITION_TAKEN --> Position used twice | Two types that are not retired have the same board position. | Give each its own position from 1 to 11. |
-| <!-- problem:NO_PLACEHOLDER --> No answer in the line | A template's line has no `{value}`. | Put `{value}` where the answer should go, for example `Began task {value}`. |
-| <!-- problem:STRAY_BRACE --> A stray brace | A `{` or `}` is not closed or doubled. | Write `{{` or `}}` for a brace that is part of the line, and close every `{value}`. |
-| <!-- problem:UNKNOWN_PLACEHOLDER --> An unknown placeholder | The line has a placeholder the app does not know. | In a template use only `{value}`; in an observation type use only `{person}` and `{value}`; in an error type use only `{unit}`. |
-| <!-- problem:REPEATED_PLACEHOLDER --> A placeholder twice | An observation type's line has `{person}` or `{value}` more than once, or an error type's phrase has `{unit}` more than once. | Use each at most once. |
-| <!-- problem:PEOPLE_IN_FILE --> People in the file | The file has a `people` or `residents` key. A setup file never holds people. | Remove it. Add people in the app. |
+| <!-- problem:OTHER --> Other errors | See the table above. | See the table above. |
+| <!-- problem:EMPTY --> Missing or blank | A required value is missing or empty. | Add the value. |
+| <!-- problem:TOO_LONG --> Too long | The text is longer than its limit. | Make the text shorter. The tables have the limits. |
+| <!-- problem:NAME_TAKEN --> Name used two times | A different entry has the same name. | Change one name, or retire one entry. |
+| <!-- problem:POSITION_TAKEN --> Position used two times | Two types that are not retired have the same board position. | Give each type a different position from 1 to 11. |
+| <!-- problem:NO_PLACEHOLDER --> No answer in the line | The line of a template has no `{value}`. | Put `{value}` in the position of the answer, for example `Began task {value}`. |
+| <!-- problem:STRAY_BRACE --> One curly bracket without its pair | A `{` or `}` does not have its pair. | To show a curly bracket in the log, write `{{` or `}}`. Make sure that each `{value}` has its two brackets. |
+| <!-- problem:UNKNOWN_PLACEHOLDER --> An unknown placeholder | The line has a placeholder that the app does not know. | In a template, use only `{value}`. In an observation type, use only `{person}` and `{value}`. In an error type, use only `{unit}`. |
+| <!-- problem:REPEATED_PLACEHOLDER --> A placeholder used two times | The line of an observation type has `{person}` or `{value}` more than one time, or the phrase of an error type has `{unit}` more than one time. | Use each a maximum of one time. |
+| <!-- problem:PEOPLE_IN_FILE --> People in the file | The file has a `people` or `residents` key. A setup file cannot contain people. | Remove the key. Add people in the app. |
 
 ## Keeping the file out of the wrong hands
 
-A real setup file names your people and places. Do not post it, attach it to a support request or put it in a public
-place. The [demo setup file]({{ site_url }}demo/demo-setup.ejconfig) has made-up names and is safe to share.
+A real setup file contains your name and the names of your locations. Do not put it in a public location, and do not attach it to a
+support request. The names in the [sample setup file]({{ site_url }}demo/demo-setup.ejconfig) are not real, and you can share it.

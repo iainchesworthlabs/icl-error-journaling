@@ -9,6 +9,25 @@ description: "Release notes for Field Test."
 </div></section>
 
 <section class="ft-text">
+<h2>1.1</h2>
+<p>You can get this version from the App Store after Apple approves it.</p>
+<ul>
+<li>In History, count the errors of each type for the last 7 days, the last 30 days or all days. <a href="../guide/history/#error-counts">Guide: error counts</a></li>
+<li>In History, share the entries of several days as a CSV file. A spreadsheet can open the file. <a href="../guide/history/#export-as-csv">Guide: export as CSV</a></li>
+<li>On iPhone and iPad, log an error from the Shortcuts app, the Action Button or a Lock Screen widget. <a href="../guide/logging/#log-from-outside-the-app">Guide: log from outside the app</a></li>
+<li>An error type can ask for a maximum of two details after you log it, for example "Expected" and "Actual".</li>
+<li>An error type can have its own phrase for the log, with the unit in it.</li>
+<li>A location can have its own board of error types.</li>
+<li>If the totals line is on, the log also counts the observations of each type.</li>
+<li>After an update, the app shows you the changes. To read them again, open Settings, then About Field Test, and tap Version.</li>
+<li>The messages and the help in the app are shorter and easier to understand.</li>
+<li>The app always shows names and notes as plain text. It does not load a picture from an address in them.</li>
+<li>If the microphone is not available, for example during a call, the app tells you. Before, the app could close.</li>
+<li>If the app cannot save a note while you type it, it tries again.</li>
+<li>A shared log does not show "(Free Text)" or "(Observation)" after the time.</li>
+</ul>
+<p>Version 1.0 does not accept a setup file that has a phrase, details or a board for one location.</p>
+
 <h2>1.0</h2>
 <p>First release.</p>
 <ul>
