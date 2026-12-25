@@ -15,7 +15,7 @@ This page has short answers. For more data, follow the links to the Guide.
 : No. Field Test is for iPhone, iPad, Mac, Windows and Linux. See [Downloads](downloads.md).
 
 **Is there a subscription?**
-: No. For iPhone, iPad and Mac, you pay 6.99 USD one time. One purchase is for all three. There are no in-app purchases. The App Store shows the price in your country. For Windows and Linux, the app is free.
+: No. For iPhone, iPad and Mac, you pay 6.99 USD. You buy the app one time for all three. There are no in-app purchases. The App Store shows the price in your country. For Windows and Linux, the app is free.
 
 **Can I try it before I pay?**
 : On Windows and Linux, the app is free. On iPhone, iPad and Mac, you must pay for the app before you download it. There is a free [sample setup file](index.md#try) for the app. The names in it are not real.

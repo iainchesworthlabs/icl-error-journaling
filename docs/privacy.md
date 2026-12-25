@@ -74,7 +74,7 @@ Your data is only on your device. The app does not copy it to your other devices
 - **Windows:** the data is in `%LOCALAPPDATA%\field-test`.
 - **Linux:** the data is in `~/.local/share/field-test`.
 
-On a computer, the app does not encrypt its files. Persons who can use your account on the computer, and its administrators, can
+On a computer, the app does not encrypt its files. People who can use your account on the computer, and its administrators, can
 read them. On Windows and Linux, other programs that you start can also read them. To protect the files if you lose the computer,
 use the disk encryption of the system.
 
@@ -83,8 +83,8 @@ use the disk encryption of the system.
 Only the data that you send, and only to the location that you select. The profiler is the one exception:
 
 - **Share.** When you share a log on iPhone, iPad or Mac, the share sheet of the system opens. You select where the log goes,
-  for example a chat app, email or Files. The developer does not get it. On Windows and Linux, you copy the text, or save it as a text file in the
-  folder that you select.
+  for example a chat app, email or Files. The developer does not get it. On Windows and Linux, copy the text or save it as a text file. You select
+  the folder.
 - **Copy.** When you copy a log, it goes to your clipboard.
 - **Export a setup file.** The file goes to the location where you save it or send it.
 - **[Profiling](#profiling), from version 1.1.** Only while the profiler is on, a computer on the same network can read times
@@ -94,19 +94,19 @@ Only the data that you send, and only to the location that you select. The profi
 
 ## Profiling
 
-From version 1.1, Field Test has a profiler for the persons who develop the app. The Tracy program, on a computer on the
+From version 1.1, Field Test has a profiler for the people who develop the app. The Tracy program, on a computer on the
 same network, can read how much time each part of the app uses. When a computer connects, the profiler sends this data to it:
 
 - Times, and the names of the parts of the app.
 - The processor, the memory and the system version of your device.
 - The name of your device and the name of the user account, if the system gives them. On a computer, these can include your name.
 
-The profiler does not send your logs, your notes, your setup or the names of people in them. While it is on, the app also announces
-itself on that network, and any computer on that network can connect. The profiler does not use the internet.
+The profiler does not send your logs, your notes, your setup or the names of people in them. While the profiler is on, the
+app also announces itself on that network. Any computer on that network can connect. The profiler does not use the internet.
 
 - **App Store version for iPhone and iPad:** the profiler is off. To turn it on, open Settings, then About Field Test. Tap the version
   to open the changelog, and tap the heading of the newest version five times. Go back, open Developer, and turn on
-  Profiling. The app keeps this switch in a small file of its own.
+  Profiling. The app keeps this setting in a small file.
 - **Windows and Linux versions:** the profiler is off. You turn it on in the same way.
 - **App Store version for Mac:** the app does not contain the profiler.
 - **TestFlight test versions for iPhone and iPad:** the profiler is on. You can turn it off on the same page.

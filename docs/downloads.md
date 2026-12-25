@@ -15,7 +15,7 @@ description: "Get Field Test for iPhone, iPad, Mac, Windows and Linux: the syste
 <ul>
 <li><strong>iPhone and iPad:</strong> iOS 18.0 or later.</li>
 <li><strong>Mac:</strong> a Mac with Apple silicon, and macOS 14.4 or later.</li>
-<li><strong>Price:</strong> 6.99 USD, one time. One purchase is for all three. The App Store shows the price in your country.</li>
+<li><strong>Price:</strong> 6.99 USD, one time. You buy the app one time for all three. The App Store shows the price in your country.</li>
 </ul>
 
 <h2 id="windows">Windows</h2>
@@ -29,10 +29,10 @@ description: "Get Field Test for iPhone, iPad, Mac, Windows and Linux: the syste
 <ol>
 <li>Download the file. It is in the Assets list of the release.</li>
 <li>Open the file. If Windows shows a warning, read <a href="#windows-warning">The Windows warning</a>.</li>
-<li>Do the steps that the installer shows. The app is then in the Start menu.</li>
+<li>Obey the instructions of the installer. The app is then in the Start menu.</li>
 </ol>
 <h3 id="windows-warning">The Windows warning</h3>
-<p>The installer does not have a certificate that Windows knows. Thus, Windows can show the message "Windows protected your PC". Before you continue, <a href="#examine">examine the download</a>. If the result is correct, select More info, then Run anyway.</p>
+<p>The installer does not have a certificate that Windows knows. Thus, Windows can show the message "Windows protected your PC". Before you continue, <a href="#examine">examine the download</a>. If the result is correct, select <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
 
 <h2 id="linux">Linux</h2>
 <p><a class="icl-button" href="https://github.com/iainchesworthlabs/icl-error-journaling/releases/latest">Download for Linux from GitHub</a></p>
@@ -41,7 +41,7 @@ description: "Get Field Test for iPhone, iPad, Mac, Windows and Linux: the syste
 <li><strong>Price:</strong> free.</li>
 <li><strong>File:</strong> the file name starts with <code>FieldTest-</code> and contains <code>linux-x64</code>.</li>
 </ul>
-<p>There are three files. Download the file for your system, then use the command in the folder that contains it. Replace <code>VERSION</code> with the version in the file name.</p>
+<p>There are three files. Download the file for your system. Then use the command in the folder that contains the file. Replace <code>VERSION</code> with the version in the file name.</p>
 <ul>
 <li><strong>Ubuntu and Debian:</strong> <code>sudo apt install ./FieldTest-VERSION-linux-x64.deb</code></li>
 <li><strong>Fedora:</strong> <code>sudo dnf install ./FieldTest-VERSION-linux-x64.rpm</code></li>
@@ -54,7 +54,7 @@ description: "Get Field Test for iPhone, iPad, Mac, Windows and Linux: the syste
 <p>If you remove the app from Windows or Linux, your logs and your setup stay on the computer. <a href="../privacy/#deleting-your-data">Privacy</a> tells you how to delete them.</p>
 
 <h2 id="examine">Examine a download</h2>
-<p>You can make sure that a file is the file that we made. Do one of these checks:</p>
+<p>To make sure that we made the file, do one of these checks:</p>
 <ul>
 <li><strong>Checksum on Windows:</strong> in PowerShell, use <code>Get-FileHash -Algorithm SHA512 FILE</code>. Compare the result with the line for that file in <code>SHA512SUMS</code>, which is also in the Assets list.</li>
 <li><strong>Checksum on Linux:</strong> use <code>sha512sum --check --ignore-missing SHA512SUMS</code>.</li>

@@ -1,12 +1,12 @@
 # Field Test on a computer
 
-Field Test on Mac, Windows and Linux has the same screens as on an iPad. This page has the differences: the mouse, the keys, how
-to share a log, and where your data is. To install the app, see [Downloads](../downloads.md).
+Field Test on Mac, Windows and Linux has the same screens as on an iPad. This page tells you about the differences: the mouse, the
+keys, how to share a log, and where your data is. To install the app, see [Downloads](../downloads.md).
 
 !!! note "Summary"
     - **Double-click** a tile to log an error. One click only shows a hint.
     - Right-click an entry to edit, copy or delete it.
-    - On Windows and Linux, you share a log when you copy the text or save it as a text file.
+    - To share a log on Windows and Linux, copy the text or save it as a text file.
 
 ## The mouse
 
@@ -26,37 +26,38 @@ On a Mac, use Command where this table shows Ctrl.
 | Keys | Result |
 |---|---|
 | **Ctrl+1** to **Ctrl+5** | The app opens that tab. The fifth tab is there only if Observations is on |
-| **Ctrl+,** | Settings opens |
-| **Ctrl+N** | You can type a note |
-| **Ctrl+Z** | The app removes the last entry, while the message with **Undo** shows |
-| **Ctrl+F** | You can search in today's log |
+| **Ctrl+,** | The app opens Settings |
+| **Ctrl+N** | The app selects the note field |
+| **Ctrl+Z** | The app removes the last entry. This operates only while the app shows **Undo** |
+| **Ctrl+F** | The app selects the search field of today's log |
 | **Ctrl+Shift+C** | The app copies today's log |
-| **Ctrl+Shift+S** | You can share today's log |
-| **Ctrl+O** | You can import a setup file |
-| **Escape** | A sheet closes, or the app goes back one page |
+| **Ctrl+Shift+S** | The app opens the share sheet for today's log |
+| **Ctrl+O** | The app lets you select a setup file |
+| **Escape** | The app closes the sheet, or goes back one page |
 
-You can also use the app without a mouse. **Tab** moves to the next control, and a ring shows the control that you are on.
+You can also use the app without a mouse. **Tab** moves to the next control, and a ring shows the selected control.
 
 | On | Keys | Result |
 |---|---|---|
-| A tile | **Arrow keys** | You move to a different tile |
+| A tile | **Arrow keys** | The app selects a different tile |
 | A tile | **Enter** or **Space** | The app logs the error. One press is sufficient |
 | A tile | **Shift+Enter** | The app logs the error with a note |
-| An entry | **Up** and **Down** | You move to a different entry |
-| An entry | **Enter** or **Space** | The entry opens |
+| An entry | **Up** and **Down** | The app selects a different entry |
+| An entry | **Enter** or **Space** | The app opens the entry |
 | An entry | **Ctrl+C** | The app copies the entry |
-| An entry | **Delete** | The app deletes the entry, or asks you to confirm |
-| An entry | **Shift+F10** or the menu key | The menu of the entry opens |
+| An entry | **Delete** | The app deletes the entry. You can undo this while the app shows **Undo** |
+| A log in History | **Delete** | The app asks you to confirm, then deletes the log |
+| An entry | **Shift+F10** or the menu key | The app opens the menu of the entry |
 
 On a Mac, the same commands are in the menu bar.
 
 ## Share a log
 
-Open **Review** and click **Share log**.
+Open **Review**. Then click **Share log**.
 
 - **On a Mac,** the share menu of the system opens. Select where the log goes.
 - **On Windows and Linux,** select **Copy the text** or **Save as a text file**. The app then shows the log as **Shared**. If you
-  close the sheet or the save window, the log stays as **Not shared**.
+  close the sheet or the save window, the log stays **Not shared**.
 
 **Copy log** operates as on a phone: it does not identify the log as shared.
 

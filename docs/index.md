@@ -1,7 +1,7 @@
 ---
 template: marketing.html
 title: Field Test
-title_tag: "Field Test: a session error log for phone, tablet and computer"
+title_tag: "Field Test: a session error log for iPhone, iPad and computer"
 description: "Log the errors that occur in software and hardware tests, and share the day's log as plain text. No account, no internet, no tracking. For iPhone, iPad, Mac, Windows and Linux."
 ---
 <section class="icl-hero icl-hero--app"><div class="icl-wrap"><div class="icl-hero__grid">
@@ -93,7 +93,7 @@ description: "Log the errors that occur in software and hardware tests, and shar
 </div>
 <div>
 <h2>One price, no subscription</h2>
-<p>For iPhone, iPad and Mac, you pay 6.99 USD one time on the App Store. One purchase is for all three. There are no in-app purchases. The App Store shows the price in your country.</p>
+<p>For iPhone, iPad and Mac, you pay 6.99 USD on the App Store. You buy the app one time for all three. There are no in-app purchases. The App Store shows the price in your country.</p>
 <p>For Windows and Linux, the app is a free download. The <a href="downloads/">Downloads</a> page has the system requirements.</p>
 </div>
 </div></section>
