@@ -10,8 +10,8 @@ description: "The Field Test app icon and a short description, for writers."
 
 <section class="ft-text">
 <h2>About Field Test</h2>
-<p>Field Test is an error log for people who run software or hardware test sessions. Each common error has its own tile on the board. When you double-tap a tile, the app adds the error to the day's log with the local time. At the end of the day, share the log as plain text. The app is for iPhone and iPad. You pay 6.99 USD one time. The App Store lists the app as Data Not Collected. The source code is public. Its licence is the GNU General Public License, version 3 or later.</p>
-<p>For more facts, see <a href="../privacy/">Privacy</a> and <a href="../features/">Features</a>.</p>
+<p>Field Test is an error log for people who run software or hardware test sessions. Each common error has its own tile on the board. When you double-tap a tile, the app adds the error to the day's log with the local time. At the end of the day, share the log as plain text. The app is for iPhone, iPad, Windows and Linux. On the App Store (iPhone and iPad), you pay 6.99 USD one time. For Windows and Linux, the app is a free download. The App Store lists the app as Data Not Collected. The source code is public. Its licence is the GNU General Public License, version 3 or later.</p>
+<p>For more facts, see <a href="../downloads/">Downloads</a>, <a href="../privacy/">Privacy</a> and <a href="../features/">Features</a>.</p>
 
 <h2>App icon</h2>
 <img class="ft-icon" src="../assets/img/icon-256.png" width="256" height="256" alt="The Field Test app icon: a green square with a grid of white and dark tiles.">

@@ -4,7 +4,8 @@ Field Test is an error log for software and hardware test sessions. Double-tap a
 note if necessary. At the end of the day, share one plain text log.
 
 !!! note "Summary"
-    - The app is for iPhone and iPad. Install it from the App Store.
+    - The app is for iPhone, iPad, Windows and Linux. [Downloads](../downloads.md) tells you how to install it. For the mouse
+      and the keys, see [Field Test on a computer](computer.md).
     - **Double-tap** a tile to log an error with the time. One tap only shows a hint.
     - Your data stays on your device until you share the log ([Privacy](../privacy.md)).
     - You can log errors before you enter the details.

@@ -24,6 +24,7 @@ tool.
 | Know the function of a setting | [Settings](settings.md) |
 | Know where my data is, and what a repair is | [Where your data is kept](your-data.md) |
 | Find the meaning of a word | [Glossary](glossary.md) |
+| Use the app on Windows or Linux | [Field Test on a computer](computer.md) |
 | Correct a problem | [Troubleshooting](troubleshooting.md) |
 | Get a short answer | [Questions and answers](faq.md) |
 
