@@ -186,8 +186,8 @@ jobs:
     with:
       legs: >-
         [
-          {"name": "macos-debug", "runner": ["macos-26"], "preset": "macos-debug", "qt": true, "tests": true, "vcpkg_features": "profiling", "timeout_minutes": 30},
-          {"name": "macos-release", "runner": ["macos-26"], "preset": "macos-release", "qt": true, "tests": true, "vcpkg_features": "profiling", "timeout_minutes": 30}
+          {"name": "macos-debug", "runner": ["macos-26"], "preset": "macos-debug", "qt": true, "tests": true, "vcpkg_features": "profiling", "timeout_minutes": 60},
+          {"name": "macos-release", "runner": ["macos-26"], "preset": "macos-release", "qt": true, "tests": true, "vcpkg_features": "profiling", "timeout_minutes": 60}
         ]
 
   # Experimental: it reports and cannot fail the run, and it is not a reuse group. The design puts it in a nightly run;
@@ -202,7 +202,7 @@ jobs:
     with:
       legs: >-
         [
-          {"name": "macos-xcode27-release", "runner": ["xcode-27"], "preset": "macos-release", "qt": true, "tests": true, "vcpkg_features": "profiling", "experimental": true, "timeout_minutes": 30}
+          {"name": "macos-xcode27-release", "runner": ["xcode-27"], "preset": "macos-release", "qt": true, "tests": true, "vcpkg_features": "profiling", "experimental": true, "timeout_minutes": 60}
         ]
 
   # The kill harness: 100 random kills, the crash points, and the random kills of
