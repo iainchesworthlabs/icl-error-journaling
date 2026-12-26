@@ -9,6 +9,16 @@ description: "Release notes for Field Test."
 </div></section>
 
 <section class="ft-text">
+<h2>1.2</h2>
+<p>Field Test is now also an app for <a href="../downloads/">Windows and Linux</a>, and it is free there.</p>
+<ul>
+<li>The app has the same board, logs and setup files as on an iPad.</li>
+<li>Double-click a tile to log an error. Right-click an entry to open its menu. <a href="../guide/computer/#the-mouse">Guide: the mouse</a></li>
+<li>You can use the app with the keys only. <a href="../guide/computer/#the-keys">Guide: the keys</a></li>
+<li>Copy a log, or save it as a text file. <a href="../guide/computer/#share-a-log">Guide: share a log</a></li>
+<li>Double-click a setup file to open it in the app.</li>
+</ul>
+
 <h2>1.1</h2>
 <ul>
 <li>In History, count the errors of each type for the last 7 days, the last 30 days or all days. <a href="../guide/history/#error-counts">Guide: error counts</a></li>
