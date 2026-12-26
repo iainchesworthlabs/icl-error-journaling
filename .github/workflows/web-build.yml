@@ -133,7 +133,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/web-test"
           "$RUNNER_TEMP/web-test/bin/pip" install --quiet -r requirements/web-test.txt
           "$RUNNER_TEMP/web-test/bin/playwright" install --with-deps chromium firefox webkit > /dev/null
-          "$RUNNER_TEMP/web-test/bin/python" tests/web/try_trial.py --trial build/web-release/trial --pictures web-pictures
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 xvfb > /dev/null
+          # Mesa draws WebGL on the processor, and Firefox asks it through the display.
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run --auto-servernum \
+            "$RUNNER_TEMP/web-test/bin/python" tests/web/try_trial.py --trial build/web-release/trial --pictures web-pictures
 
       - name: Upload the pictures
         if: always() && steps.cached.outputs.cache-hit != 'true'

@@ -56,8 +56,22 @@ def launch(playwright: Playwright, name: str) -> Browser:
         return playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"),
                                           args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     if name == "firefox":
-        return playwright.firefox.launch(firefox_user_prefs={"webgl.force-enabled": True})
+        # With a display, Firefox gets its WebGL from Mesa. Without one it can have none.
+        return playwright.firefox.launch(headless="DISPLAY" not in os.environ, firefox_user_prefs={"webgl.force-enabled": True})
     return playwright.webkit.launch()
+
+
+def describe(browser: Browser) -> str:
+    """What the browser says about itself in a frame, for the log of a failed test."""
+    page = browser.new_page(viewport={"width": 900, "height": 900})
+    page.set_content("<iframe srcdoc='<p>frame</p>'></iframe>")
+    asked = """() => {
+        const gl = document.createElement("canvas").getContext("webgl2");
+        return { screen: [screen.width, screen.height], webgl: gl && String(gl.getParameter(gl.RENDERER)) };
+    }"""
+    said = [frame.evaluate(asked) for frame in page.frames]
+    page.close()
+    return f"version {browser.version}, page and frame: {said}"
 
 
 def wait_until_started(view: Page | Frame) -> float:
@@ -101,6 +115,9 @@ def check_in_frame(browser: Browser, name: str, address: str, pictures: Path | N
     asked: list[str] = []
     page.on("request", lambda request: asked.append(request.url))
     page.on("pageerror", lambda error: problems.append(f"an error on the page: {error}"))
+    page.on("crash", lambda _page: print(f"{name}: the page crashed", file=sys.stderr))
+    page.on("console", lambda message: print(f"{name}: {message.type}: {message.text}") if message.type == "error" else None)
+    page.on("framenavigated", lambda moved: print(f"{name}: opened {moved.url}"))
     page.goto(address + "try/")
     frame = page.frames[1]
     frame.wait_for_selector("#start")
@@ -173,6 +190,7 @@ def main() -> int:
         address = f"http://127.0.0.1:{server.server_port}/"
         for name in args.browser or BROWSERS:
             browser = launch(playwright, name)
+            print(f"{name}: {describe(browser)}", flush=True)
             for check in (check_in_frame, check_on_phone):
                 try:
                     problems = check(browser, name, address, args.pictures)
