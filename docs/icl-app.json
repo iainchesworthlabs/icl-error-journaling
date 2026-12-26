@@ -3,7 +3,7 @@
   "name": "Field Test",
   "family": "test-equipment",
   "summary": "Log software and hardware test errors as they happen.",
-  "tags": ["iPhone and iPad", "Mac", "Windows", "Linux"],
+  "tags": ["iPhone", "iPad", "Windows", "Linux"],
   "status": "available",
   "icon": "assets/img/icon-256.png",
   "order": 10

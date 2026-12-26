@@ -12,16 +12,16 @@ This page has short answers. For more data, follow the links to the Guide.
 ## Price and devices
 
 **Is there an Android version?**
-: No. Field Test is for iPhone, iPad, Mac, Windows and Linux. See [Downloads](downloads.md).
+: No. Field Test is for iPhone, iPad, Windows and Linux. See [Downloads](downloads.md).
 
 **Is there a subscription?**
-: No. For iPhone, iPad and Mac, you pay 6.99 USD. You buy the app one time for all three. There are no in-app purchases. The App Store shows the price in your country. For Windows and Linux, the app is free.
+: No. For iPhone and iPad, you pay 6.99 USD. You buy the app one time for the two. There are no in-app purchases. The App Store shows the price in your country. For Windows and Linux, the app is free.
 
 **Can I try it before I pay?**
-: On Windows and Linux, the app is free. On iPhone, iPad and Mac, you must pay for the app before you download it. There is a free [sample setup file](index.md#try) for the app. The names in it are not real.
+: On Windows and Linux, the app is free. On iPhone and iPad, you must pay for the app before you download it. There is a free [sample setup file](index.md#try) for the app. The names in it are not real.
 
 **How do I update the app?**
-: The App Store updates the app on iPhone, iPad and Mac. On Windows and Linux, download the new version and install it. See [Downloads](downloads.md#update).
+: The App Store updates the app on iPhone and iPad. On Windows and Linux, download the new version and install it. See [Downloads](downloads.md#update).
 
 **Can I use the same logs on my phone and my computer?**
 : No. Each device keeps its own logs. You can use the same setup file on all your devices.

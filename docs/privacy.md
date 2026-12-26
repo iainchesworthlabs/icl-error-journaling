@@ -62,7 +62,7 @@ companies. It does not record or keep the sound. If your phone cannot recognise 
 app does not show the microphone. You can remove the permission at any time in the Settings of the phone. Then you can
 continue to type notes.
 
-The versions for Mac, Windows and Linux do not have dictation, and they do not use the microphone.
+The versions for Windows and Linux do not have dictation, and they do not use the microphone.
 
 ## Where it is stored
 
@@ -71,24 +71,23 @@ Your data is only on your device. The app does not copy it to your other devices
 - **iPhone and iPad:** the data is in the storage that the system gives to the app. Other apps cannot read it. The files use the
   data protection of the system. After the device starts again, the files stay locked until you unlock the device for the first
   time.
-- **Mac:** the data is in the folder that the system gives to the app, `~/Library/Containers/com.iainchesworthlabs.fieldtest`.
 - **Windows:** the data is in `%LOCALAPPDATA%\field-test`.
 - **Linux:** the data is in `~/.local/share/field-test`.
 
 On a computer, the app does not encrypt its files. People who can use your account on the computer, and its administrators, can
-read them. On Windows and Linux, other programs that you start can also read them. To protect the files if you lose the computer,
+read them. Other programs that you start can also read them. To protect the files if you lose the computer,
 use the disk encryption of the system.
 
 ## What leaves your device
 
 Only the data that you send, and only to the location that you select. There are two exceptions, Shortcuts and the profiler:
 
-- **Share.** When you share a log on iPhone, iPad or Mac, the share sheet of the system opens. You select where the log goes,
+- **Share.** When you share a log on iPhone or iPad, the share sheet of the system opens. You select where the log goes,
   for example a chat app, email or Files. The developer does not get it. On Windows and Linux, copy the text or save it
   as a text file. You select the folder.
 - **Copy.** When you copy a log, it goes to your clipboard.
-- **Export a CSV file.** From version 1.1, you can export the entries of several days from History. On iPhone, iPad
-  and Mac, the share sheet opens, and you select where the file goes. On Windows and Linux, you select the folder.
+- **Export a CSV file.** From version 1.1, you can export the entries of several days from History. On iPhone
+  and iPad, the share sheet opens, and you select where the file goes. On Windows and Linux, you select the folder.
 - **Export a setup file.** The file goes to the location where you save it or send it.
 - **Shortcuts and Siri, from version 1.1.** On iPhone and iPad, the app gives the names of your error types to the system, so that
   the Shortcuts app and Siri can show them. It does not give your logs or your notes to the system.
@@ -113,7 +112,6 @@ on, the app also announces itself on that network. Any computer on that network 
   to open the changelog, and tap the heading of the newest version five times. Go back, open Developer, and turn on
   Profiling. The app keeps this setting in a small file.
 - **Windows and Linux versions:** the profiler is off. You turn it on in the same way.
-- **App Store version for Mac:** the app does not contain the profiler.
 - **TestFlight test versions for iPhone and iPad:** the profiler is on. You can turn it off on the same page.
 
 While the profiler is on, iOS asks if the app can use your local network. The app operates correctly if you do not allow it.
@@ -122,7 +120,7 @@ While the profiler is on, iOS asks if the app can use your local network. The ap
 
 If the backup of your device is on, it includes the files of the app. On iPhone and iPad, this is an iCloud backup or a
 computer backup. <!-- When Android ships, add: Google's backup on Android. -->The backup is in your account, and the developer
-cannot see it. On a Mac, Time Machine includes the files. On Windows and Linux, there is a copy only if your backup program
+cannot see it. On Windows and Linux, there is a copy only if your backup program
 includes the folder of the app. If you do not want your log in a backup, set the backup of the device to off, or delete the log
 in the app.
 

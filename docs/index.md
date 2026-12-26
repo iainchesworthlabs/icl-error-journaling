@@ -2,7 +2,7 @@
 template: marketing.html
 title: Field Test
 title_tag: "Field Test: a session error log for iPhone, iPad and computer"
-description: "Log the errors that occur in software and hardware tests, and share the day's log as plain text. No account, no internet, no tracking. For iPhone, iPad, Mac, Windows and Linux."
+description: "Log the errors that occur in software and hardware tests, and share the day's log as plain text. No account, no internet, no tracking. For iPhone, iPad, Windows and Linux."
 ---
 <section class="icl-hero icl-hero--app"><div class="icl-wrap"><div class="icl-hero__grid">
 <div>
@@ -15,7 +15,7 @@ description: "Log the errors that occur in software and hardware tests, and shar
 <a class="icl-button" href="downloads/">Download for Windows and Linux</a>
 <a class="icl-button" href="how-to-use/">How to use it</a>
 </div>
-<p class="icl-hero__meta">iPhone, iPad and Mac: 6.99 USD, once &middot; Windows and Linux: free &middot; No account &middot; No connection necessary &middot; No data collected</p>
+<p class="icl-hero__meta">iPhone and iPad: 6.99 USD, once &middot; Windows and Linux: free &middot; No account &middot; No connection necessary &middot; No data collected</p>
 </div>
 <figure class="icl-device"><img src="guide/img/log-board.png" width="402" height="874" alt="The Log screen: a purple card for UNIT-27 at North Site, two chips (Began task, Entered room), a note box, and a board of coloured tiles including Wrong Response, with a message that says Stopped Responding logged at 10:20."></figure>
 </div></div></section>
@@ -94,7 +94,7 @@ description: "Log the errors that occur in software and hardware tests, and shar
 </div>
 <div>
 <h2>One price, no subscription</h2>
-<p>For iPhone, iPad and Mac, you pay 6.99 USD on the App Store. You buy the app one time for all three. There are no in-app purchases. The App Store shows the price in your country.</p>
+<p>For iPhone and iPad, you pay 6.99 USD on the App Store. You buy the app one time for the two. There are no in-app purchases. The App Store shows the price in your country.</p>
 <p>For Windows and Linux, the app is a free download. The <a href="downloads/">Downloads</a> page has the system requirements.</p>
 </div>
 </div></section>

@@ -1,12 +1,12 @@
 # Field Test on a computer
 
-Field Test on Mac, Windows and Linux has the same screens as on an iPad. This page tells you about the differences: the mouse, the
+Field Test on Windows and Linux has the same screens as on an iPad. This page tells you about the differences: the mouse, the
 keys, how to share a log, and where your data is. To install the app, see [Downloads](../downloads.md).
 
 !!! note "Summary"
     - **Double-click** a tile to log an error. One click only shows a hint.
     - Right-click an entry to edit, copy or delete it.
-    - To share a log on Windows and Linux, copy the text or save it as a text file.
+    - To share a log, copy the text or save it as a text file.
 
 ## The mouse
 
@@ -20,8 +20,6 @@ The other pages of this guide use the words for a touch screen. On a computer, u
 | Swipe an entry left | Right-click the entry, then select from the menu |
 
 ## The keys
-
-On a Mac, use Command where this table shows Ctrl.
 
 | Keys | Result |
 |---|---|
@@ -49,17 +47,14 @@ You can also use the app without a mouse. **Tab** moves to the next control, and
 | A log in History | **Delete** | The app asks you to confirm, then deletes the log |
 | An entry | **Shift+F10** or the menu key | The app opens the menu of the entry |
 
-On a Mac, the same commands are in the menu bar.
-
 ## Share a log
 
 Open **Review**. Then click **Share log**.
 
-- **On a Mac,** the share menu of the system opens. Select where the log goes.
-- **On Windows and Linux,** select **Copy the text** or **Save as a text file**. The app then shows the log as **Shared**. If you
-  close the sheet or the save window, the log stays **Not shared**.
+Select **Copy the text** or **Save as a text file**. The app then shows the log as **Shared**. If you close the sheet or the save
+window, the log stays **Not shared**.
 
-**Export as CSV** in History operates in the same way: the share menu opens on a Mac, and you save the file on Windows and Linux.
+**Export as CSV** in History opens a save window. Select the folder for the file.
 
 **Copy log** operates as on a phone: it does not identify the log as shared.
 
@@ -72,7 +67,6 @@ your setup. You can also open **Settings**, then **Import or export**.
 
 | System | Folder |
 |---|---|
-| Mac | `~/Library/Containers/com.iainchesworthlabs.fieldtest` |
 | Windows | `%LOCALAPPDATA%\field-test` |
 | Linux | `~/.local/share/field-test` |
 

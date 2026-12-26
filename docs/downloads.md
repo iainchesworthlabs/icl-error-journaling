@@ -2,20 +2,19 @@
 template: marketing.html
 title: Downloads
 title_tag: "Downloads: Field Test"
-description: "Get Field Test for iPhone, iPad, Mac, Windows and Linux: the system requirements, how to install it, and how to examine a download."
+description: "Get Field Test for iPhone, iPad, Windows and Linux: the system requirements, how to install it, and how to examine a download."
 ---
 <section class="ft-head"><div class="icl-wrap">
 <h1>Downloads</h1>
-<p class="icl-lead">Field Test is on the App Store for iPhone, iPad and Mac. For Windows and Linux, it is a free download from GitHub.</p>
+<p class="icl-lead">Field Test is on the App Store for iPhone and iPad. For Windows and Linux, it is a free download from GitHub.</p>
 </div></section>
 
 <section class="ft-text">
-<h2 id="app-store">iPhone, iPad and Mac</h2>
+<h2 id="app-store">iPhone and iPad</h2>
 <p><a class="icl-button" href="https://apps.apple.com/app/id6833719819">Get it on the App Store</a></p>
 <ul>
-<li><strong>iPhone and iPad:</strong> iOS 18.0 or later.</li>
-<li><strong>Mac:</strong> a Mac with Apple silicon, and macOS 14.4 or later.</li>
-<li><strong>Price:</strong> 6.99 USD, one time. You buy the app one time for all three. The App Store shows the price in your country.</li>
+<li><strong>System:</strong> iOS 18.0 or later, or iPadOS 18.0 or later.</li>
+<li><strong>Price:</strong> 6.99 USD, one time. You buy the app one time for the two. The App Store shows the price in your country.</li>
 </ul>
 
 <h2 id="windows">Windows</h2>
@@ -50,7 +49,7 @@ description: "Get Field Test for iPhone, iPad, Mac, Windows and Linux: the syste
 <p>We install and start the <code>.deb</code> file on Ubuntu 24.04 for each release. We do not do this test with the other two files.</p>
 
 <h2 id="update">Update or remove the app</h2>
-<p>On iPhone, iPad and Mac, the App Store updates the app. On Windows and Linux, the app does not look for updates, because it does not use the internet. To update it, download the new version and install it. Your logs and your setup do not change.</p>
+<p>On iPhone and iPad, the App Store updates the app. On Windows and Linux, the app does not look for updates, because it does not use the internet. To update it, download the new version and install it. Your logs and your setup do not change.</p>
 <p>If you remove the app from Windows or Linux, your logs and your setup stay on the computer. <a href="../privacy/#deleting-your-data">Privacy</a> tells you how to delete them.</p>
 
 <h2 id="examine">Examine a download</h2>
