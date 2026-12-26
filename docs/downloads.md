@@ -10,6 +10,8 @@ description: "Get Field Test for iPhone, iPad, Windows and Linux: the system req
 </div></section>
 
 <section class="ft-text">
+<p>Before you get the app, you can <a href="../try/">try it in your browser</a>.</p>
+
 <h2 id="app-store">iPhone and iPad</h2>
 <p><a class="icl-button" href="https://apps.apple.com/app/id6833719819">Get it on the App Store</a></p>
 <ul>

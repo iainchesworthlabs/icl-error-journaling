@@ -407,6 +407,10 @@ after a preview deploy; a release of the application does not carry it, so a cha
   repository **secrets** `DOCS_ROLE_ARN`, `DOCS_BUCKET` and `DOCS_DISTRIBUTION_ID`, which the owner sets (secrets, so the
   public logs show `***`); none of those values is written in the repository. A run that lacks one skips the deploy with a
   warning.
+- **The trial.** The push to `site` also gets the trial in a browser from `web-build.yml` and puts it under `app/`
+  ([below](#the-trial-in-a-browser)). The page `try/` shows it in a frame. If the trial does not build or does not start in a
+  browser, nothing is published. The previews have the page and not the trial, because a preview blocks every script. The live
+  trial is the source of the commit of `site`, which can be newer than the last release.
 - **To publish the same commit again** (after the role's trust was fixed, say), re-run the last `Docs` run of the push to
   `site` (*Re-run all jobs*). A run started by hand cannot deploy, because the production role trusts a push to `site` and
   nothing else, and neither can `develop` or `main`. If the trust does not allow the push, the deploy job fails and

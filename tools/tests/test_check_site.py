@@ -121,6 +121,12 @@ class PagesCheck(unittest.TestCase):
     def test_a_style_attribute_is_reported(self) -> None:
         self.assertTrue(any("style" in p for p in self.problems('<p style="color:red">x</p>')))
 
+    def test_only_the_page_of_the_trial_may_show_the_trial(self) -> None:
+        frame = page('<iframe src="../app/"></iframe>')
+        (self.site / "try" / "index.html").write_text(frame, encoding="utf-8")
+        self.assertEqual(pages_check.check_site(self.site, ROOT), [])
+        self.assertTrue(any("no such file" in p for p in self.problems('<iframe src="../app/"></iframe>')))
+
     def test_a_broken_link_and_anchor_are_reported(self) -> None:
         self.assertTrue(any("no such file" in p for p in self.problems('<a href="../nope/">x</a>')))
         self.assertTrue(any("no anchor" in p for p in self.problems('<a href="../privacy/#missing">x</a>')))
