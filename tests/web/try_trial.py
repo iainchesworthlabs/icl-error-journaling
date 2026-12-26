@@ -63,15 +63,26 @@ def launch(playwright: Playwright, name: str) -> Browser:
 
 def describe(browser: Browser) -> str:
     """What the browser says about itself in a frame, for the log of a failed test."""
-    page = browser.new_page(viewport={"width": 900, "height": 900})
+    said = []
+    for touch in (False, True):
+        said += describe_page(browser.new_page(viewport={"width": 900, "height": 900}, has_touch=touch))
+    return f"version {browser.version}, page and frame, without and with touch: {said}"
+
+
+def describe_page(page: Page) -> list[dict[str, object]]:
     page.set_content("<iframe srcdoc='<p>frame</p>'></iframe>")
     asked = """() => {
         const gl = document.createElement("canvas").getContext("webgl2");
-        return { screen: [screen.width, screen.height], webgl: gl && String(gl.getParameter(gl.RENDERER)) };
+        return {
+            screen: [screen.width, screen.height],
+            coarse: matchMedia("(pointer: coarse)").matches,
+            touch: "ontouchstart" in window,
+            webgl: gl && String(gl.getParameter(gl.RENDERER)),
+        };
     }"""
     said = [frame.evaluate(asked) for frame in page.frames]
     page.close()
-    return f"version {browser.version}, page and frame: {said}"
+    return said
 
 
 def wait_until_started(view: Page | Frame) -> float:

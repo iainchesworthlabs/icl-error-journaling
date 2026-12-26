@@ -14,8 +14,10 @@
     // its own.
     const PHONE_SIDE = 600;
     const shorterSide = Math.min(window.screen.width, window.screen.height);
-    // A browser that hides the size of the screen says 0.
-    const isPhone = shorterSide > 0 && shorterSide < PHONE_SIDE;
+    // Safari can give the size of the frame as the size of the screen, to hide the device. So a small screen is a phone only if it
+    // is a touch screen.
+    const hasTouch = window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+    const isPhone = hasTouch && shorterSide < PHONE_SIDE;
 
     // Qt draws the app with WebGL and stops the program when there is none.
     const canDraw = () => {
@@ -91,7 +93,8 @@
         running = true;
         if (!canDraw()) {
             showProblem(new Error("no WebGL"),
-                "The trial cannot draw its pictures, because WebGL is off in this browser. Turn it on, or use a different browser.");
+                "The trial cannot draw its pictures, because WebGL is off in this browser. "
+                + "Turn it on, or use a different browser.");
             return;
         }
         start.hidden = true;
