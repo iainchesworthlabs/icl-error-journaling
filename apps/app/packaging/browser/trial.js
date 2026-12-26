@@ -13,7 +13,17 @@
     // The shorter side of a phone's screen. On a phone the frame of the site is too small for the app, so Start opens this page on
     // its own.
     const PHONE_SIDE = 600;
-    const isPhone = Math.min(window.screen.width, window.screen.height) < PHONE_SIDE;
+    const shorterSide = Math.min(window.screen.width, window.screen.height);
+    // Safari can give the size of the frame as the size of the screen, to hide the device. So a small screen is a phone only if it
+    // is a touch screen.
+    const hasTouch = window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+    const isPhone = hasTouch && shorterSide < PHONE_SIDE;
+
+    // Qt draws the app with WebGL and stops the program when there is none.
+    const canDraw = () => {
+        const canvas = document.createElement("canvas");
+        return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+    };
 
     const addScript = (name) => new Promise((resolve, reject) => {
         const script = document.createElement("script");
@@ -58,21 +68,35 @@
         return WebAssembly.compileStreaming(new Response(stream, { headers: { "Content-Type": "application/wasm" } }));
     };
 
-    const showProblem = (problem) => {
+    let running = false;
+    let failed = false;
+
+    const showProblem = (problem, text) => {
         console.error(problem);
+        failed = true;
         screenElement.hidden = true;
         front.hidden = false;
         start.hidden = false;
         start.textContent = "Try again";
-        status.textContent = "The trial did not start. Use the current version of your browser, or try again.";
+        status.textContent = text ?? "The trial did not start. Use the current version of your browser, or try again.";
     };
 
-    let running = false;
     const run = async () => {
+        if (failed) {
+            // A program that stopped cannot start again in the same page.
+            window.location.reload();
+            return;
+        }
         if (running) {
             return;
         }
         running = true;
+        if (!canDraw()) {
+            showProblem(new Error("no WebGL"),
+                "The trial cannot draw its pictures, because WebGL is off in this browser. "
+                + "Turn it on, or use a different browser.");
+            return;
+        }
         start.hidden = true;
         status.textContent = "Download: 0%";
         try {
@@ -93,7 +117,6 @@
             });
             screenElement.querySelector("canvas")?.focus();
         } catch (problem) {
-            running = false;
             showProblem(problem);
         }
     };
