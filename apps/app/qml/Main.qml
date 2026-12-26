@@ -64,7 +64,9 @@ Window {
     // The window reaches under the status bar and the home indicator, and SafeFrame keeps the content clear of them. Without
     // the hint, iOS gives the window only the safe area and draws black above and below it, and the tab bar ends above
     // the home indicator instead of at the bottom of the screen.
-    flags: Qt.Window | Qt.ExpandedClientAreaHint
+    // On a computer the title bar stays the system's. With the hint, Windows gives a press on the title bar to the window's
+    // items first, so a drag there scrolled a long page (Settings) and did not move the window.
+    flags: computer ? Qt.Window : Qt.Window | Qt.ExpandedClientAreaHint
     title: qsTr("Field Test")
     // The colour of the launch screen's background, so that the hand-over to the first screen shows no flash.
     color: Theme.colour.background
