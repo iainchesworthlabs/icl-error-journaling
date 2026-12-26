@@ -27,7 +27,15 @@ icl_relax_generated_warnings(ej_viewmodel)
 
 # The composition root (Stage 3, 3.11): AppRoot builds the services and wires them, and start_sqlite_storage opens the
 # real store. QtCore only, so the headless tests build the app the way main.cpp does (tests/viewmodel/support/rig.hpp).
-add_library(ej_app_root STATIC src/app_root.cpp src/app_root.hpp)
+set(ej_storage_platform default)
+if(EMSCRIPTEN)
+    set(ej_storage_platform wasm)
+endif()
+add_library(ej_app_root STATIC
+    src/app_root.cpp
+    src/app_root.hpp
+    src/storage_thread.hpp
+    "src/platform/${ej_storage_platform}/storage_thread.cpp")
 add_library(error_journaling::app_root ALIAS ej_app_root)
 target_include_directories(ej_app_root PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>")
 target_compile_features(ej_app_root PUBLIC cxx_std_23)
@@ -39,7 +47,9 @@ icl_relax_generated_warnings(ej_app_root)
 # What a computer leaves to the application and a phone does not: one running copy, the end of the session, the day that
 # turns under an open window, and the place of the window. A library, so that its tests can link it.
 set(ej_shell_platform mobile)
-if(NOT IOS AND NOT ANDROID)
+if(EMSCRIPTEN)
+    set(ej_shell_platform wasm)
+elseif(NOT IOS AND NOT ANDROID)
     set(ej_shell_platform desktop)
     # The directories of src/desktop/platform and tests/desktop/platform: one for the system, and posix/ for what the Mac
     # and Linux have in common.
@@ -123,6 +133,9 @@ if(IOS)
 elseif(ANDROID)
     include("${CMAKE_CURRENT_SOURCE_DIR}/packaging/android.cmake")
     ej_configure_android_app(ej_app)
+elseif(EMSCRIPTEN)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/packaging/browser.cmake")
+    ej_configure_browser_app(ej_app)
 else()
     # What is installed, and the Windows and Linux packages.
     include("${CMAKE_CURRENT_SOURCE_DIR}/packaging/desktop.cmake")
