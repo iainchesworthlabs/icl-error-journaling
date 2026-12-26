@@ -242,7 +242,7 @@ int main(int argc, char* argv[])
     about_facts.m_Dirty = build.m_Dirty;
     about_facts.m_Ref = from_view(build.m_Ref);
     about_facts.m_BuildDate = from_view(build.m_BuildDate);
-    about_facts.m_Platform = opened_copies ? QStringLiteral("ios") : QStringLiteral("desktop");
+    about_facts.m_Platform = shell->platform_name();
     about_facts.m_Storage = from_view(std::string_view(backend.data(), backend.size()));
     about_facts.m_QtVersion = QString::fromLatin1(qVersion());
     about_facts.m_SourceUrl = from_view(build.m_SourceUrl);

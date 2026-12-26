@@ -20,6 +20,10 @@ public:
     {
         return true;
     }
+    [[nodiscard]] QString platform_name() const override
+    {
+        return QStringLiteral("ios");
+    }
     void adapt(ej::bridge::PlatformServices& /*services*/) override {}
     QVariantMap window_properties(QObject& /*setup_files*/) override
     {

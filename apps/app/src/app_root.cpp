@@ -6,6 +6,7 @@
 #include "error_journaling/recovery.hpp"
 #include "error_journaling/sqlite_log_repository.hpp"
 #include "error_journaling/storage_location.hpp"
+#include "storage_thread.hpp"
 #include "viewmodel/file_config_store.hpp"
 
 #include <QRandomGenerator>
@@ -220,9 +221,8 @@ StartedStorage start_sqlite_storage(const StoreOptions& options)
     EJ_PROFILE_ZONE("app: wait for storage");
     auto handshake = std::make_shared<Handshake>();
     StartedStorage started;
-    started.m_Gateway = std::make_unique<vm::ThreadedStorageGateway>(
-        [options, handshake]() -> std::unique_ptr<vm::StorageResources>
-        { return std::make_unique<SqliteResources>(options, *handshake); });
+    started.m_Gateway = make_storage_gateway([options, handshake]() -> std::unique_ptr<vm::StorageResources>
+                                             { return std::make_unique<SqliteResources>(options, *handshake); });
     started.m_Startup = handshake->wait();
     return started;
 }

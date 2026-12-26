@@ -49,6 +49,7 @@ ctest --preset linux-debug
 | `android-release` | The Android application, `arm64-v8a` and `armeabi-v7a`, Release: an unsigned APK (build preset `android-release`) and bundle (`android-release-bundle`), on Linux or Windows; no tests |
 | `android-emulator` | The same for an `x86_64` emulator, RelWithDebInfo, APK only; no tests |
 | `windows-msvc-release` | The Windows program and its tests; `desktop-build.yml` builds, tests and packages it |
+| `web-release` | [The trial in a browser](#the-trial-in-a-browser), WebAssembly, on one thread; no tests |
 | `windows-msvc-asan` | AddressSanitizer on Windows, on the developer machine only |
 
 The Debug and Release presets, except Android's and `macos-app-store`, inherit the hidden `tracy` preset, which builds Tracy's client from the
@@ -195,5 +196,35 @@ and may read and write only the files that the user chooses, so `--data-dir` wor
 | `ERROR_JOURNALING_MACOS_BUILD_NUMBER` | empty | `CFBundleVersion`; the project version when empty |
 | `ERROR_JOURNALING_MACOS_SIGNING_IDENTITY` | `-` | The certificate that signs the bundle. `-` is an ad-hoc signature, which needs no Apple account |
 | `ERROR_JOURNALING_MACOS_PROVISIONING_PROFILE` | empty | The provisioning profile that goes into the bundle, for TestFlight and the App Store |
+
+### The trial in a browser
+
+The free trial on the site is the application built for WebAssembly (`apps/app/packaging/browser.cmake`). It needs three things:
+
+- Qt's `wasm_singlethread` kit, in `QT_ROOT_DIR`;
+- a desktop kit of the same Qt version for the host tools, in `QT_HOST_PATH`;
+- [Emscripten](https://emscripten.org/) 5.0.5 on the path. Qt's toolchain file stops on a version that is not the one the kit
+  was built with, so the two move together.
+
+```bash
+source <emsdk>/emsdk_env.sh
+cmake --preset web-release
+cmake --build --preset web-release
+python3 -m http.server --directory build/web-release/trial
+```
+
+The folder `build/web-release/trial` is what the site serves under `app/`: the page, its script, Qt's loader and the program.
+`packaging/browser/assemble.py` makes it. It stores the program compressed (about 13 MB of 40 MB) and the page unpacks it,
+because CloudFront compresses files up to 10 MB only. `tests/web/try_trial.py` starts it in real browsers
+([Testing](testing.md#the-trial-in-a-browser)).
+
+How it differs from the application on a computer (`src/platform/wasm/`):
+
+- **The data** is in the memory of the page and goes with it. Each visit starts with `config/sample-config.json`.
+- **Storage runs on the only thread** (`SameThreadStorageGateway`). A page that starts must not wait for a second thread, and
+  without threads the page needs no isolation headers and no service worker.
+- **Files** go through the browser: its file dialog for an import, its downloads for an export.
+- **The texts** are for a mouse when the browser says that the main pointer is one.
+- **Only the Basic style** of Qt Quick Controls is linked. The others were a tenth of the download.
 
 Put personal settings in `CMakeUserPresets.json`, which is ignored by git.

@@ -18,6 +18,7 @@ commit SHA. Dependabot proposes the SHA bump; the pull request also needs
 | Pull request that changes the documentation site (`docs/`, `mkdocs.yml`, `tools/docs/`, `config/sample-config.json`) | The site build and a preview (`docs.yml`, [Publishing the site](#publishing-the-site)). A change to the site's own files plans no build ([below](#a-site-update-runs-no-build-and-publishing-it-runs-no-ci)). The hook `tools/docs/demo_setup_hook.py` adds `demo/demo-setup.ejconfig`, a copy of the sample setup, for App Review (Stage 11, 11.3) |
 | Push to `develop` that changes the documentation site | `docs-stage.yml` builds the site and deploys it to a preview address, then moves the branch `site` to that commit, and the push to `site` runs `docs.yml`, which deploys the live site. No approval is needed ([Publishing the site](#publishing-the-site)) |
 | Manual run of Publish site, on `develop` | `publish-site.yml` moves the branch `site` to the tip of `develop` at once, without a preview. The push to `site` runs `docs.yml`, which deploys the site, and no other workflow ([Publishing the site](#publishing-the-site)) |
+| Change to what the trial in a browser reads, or a manual run | Web build (`web-build.yml`, not required, [below](#the-trial-in-a-browser)): the trial, started in Chromium, Firefox and WebKit. A pull request runs it for the paths of the browser; the push to `develop` runs it for any change to `libs/`, `apps/` or the build files |
 | Nightly | CodeQL; the kill harness at 1,000 random kills (`kill-nightly.yml`); the weekly CI metrics (`ci-metrics.yml`, Mondays 06:00 UTC) |
 | Weekly | Workflow analysis with zizmor (`zizmor.yml`, Mondays); Dependabot's updates of the actions, vcpkg, Ruby and Python packages (`.github/dependabot.yml`), with `dependabot-auto-merge.yml` turning on auto-merge |
 | Hourly | The Actions cache prune (`cache-prune.yml`, below) |
@@ -311,6 +312,15 @@ It builds `android-release` (both ABIs, through Qt's multi-ABI build) and runs `
 Its unit tests are in `tools/tests/test_android_package.py`. The packages are uploaded as the `android-unsigned` artifact
 for 7 days. Two cache entries are new: the Qt Android kits for `arm64-v8a` and `armeabi-v7a` (one `setup-qt` entry each per Qt version). No ccache
 or Gradle cache is saved, and the NDK is installed each run, outside the cache budget.
+
+## The trial in a browser
+
+`web-build.yml` runs on `ubuntu-24.04`. It installs Qt's Linux kit for the host tools, Qt's `wasm_singlethread` kit and
+Emscripten, builds `web-release`, and runs `tests/web/try_trial.py` in Chromium, Firefox and WebKit. The result is the artifact
+`field-test-trial`; the pictures of the test are in `field-test-trial-pictures`.
+
+The built trial is cached under a hash of every file that it is made from. A run with the same sources takes it from the cache and
+builds nothing, and only a trial that passed the test is in the cache.
 
 ## Android emulator smoke test
 

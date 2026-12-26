@@ -13,6 +13,7 @@ Provenance, so a reviewer knows what was copied and what was typed:
 | `LicenseRef-*` | `extractedText` of the SPDX SBOMs in the Qt 6.12.1 kits |
 | `LGPL-3.0-only` | `LICENSES/LGPL-3.0-only.txt` of another project of the same owner, from the SPDX licence list through REUSE |
 | `GPL-2.0-only` | `COPYING.GPLv2` of the xz project (the standard text), as installed with Git for Windows |
+| `Bitstream-Vera` | `text/Bitstream-Vera.txt` of the SPDX licence list data (the font that Qt carries for a browser) |
 | `blessing` | the four lines of SQLite's source header |
 
 A text that is only a template (`MIT`, `BSD-*`, `Zlib`, `FTL`, `HPND`) is the licence's wording; the real copyright holders are in the

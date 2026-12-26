@@ -763,7 +763,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--binary-dir", required=True)
     parser.add_argument("--source-dir", required=True)
     parser.add_argument("--target", required=True, help="the target whose link line is read")
-    parser.add_argument("--platform", required=True, help="ios, macos, windows or linux")
+    parser.add_argument("--platform", required=True, help="ios, android, macos, windows, linux or web")
     parser.add_argument("--config", default="", help="the configuration of a multi-config generator")
     parser.add_argument("--qt-prefix", default="")
     parser.add_argument("--qt-version", default="")

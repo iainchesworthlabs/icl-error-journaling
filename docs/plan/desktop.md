@@ -116,11 +116,12 @@ Windows and Linux release and holds up nothing.
   says that entries are gone when it closes. A browser can delete the data of a site (Safari does after seven days of use without a
   visit, [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)), so a browser is
   not a place for the only copy of a log.
-- **Build.** As Cubeulator: the Emscripten and Qt versions are pinned together, and the browser is one more folder under
-  `src/platform/`. Storage runs on a thread of its own, and a browser allows threads only on a page with two isolation headers.
-  Cubeulator adds them with a service worker.
+- **Build.** The Emscripten and Qt versions are pinned together, and the browser is one more folder under `src/platform/`. Storage
+  runs on the only thread of the page, so the page needs no isolation headers and no service worker, unlike Cubeulator's
+  ([Building](../building.md#the-trial-in-a-browser)).
 - **First step.** A build that starts in Chrome, Edge, Firefox and Safari, with the size of the download and the time to the first
-  screen measured. If the numbers are bad, the trial is looked at again before more is built.
+  screen measured. If the numbers are bad, the trial is looked at again before more is built. Result (December 2026): 13 MB, and the tiles
+  show 1 to 3 seconds after the download, in Chromium, Firefox and WebKitGTK.
 - **Privacy page.** It says that the trial runs on the reader's computer and sends nothing.
 
 ## Exit gate
