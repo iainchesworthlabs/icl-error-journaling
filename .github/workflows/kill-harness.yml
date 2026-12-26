@@ -162,7 +162,8 @@ jobs:
       - name: Set up ccache
         uses: iainchesworthlabs/icl-common-infra/actions/setup-ccache@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
         with:
-          key: ${{ matrix.leg.name }}-kill
+          # The build legs restore by the prefix `<leg>-`, so a name that starts with the leg gave them this small cache.
+          key: kill-${{ matrix.leg.name }}
 
       - name: Configure
         run: cmake --preset "$PRESET"

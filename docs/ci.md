@@ -155,8 +155,9 @@ thread (GCC bug 68080), and gcovr stops with `NegativeHitsError` on the first on
 floors still decide the result.
 
 **Job limits.** Healthy Linux build legs ran up to 30 minutes (release 30.0, ASan/UBSan 28.6, TSan 28.7 on a cold
-cache), so the old limit of 30 cancelled good jobs. The Linux legs now have 60 minutes. Coverage (45, slowest 27), the
-kill harness (90, slowest 11) and the macOS legs (30, slowest 15) keep their limits. The merge queue's own
+cache), so the old limit of 30 cancelled good jobs. The Linux legs now have 60 minutes, and so have the
+macOS legs since a good one was cancelled at 30 on a cold cache (a 20-minute build and the tests). Coverage (45, slowest 27)
+and the kill harness (90, slowest 11) keep their limits. The merge queue's own
 `check_response_timeout_minutes` is a ruleset setting; it must exceed the time a healthy entry takes under load (the
 longest successful entries took 93 and 113 minutes), so it is set to 120. The queue builds at most 3 entries at once
 (`max_entries_to_build`). `.github/rulesets/merge-queue-develop.json` holds both values, as they are set on the repository.
@@ -214,7 +215,7 @@ A merge-queue ref's entries can never be read again, and a pull request's are re
 | vcpkg tool | `vcpkg-tool-<OS>-<ARCH>-<tool tag>-<hash of vcpkg-tool-metadata.txt>` | about 10 MB each | The bootstrapped `vcpkg` binary. Exact key; a new key only when the vcpkg pin moves to a new tool release |
 | vcpkg binaries | `vcpkg-<OS>-<ARCH>-<pin>-<manifest hash>-<lineage>-<content hash>` | 21 MB Linux, 15 MB macOS | Built packages (Catch2; Tracy in the `profiling` lineage). vcpkg names archives by ABI hash, which covers triplet and compiler, so gcc and clang share one entry |
 | vcpkg downloads | `vcpkg-downloads-…`, same shape | 7 MB Linux, 1 MB macOS | Port sources and the tools vcpkg fetches itself. vcpkg reads this directory before going upstream, so it is the asset cache |
-| ccache | `ccache-<OS>-<ARCH>-<leg>[-kill]-<commit>` | 1.2 GB for 11 legs; ASan/UBSan, TSan and macOS debug are 240 to 400 MB each | One lineage per build leg and kill-harness leg. Coverage restores but does not save |
+| ccache | `ccache-<OS>-<ARCH>-[kill-]<leg>-<commit>` | 1.2 GB for 11 legs; ASan/UBSan, TSan and macOS debug are 240 to 400 MB each | One lineage per build leg and kill-harness leg; `kill-` comes first, because a leg restores by the prefix `<leg>-`. Coverage restores but does not save |
 | Qt kits | `install-qt-action-…` (setup-qt) | 324 MB Linux, 374 MB for each of the two macOS images; the Android `arm64-v8a` kit is one more entry, about 200 MB (an estimate until the first `develop` run measures it) | Saved once per Qt version and runner image |
 | pip | `setup-python-…` | 25 MB | The Python packages of the static checks |
 
