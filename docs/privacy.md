@@ -7,7 +7,7 @@ layout: prose
 ---
 # Privacy
 
-Last changed: 26 December 2026.
+Last changed: 27 December 2026.
 
 **Field Test does not collect data about you.** It has no accounts, no analytics, no advertising and no crash
 reporting. It does not send data over the internet. This page explains this in more detail.
