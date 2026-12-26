@@ -11,6 +11,10 @@ import QtQuick
 QtObject {
     readonly property var releases: [
         {
+            "version": "1.2.0",
+            "changes": [qsTr("Field Test is now an app for computers too."), qsTr("On a computer, double-click a tile to log an error, and right-click an entry to edit, copy or delete it."), qsTr("On a computer or on an iPad with a keyboard, use the Tab key, the arrow keys, Return and shortcuts."), qsTr("On a computer, double-click a setup file to open it in the app."), qsTr("On a computer, share a log from Review, or a past log from History.")]
+        },
+        {
             "version": "1.1.0",
             "changes": [qsTr("In History, count the errors of each type for the last 7 days, the last 30 days or all days."), qsTr("In History, share the entries of several days as a CSV file, which opens in a spreadsheet."), qsTr("On iPhone and iPad, log an error from the Shortcuts app, the Action Button or a Lock Screen widget."), qsTr("An error type can ask for up to two details after you log it, for example “Expected” and “Actual”."), qsTr("An error type can have its own phrase for the log, with the unit in it."), qsTr("A location can have its own board of error types."), qsTr("With totals on, the log can also count the observations of each type."), qsTr("After an update, the app shows you what is new. To read it again, go to Settings, About Field Test, and tap Version."), qsTr("The messages and help in the app are shorter and clearer."), qsTr("The app always shows names and notes as plain text, and does not load a picture from an address in them."), qsTr("If the microphone is not available, for example during a call, the app tells you. Before, the app could close."), qsTr("The app tries again to keep a note that it could not save while you typed it."), qsTr("A shared log no longer writes “(Free Text)” or “(Observation)” after the time.")]
         },
