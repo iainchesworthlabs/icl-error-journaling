@@ -96,6 +96,12 @@ Only the data that you send, and only to the location that you select. There are
 - **Open a link.** The app has links to the pages of the project (this site and the source code). A link opens in your
   browser, and the browser makes the connection. The app does not make a connection to the internet.
 
+## The trial in a browser
+
+On the [Try it](try.md) page of this site, you can use the app in your browser. The browser downloads the app from this site, and then
+the app runs on your device. Your entries are in the memory of the page. The trial does not send them, and it does not keep them.
+When you close or reload the page, they are gone. A log that you copy and a setup file that you export stay where you put them.
+
 ## Profiling
 
 From version 1.1, Field Test has a profiler for the people who develop the app. The Tracy program, on a computer on the

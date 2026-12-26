@@ -50,6 +50,8 @@
 .ft-text h3 { margin-top: var(--icl-space-5); }
 .ft-text ul, .ft-text ol { padding-left: 1.25rem; }
 .ft-text li { margin-bottom: var(--icl-space-2); }
+/* The trial (try.md). The page in the frame has its own style. The board on a computer needs this size. */
+.ft-trial { display: block; width: min(100%, 402px); height: 874px; margin: var(--icl-space-5) auto; border: 1px solid var(--icl-border); border-radius: var(--icl-radius-m); }
 .ft-log { margin: var(--icl-space-4) 0; padding: var(--icl-space-4) var(--icl-space-5); background: var(--icl-surface-2); border: 1px solid var(--icl-border); border-radius: var(--icl-radius-s); overflow-x: auto; font-family: var(--icl-font-mono); font-size: var(--icl-step--1); }
 .ft-qa dt { font-weight: 680; margin-top: var(--icl-space-5); }
 .ft-qa dd { margin: var(--icl-space-1) 0 0; color: var(--icl-fg-muted); }

@@ -13,6 +13,7 @@ description: "Log the errors that occur in software and hardware tests, and shar
 <!-- OWNER DECISION: Apple's App Store badge (its artwork, unmodified) can replace this link. -->
 <a class="icl-button" href="https://apps.apple.com/app/id6833719819">Get it on the App Store</a>
 <a class="icl-button" href="downloads/">Download for Windows and Linux</a>
+<a class="icl-button" href="try/">Try it in your browser</a>
 <a class="icl-button" href="how-to-use/">How to use it</a>
 </div>
 <p class="icl-hero__meta">iPhone and iPad: 6.99 USD, once &middot; Windows and Linux: free &middot; No account &middot; No connection necessary &middot; No data collected</p>

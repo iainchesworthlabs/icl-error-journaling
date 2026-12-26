@@ -50,6 +50,53 @@ jobs:
     with:
       site-artifact: docs-site
 
+  # The trial in a browser, which the page try/ shows in a frame. It comes from the cache when its sources have not changed
+  # (web-build.yml), so a change to the pages alone does not wait for a build. A preview blocks every script, so a pull request
+  # shows the page without it.
+  trial:
+    name: Build the trial
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/web-build.yml
+
+  # The pages and the trial as one site.
+  assemble:
+    name: Add the trial to the site
+    needs: [publish, trial]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Download the pages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-site
+          path: site
+
+      - name: Download the trial
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: field-test-trial
+          path: site/app
+
+      - name: Check that both are there
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in site/index.html site/try/index.html site/app/index.html site/app/field-test.wasm.gz; do
+            [ -s "$file" ] || { echo "::error::the site has no $file"; exit 1; }
+          done
+
+      - name: Upload the site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site-with-trial
+          path: site
+          if-no-files-found: error
+          retention-days: 7
+
   # Production: https://iainchesworthlabs.com/field-test/, from site. The role, bucket and distribution come from
   # the repository secrets DOCS_ROLE_ARN, DOCS_BUCKET and DOCS_DISTRIBUTION_ID (set by the owner). The role's trust
   # policy must allow a push to refs/heads/site of this repository, and nothing else (not a run by hand, not develop),
@@ -57,7 +104,7 @@ jobs:
   # push.
   deploy:
     name: Deploy site
-    needs: publish
+    needs: assemble
     if: github.event_name == 'push' && github.ref == 'refs/heads/site'
     permissions:
       contents: read
@@ -65,6 +112,7 @@ jobs:
       pull-requests: write
     uses: iainchesworthlabs/icl-common-infra/.github/workflows/docs-deploy-aws.yml@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
     with:
+      artifact-name: docs-site-with-trial
       prefix: field-test
       production-ref: refs/heads/site
     secrets:

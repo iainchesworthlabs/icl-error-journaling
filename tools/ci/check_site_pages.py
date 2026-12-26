@@ -38,7 +38,9 @@ from urllib.parse import unquote, urlparse
 ROOT = Path(__file__).resolve().parents[2]
 FIXED = ["index.html", "privacy/index.html", "support/index.html", "guide/index.html", "demo/demo-setup.ejconfig",
          "downloads/index.html", "how-to-use/index.html", "features/index.html", "faq/index.html", "whats-new/index.html",
-         "accessibility/index.html", "press/index.html", "theme.css"]
+         "accessibility/index.html", "press/index.html", "try/index.html", "theme.css"]
+# The trial in a browser, which docs.yml adds to the site after this build (web-build.yml makes it). Only its own page shows it.
+TRIAL = "app"
 ALLOWED_HOSTS = {"apps.apple.com", "buymeacoffee.com", "github.com", "www.gnu.org"}
 # Pictures that still show an old name of the app ("CS Bingo Board"): not for the Field Test pages until they are re-rendered
 # (the owner does that on a Mac with Qt; docs/guide/screenshots.json lists them). Remove a name here when it is done.
@@ -172,6 +174,8 @@ def check_site(site: Path, root: Path) -> list[str]:
                 problems.append(f"{where}: {value}: unknown link type")
                 continue
             target = target_file(site, path, value)
+            if tag == "iframe" and rel == "try/index.html" and target == (site / TRIAL).resolve():
+                continue
             if target is None or not target.exists():
                 problems.append(f"{where}: {value}: no such file in the built site")
                 continue
