@@ -24,13 +24,27 @@ namespace
 // one to the new copy, in this variable, and Qt uses the one it finds there when a window asks to be activated.
 constexpr const char* ACTIVATION_TOKEN = "XDG_ACTIVATION_TOKEN";
 constexpr unsigned long POLL_MS = 50;
+// On Windows a virus scanner can have a new file open for a moment, and then it cannot be removed. The later copy waits
+// for five seconds.
+constexpr std::chrono::milliseconds RETRY_INTERVAL{100};
+constexpr int MOST_RETRIES = 50;
 // Far more than a path and a token need.
 constexpr qint64 LONGEST_REQUEST = 65536;
 const QString KEY_FILE = QStringLiteral("file");
 const QString KEY_TOKEN = QStringLiteral("activation_token");
 } // namespace
 
-RunningCopy::RunningCopy(QString folder, QObject* parent) : QObject(parent), m_Folder(std::move(folder)) {}
+RunningCopy::RunningCopy(QString folder, QObject* parent) : QObject(parent), m_Folder(std::move(folder))
+{
+    m_Retry.setSingleShot(true);
+    m_Retry.setInterval(RETRY_INTERVAL);
+    connect(&m_Retry, &QTimer::timeout, this,
+            [this]
+            {
+                --m_RetriesLeft;
+                take_requests();
+            });
+}
 
 QString RunningCopy::requests_folder() const
 {
@@ -95,34 +109,46 @@ void RunningCopy::listen(QWindow& window)
     m_Window = &window;
     QDir().mkpath(requests_folder());
     m_Watcher = std::make_unique<QFileSystemWatcher>();
-    connect(m_Watcher.get(), &QFileSystemWatcher::directoryChanged, this, &RunningCopy::take_requests);
+    connect(m_Watcher.get(), &QFileSystemWatcher::directoryChanged, this,
+            [this]
+            {
+                m_RetriesLeft = MOST_RETRIES;
+                take_requests();
+            });
     m_Watcher->addPath(requests_folder());
     // Those that came while the application was starting.
+    m_RetriesLeft = MOST_RETRIES;
     take_requests();
 }
 
 void RunningCopy::take_requests()
 {
     const QDir folder(requests_folder());
+    bool all_taken = true;
     for (const QString& name : folder.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Time | QDir::Reversed))
     {
-        take(folder.filePath(name));
+        all_taken = take(folder.filePath(name)) && all_taken;
+    }
+    if (!all_taken && m_RetriesLeft > 0)
+    {
+        m_Retry.start();
     }
 }
 
-void RunningCopy::take(const QString& request_file)
+bool RunningCopy::take(const QString& request_file)
 {
     QFile request(request_file);
     if (!request.open(QIODevice::ReadOnly))
     {
-        return;
+        // The later copy removes its request when it gives up.
+        return !request.exists();
     }
     const QJsonObject content = QJsonDocument::fromJson(request.read(LONGEST_REQUEST)).object();
     request.close();
     // The later copy ends when the file has gone, so a request that stays was not taken.
     if (!request.remove())
     {
-        return;
+        return !request.exists();
     }
     if (m_Window != nullptr)
     {
@@ -135,6 +161,7 @@ void RunningCopy::take(const QString& request_file)
         m_Window->requestActivate();
     }
     emit requested(content.value(KEY_FILE).toString());
+    return true;
 }
 
 } // namespace ej::desktop

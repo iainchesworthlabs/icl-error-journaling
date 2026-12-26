@@ -21,7 +21,8 @@ namespace
 
 QStringList requests_in(const QTemporaryDir& folder)
 {
-    return QDir(folder.filePath(QStringLiteral("requests"))).entryList(QDir::Files);
+    // Not the temporary file that a request is before it is complete.
+    return QDir(folder.filePath(QStringLiteral("requests"))).entryList({QStringLiteral("*.json")}, QDir::Files);
 }
 
 /// What a copy started with `file` does, on a thread of its own as if it were another process.
@@ -85,6 +86,7 @@ TEST_CASE("Two setup files opened at once both reach the running copy", "[runnin
     const QSignalSpy requested(&first, &RunningCopy::requested);
     QWindow window;
     first.listen(window);
+    CHECK(QTest::qWaitFor([&] { return outcome_one != -1 && outcome_two != -1; }, 20'000));
     second.join();
     third.join();
 
@@ -94,6 +96,29 @@ TEST_CASE("Two setup files opened at once both reach the running copy", "[runnin
     const QStringList files{requested.at(0).at(0).toString(), requested.at(1).at(0).toString()};
     CHECK(files.contains(one));
     CHECK(files.contains(two));
+}
+
+TEST_CASE("A request that another program has open is taken when that program closes it", "[running-copy]")
+{
+    const QTemporaryDir folder;
+    RunningCopy first(folder.path());
+    REQUIRE(first.claim() == Claim::FIRST);
+    REQUIRE(QDir(folder.path()).mkpath(QStringLiteral("requests")));
+    const QString path = folder.filePath(QStringLiteral("requests/one.json"));
+    QFile request(path);
+    REQUIRE(request.open(QIODevice::WriteOnly));
+    REQUIRE(request.write("{}") == 2);
+    request.close();
+    QFile scanner(path);
+    REQUIRE(scanner.open(QIODevice::ReadOnly));
+
+    const QSignalSpy requested(&first, &RunningCopy::requested);
+    QWindow window;
+    // On Windows, a file that is open cannot be removed.
+    first.listen(window);
+    scanner.close();
+    CHECK(QTest::qWaitFor([&] { return requested.count() == 1; }, 5'000));
+    CHECK(requests_in(folder).isEmpty());
 }
 
 TEST_CASE("The running copy is given the full path, because it has a folder of its own", "[running-copy]")

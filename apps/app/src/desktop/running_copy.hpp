@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QTimer>
 #include <QWindow>
 #include <chrono>
 #include <memory>
@@ -53,7 +54,8 @@ signals:
 private:
     [[nodiscard]] QString requests_folder() const;
     void take_requests();
-    void take(const QString& request_file);
+    /// False when the request is still there, because another program has it open.
+    [[nodiscard]] bool take(const QString& request_file);
 
     QString m_Folder;
     QString m_File;
@@ -61,6 +63,9 @@ private:
     // Made when it is first needed: `claim` can run before the application object that the watcher works with.
     std::unique_ptr<QFileSystemWatcher> m_Watcher;
     QPointer<QWindow> m_Window;
+    // Looks again for a request that could not be taken: the folder does not change when the other program closes it.
+    QTimer m_Retry;
+    int m_RetriesLeft = 0;
 };
 
 } // namespace ej::desktop
