@@ -34,7 +34,8 @@ struct ShellActions
 
 /// What an application has to do itself on a computer and what a phone does for it: one running copy, the end of the
 /// session, a window that stays open at midnight, and the place of the window. The files of `src/platform/desktop/`,
-/// `src/platform/mobile/` and `src/platform/wasm/` each define `make_shell_behaviour`, and the build compiles one of them.
+/// `src/platform/mobile/` and `src/platform/wasm/` each define `make_shell_behaviour`, and the build compiles one of
+/// them.
 class ShellBehaviour
 {
 public:
