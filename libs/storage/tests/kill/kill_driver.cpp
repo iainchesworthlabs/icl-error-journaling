@@ -39,9 +39,11 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QStandardPaths>
 #include <QString>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -202,6 +204,12 @@ public:
         m_Process.setProcessChannelMode(QProcess::SeparateChannels);
         m_Process.setProgram(worker_path());
         m_Process.setArguments(arguments);
+        // In a coverage build every program adds its counters to the same files when it ends. A kill during that write
+        // leaves a cut file, and each program that ends later reports it on its standard error. So a worker writes its
+        // counters to a directory of its own. Without coverage nothing reads the variable.
+        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+        environment.insert(QStringLiteral("GCOV_PREFIX"), m_Counters.path());
+        m_Process.setProcessEnvironment(environment);
         m_Process.start();
         if (!m_Process.waitForStarted(30'000))
         {
@@ -335,6 +343,7 @@ private:
         }
     }
 
+    QTemporaryDir m_Counters; // before m_Process, so that it is removed after the worker has ended
     QProcess m_Process;
     QByteArray m_Buffer;
     QByteArray m_Errors;

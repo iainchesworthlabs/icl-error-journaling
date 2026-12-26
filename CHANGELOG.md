@@ -3,6 +3,20 @@
 All notable changes are listed here. Each release section is assembled from the
 fragments in `changelog.d/`.
 
+## [1.2.0] - 2026-12-26
+
+### Added
+
+- **Field Test is an app for Windows and Linux.** The GitHub release has an installer for Windows and a `.deb`, an `.rpm` and a `.tar.gz` for Linux, all for x64. The app is free there. It has the same screens and functions as the app for iPad, without dictation, the Action Button, Shortcuts and the Lock Screen widget. It keeps its data on the computer and does not use the internet. If you open the app a second time, the first window comes to the front.
+
+- **The app works with a mouse.** A double click on a tile logs the error, and a right click on an entry or a past log opens a menu. The hints and the help on a computer say "Double-click" and "this computer".
+
+- **The app works with a keyboard.** Tab moves to each control and a line shows where it is, the arrow keys go from tile to tile and from row to row, and Return or Space logs the error. There are shortcuts for a note, undo, find, copy, share, the tabs, Settings and opening a setup file. An iPad with a keyboard has the same keys. Not yet run on an iPad.
+
+- **A setup file opens in the app on a computer.** A double click on an `.ejconfig` file opens Field Test on the import.
+
+- **A log can be shared on a computer.** "Share log" on Windows and Linux copies the text or saves it as a text file, and both mark the log as shared. "Export as CSV" saves the file.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added

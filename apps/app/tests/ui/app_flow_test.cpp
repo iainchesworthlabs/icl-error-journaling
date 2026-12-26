@@ -88,6 +88,9 @@ class FakeBridge : public QObject
 public:
     explicit FakeBridge(FakePlatform& platform) : m_Platform(platform) {}
 
+    /// The window (Main.qml) reports the launch here.
+    Q_INVOKABLE void reportBoardEnabled() {}
+
     [[nodiscard]] double text_scale() const
     {
         return m_TextScale;
@@ -534,6 +537,27 @@ TEST_CASE("app.no_services_missing: the shell is made with every required proper
         given.remove(QString::fromLatin1(missing));
         CHECK(app.ui.load(QStringLiteral("AppShell"), given) == nullptr);
         CHECK(app.ui.errors().contains(QString::fromLatin1(missing)));
+    }
+}
+
+TEST_CASE("app.window: a phone's window reaches under the system bars, and a computer's title bar is the system's",
+          "[ui][app]")
+{
+    App app(true, false);
+    QVariantMap given = app.properties();
+    // The shell makes these two itself; the window has no such properties.
+    given.remove(QStringLiteral("fileChooser"));
+    given.remove(QStringLiteral("urlOpener"));
+    for (const bool computer : {false, true})
+    {
+        CAPTURE(computer);
+        given.insert(QStringLiteral("computer"), computer);
+        QQmlComponent component(&app.ui.engine(), MODULE, "Main");
+        const std::unique_ptr<QObject> made(component.createWithInitialProperties(given));
+        const auto* window = qobject_cast<QQuickWindow*>(made.get());
+        INFO(component.errorString().toStdString());
+        REQUIRE(window != nullptr);
+        CHECK(window->flags().testFlag(Qt::ExpandedClientAreaHint) != computer);
     }
 }
 

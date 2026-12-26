@@ -14,6 +14,7 @@ set(ERROR_JOURNALING_MACOS_PACKAGING_DIR "${CMAKE_CURRENT_LIST_DIR}/macos")
 set(ERROR_JOURNALING_MACOS_BUILD_NUMBER "" CACHE STRING "Build number of the Mac application (empty: the project version)")
 # "-" is an ad-hoc signature: it needs no certificate, and it carries the entitlements, so the sandbox is on.
 set(ERROR_JOURNALING_MACOS_SIGNING_IDENTITY "-" CACHE STRING "Code signing identity of the Mac application (-: ad hoc)")
+set(ERROR_JOURNALING_MACOS_PROVISIONING_PROFILE "" CACHE FILEPATH "Provisioning profile that goes into the Mac application, for TestFlight and the App Store (empty: none)")
 
 function(ej_configure_macos_app target)
     if(ERROR_JOURNALING_MACOS_BUILD_NUMBER)
@@ -69,6 +70,11 @@ function(ej_configure_macos_app target)
             URL [[${PROJECT_HOMEPAGE_URL}]]
             QT_VERSION [[${Qt6_VERSION}]])")
 
+    set(profile_argument "")
+    if(ERROR_JOURNALING_MACOS_PROVISIONING_PROFILE)
+        set(profile_argument "[[${ERROR_JOURNALING_MACOS_PROVISIONING_PROFILE}]]")
+    endif()
+
     # Last: what the application does not use goes (the QML debugger, the network, databases that are not SQLite), the
     # bundle gets the name that the Finder shows, and then it is signed, which seals what is in it.
     install(CODE "
@@ -86,5 +92,6 @@ function(ej_configure_macos_app target)
         execute_process(
             COMMAND bash [[${ERROR_JOURNALING_MACOS_PACKAGING_DIR}/sign_app.sh]] \"\${app}\"
                 [[${ERROR_JOURNALING_MACOS_SIGNING_IDENTITY}]] [[${ERROR_JOURNALING_MACOS_PACKAGING_DIR}/field-test.entitlements]]
+                ${profile_argument}
             COMMAND_ERROR_IS_FATAL ANY)")
 endfunction()
