@@ -1,0 +1,153 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The trial in a browser. Builds the web-release preset with Qt's WebAssembly kit and Emscripten into the folder that the site
+# serves under app/, starts it in Chromium, Firefox and WebKit (tests/web/try_trial.py), and uploads it as `field-test-trial`.
+# docs/ci.md, "The trial in a browser".
+name: Web build
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "libs/*/src/platform/wasm/**"
+      - "libs/storage/CMakeLists.txt"
+      - "apps/app/src/platform/wasm/**"
+      - "apps/app/src/shell_behaviour.hpp"
+      - "apps/app/src/main.cpp"
+      - "apps/app/src/viewmodel/same_thread_storage_gateway.*"
+      - "apps/app/CMakeLists.txt"
+      - "apps/app/packaging/browser/**"
+      - "apps/app/packaging/browser.cmake"
+      - "tests/web/**"
+      - "requirements/web-test.txt"
+      - "CMakePresets.json"
+      - ".github/workflows/web-build.yml"
+      - ".github/toolchain-versions.json"
+  push:
+    branches: [develop]
+    paths:
+      - "libs/**"
+      - "apps/**"
+      - "cmake/**"
+      - "config/sample-config.json"
+      - "tools/licences/**"
+      - "tests/web/**"
+      - "requirements/web-test.txt"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - ".github/workflows/web-build.yml"
+      - ".github/toolchain-versions.json"
+  workflow_dispatch:
+  # The site (docs.yml) publishes the artifact.
+  workflow_call:
+
+concurrency:
+  group: web-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+env:
+  # Qt 6.12.1's kit was built with exactly this Emscripten, and its toolchain file stops on another one. Move the two together.
+  EMSCRIPTEN_VERSION: "5.0.5"
+
+jobs:
+  trial:
+    name: Trial in a browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The key is every file that the trial is made from, so a hit is exactly the trial of this source, and a change to the
+      # pages of the site alone publishes without a build. It is saved only when the job succeeds, so it has passed the test.
+      - name: Look for the trial of this source
+        id: cached
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/web-release/trial
+          key: field-test-trial-${{ hashFiles('apps/app/src/**', 'apps/app/qml/**', 'apps/app/packaging/browser/**', 'apps/app/packaging/browser.cmake', 'apps/app/CMakeLists.txt', 'libs/*/src/**', 'libs/*/include/**', 'libs/profiling/none/**', 'libs/*/CMakeLists.txt', 'cmake/**', 'config/sample-config.json', 'docs/assets/img/icon-256.png', 'docs/guide/img/log-board.png', 'tools/licences/**', 'LICENSES/**', 'LICENSE', 'tests/web/**', 'requirements/web-test.txt', 'CMakeLists.txt', 'CMakePresets.json', '.github/toolchain-versions.json', '.github/workflows/web-build.yml') }}
+
+      - name: Set up CMake
+        if: steps.cached.outputs.cache-hit != 'true'
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+
+      # The desktop kit first: the build runs its host tools (moc, qmlcachegen).
+      - name: Install Qt (Linux host kit)
+        if: steps.cached.outputs.cache-hit != 'true'
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+
+      - name: Remember the host kit
+        if: steps.cached.outputs.cache-hit != 'true'
+        id: qt
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "QT_HOST_PATH=$QT_ROOT_DIR" >> "$GITHUB_ENV"
+          jq -r '"version=\(.qt)\naqtsource=\(.aqtsource)"' .github/toolchain-versions.json >> "$GITHUB_OUTPUT"
+
+      - name: Install Qt (WebAssembly kit)
+        if: steps.cached.outputs.cache-hit != 'true'
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+        with:
+          version: ${{ steps.qt.outputs.version }}
+          target: wasm
+          arch: wasm_singlethread
+          host: all_os
+          aqtsource: ${{ steps.qt.outputs.aqtsource }}
+
+      - name: Check out the Emscripten SDK
+        if: steps.cached.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: emscripten-core/emsdk
+          ref: c9ef2c9d6000341d667a32a807ba47ca489d1e1b # 5.0.5
+          path: .emsdk
+          persist-credentials: false
+
+      - name: Build
+        if: steps.cached.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -f "$QT_ROOT_DIR/lib/cmake/Qt6/qt.toolchain.cmake" ] || { echo "::error::no WebAssembly kit at $QT_ROOT_DIR"; exit 1; }
+          [ -x "$QT_HOST_PATH/bin/qtpaths" ] || { echo "::error::no host kit at $QT_HOST_PATH"; exit 1; }
+          .emsdk/emsdk install "$EMSCRIPTEN_VERSION" > /dev/null
+          .emsdk/emsdk activate "$EMSCRIPTEN_VERSION" > /dev/null
+          export EMSDK_QUIET=1
+          source .emsdk/emsdk_env.sh
+          cmake --preset web-release
+          cmake --build --preset web-release
+          size="$(du -h build/web-release/trial/field-test.wasm.gz | cut -f 1)"
+          echo "The program is $size compressed." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start it in the browsers
+        if: steps.cached.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/web-test"
+          "$RUNNER_TEMP/web-test/bin/pip" install --quiet -r requirements/web-test.txt
+          "$RUNNER_TEMP/web-test/bin/playwright" install --with-deps chromium firefox webkit > /dev/null
+          "$RUNNER_TEMP/web-test/bin/python" tests/web/try_trial.py --trial build/web-release/trial --pictures web-pictures
+
+      - name: Upload the pictures
+        if: always() && steps.cached.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: field-test-trial-pictures
+          path: web-pictures
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload the trial
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: field-test-trial
+          path: build/web-release/trial
+          if-no-files-found: error
+          retention-days: 7

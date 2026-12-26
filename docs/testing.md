@@ -34,6 +34,8 @@ flaky tests stay visible. A phase that matches no tests fails, unless the phase 
 | integration | `apps/app/tests/desktop` | `ej_desktop_tests`: what a computer leaves to the application, with real files, windows of the offscreen platform and real signals (`platform/posix/`). Not built for a phone |
 | unit | `tools/tests/test_desktop_package.py` | `tools/ci/check_desktop_package.py`, over made-up listings: what a Windows or Linux package must hold and must not, the libraries a `.deb` depends on, and the libstdc++ floor |
 | unit | `tools/tests/test_mac_app.py` | `tools/ci/check_mac_app.py`, over made-up listings and the files of `packaging/macos`: what the Mac bundle must hold and must not, the property list, the icon, the oldest macOS and the sandbox entitlements |
+| integration | `apps/app/tests/viewmodel/integration/test_same_thread_storage_gateway.cpp` | `SameThreadStorageGateway`, the storage of the trial in a browser: a job and its completion run from the event loop and never inside `post`, in submission order, and a gateway that goes finishes its jobs and drops their completions |
+| unit | `tools/tests/test_assemble_trial.py` | The folder of the trial (`packaging/browser/assemble.py`): every file that the page names is in it, the program unpacks to what was built, and the mark of the files changes with the program |
 | unit | `tools/tests/test_desktop_icons.py` | The Windows, Linux and Mac icons are what `tools/store/make_desktop_icons.py` draws, and the Windows icon has every size (skipped without Pillow) |
 | unit | `tools/tests/test_tile_manifest.py` | `docs/icl-app.json`, the tile manifest the company site builds the Field Test tile from: its fields against the company's rules, the icon file exists, the palette it reads is there, and the summary does not say "robot" |
 | unit | `tools/tests/test_plan_site_files.py` | The gate's plan (`.github/ci/plan.json`) against the site's files: every file that only the site reads (the pages, `docs/theme.css`, `docs/assets/`, the guide's pictures and list, `mkdocs.yml`, `tools/docs/`, `docs.yml`, `docs-stage.yml` and `publish-site.yml`) is in the `docs` list, so a site update plans no build and its publishing runs no CI; `docs/design/tokens.json` and `config/sample-config.json` still build; the gate's own files still build everything (`docs/ci.md`) |
@@ -404,6 +406,21 @@ pull request so coverage only moves up.
 
 A line that cannot be reached by a test, such as a failing system call, is excluded with a
 `GCOVR_EXCL_BR_LINE` comment and a reason.
+
+## The trial in a browser
+
+`tests/web/try_trial.py` starts the built trial in Chromium, Firefox and WebKit (Playwright, `requirements/web-test.txt`):
+
+```bash
+pip install -r requirements/web-test.txt && playwright install
+python3 tests/web/try_trial.py --trial build/web-release/trial --pictures pictures
+```
+
+It shows the trial in a frame, as the site does, and makes sure that the program is downloaded only after Start and that nothing
+comes from another host. It then double-clicks a tile and looks for the change of its count. In Chromium it also copies the log and
+reads the error in it. At the size of a phone, Start must leave the frame and show the notice about the entries. The application
+draws on a canvas, so the test uses places on the Log screen; a change to that layout may move them. It does not use a real phone
+or Safari itself.
 
 ## Running one kind
 
