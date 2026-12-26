@@ -46,8 +46,7 @@ TEST_CASE("A job and its completion run from the event loop and not inside post"
     bool ran = false;
     bool completed = false;
 
-    gateway.post([&](StorageContext& context)
-                 { ran = &context == &storage.context(); }, [&] { completed = ran; });
+    gateway.post([&](StorageContext& context) { ran = &context == &storage.context(); }, [&] { completed = ran; });
     CHECK_FALSE(ran);
     CHECK(gateway.outstanding() == 1);
 

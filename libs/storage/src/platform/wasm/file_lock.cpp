@@ -21,4 +21,4 @@ Result<void, StorageError> lock_exclusive(std::FILE* file)
     return {};
 }
 
-}  // namespace ej::platform
+} // namespace ej::platform

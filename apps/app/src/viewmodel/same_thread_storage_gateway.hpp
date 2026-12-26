@@ -11,8 +11,8 @@ namespace ej::viewmodel
 {
 
 /// The gateway for a platform that has one thread: the browser, whose store is in memory, so that a job is short. A job
-/// and its completion run from the event loop of the thread that made the gateway, in submission order, and never inside
-/// `post`.
+/// and its completion run from the event loop of the thread that made the gateway, in submission order, and never
+/// inside `post`.
 ///
 /// Destroying the gateway runs the jobs that are queued, without their completions, as `ThreadedStorageGateway` does.
 class SameThreadStorageGateway final : public StorageGateway
