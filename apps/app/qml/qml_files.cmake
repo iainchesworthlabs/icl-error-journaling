@@ -11,13 +11,14 @@
 # gives each file the resource path qml/<relative path>, whatever directory the module is created in.
 #
 # What differs between the phone and a desktop is in qml/platform/<kind>/, the way C++ keeps it in src/platform/<os>/
-# (AGENTS.md): `ios` for an iOS build, `desktop` for every other, and the same file names in both. A file of the other
+# (AGENTS.md): `ios` for an iOS build and for the trial in a browser, `desktop` for every other, and the same file names in both. A file of the other
 # kind is left out, so the iOS build never loads the desktop file dialog (Stage 4, decision 17).
 function(ej_collect_qml_files variable)
     set(root "${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
     file(GLOB_RECURSE files CONFIGURE_DEPENDS "${root}/*.qml")
     list(SORT files)
-    if(IOS)
+    # A browser has no files to show in a dialog: it answers from C++, as a phone does.
+    if(IOS OR EMSCRIPTEN)
         set(other_platform "desktop")
     else()
         set(other_platform "ios")

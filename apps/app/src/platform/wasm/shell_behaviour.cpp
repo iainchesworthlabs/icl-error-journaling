@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "shell_behaviour.hpp"
 
+#include "error_journaling/platform_services.hpp"
+#include "platform/wasm/browser_files.hpp"
 #include "viewmodel/whats_new_state.hpp"
+
+#include <emscripten/val.h>
 
 #include <QCoreApplication>
 #include <QDir>
@@ -38,10 +42,21 @@ public:
     {
         return true;
     }
-    void adapt(ej::bridge::PlatformServices& /*services*/) override {}
+    [[nodiscard]] QString platform_name() const override
+    {
+        return QStringLiteral("browser");
+    }
+    void adapt(ej::bridge::PlatformServices& services) override
+    {
+        services.m_Share = make_browser_share();
+        services.m_DocumentPicker = make_browser_document_picker();
+    }
     QVariantMap window_properties(QObject& /*setup_files*/) override
     {
-        return {};
+        // The texts are for a mouse when the browser says that the main pointer is one.
+        const auto mouse = emscripten::val::global("window").call<emscripten::val>(
+            "matchMedia", emscripten::val("(hover: hover) and (pointer: fine)"));
+        return {{QStringLiteral("computer"), mouse["matches"].as<bool>()}};
     }
     void attach(QWindow& /*window*/, ShellActions /*actions*/) override {}
 };

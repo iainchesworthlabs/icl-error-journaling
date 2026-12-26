@@ -33,8 +33,8 @@ struct ShellActions
 };
 
 /// What an application has to do itself on a computer and what a phone does for it: one running copy, the end of the
-/// session, a window that stays open at midnight, and the place of the window. The files of `src/platform/desktop/` and
-/// `src/platform/mobile/` each define `make_shell_behaviour`, and the build compiles one of them.
+/// session, a window that stays open at midnight, and the place of the window. The files of `src/platform/desktop/`,
+/// `src/platform/mobile/` and `src/platform/wasm/` each define `make_shell_behaviour`, and the build compiles one of them.
 class ShellBehaviour
 {
 public:
@@ -51,6 +51,9 @@ public:
     /// Whether a file that the system opens in the application is a copy made for it, as on a phone, or the person's
     /// own.
     [[nodiscard]] virtual bool opened_files_are_copies() const = 0;
+
+    /// The kind of system, as the About page shows it.
+    [[nodiscard]] virtual QString platform_name() const = 0;
 
     /// Before anything uses the services of the platform: replaces the ones that this system has an own version of.
     virtual void adapt(ej::bridge::PlatformServices& services) = 0;

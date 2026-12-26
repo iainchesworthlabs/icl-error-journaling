@@ -50,6 +50,11 @@ public:
         return false;
     }
 
+    [[nodiscard]] QString platform_name() const override
+    {
+        return QStringLiteral("desktop");
+    }
+
     void adapt(ej::bridge::PlatformServices& services) override
     {
         services.m_Share = desktop::make_share_menu();

@@ -140,6 +140,19 @@
       }
     },
     {
+      "name": "web-release",
+      "displayName": "The trial in a browser (WebAssembly)",
+      "inherits": "base",
+      "description": "Qt's WebAssembly kit for one thread (QT_ROOT_DIR), a desktop Qt of the same version for its host tools (QT_HOST_PATH), and the Emscripten that the kit was built with, on the path (docs/building.md, \"The trial in a browser\"). Without vcpkg: the application needs only Qt. No tests are built; tests/web/ tries the result in a browser.",
+      "toolchainFile": "$env{QT_ROOT_DIR}/lib/cmake/Qt6/qt.toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "MinSizeRel",
+        "QT_HOST_PATH": "$env{QT_HOST_PATH}",
+        "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
+        "ERROR_JOURNALING_BUILD_TESTS": "OFF"
+      }
+    },
+    {
       "name": "android-base",
       "hidden": true,
       "inherits": "base",
@@ -195,7 +208,8 @@
     { "name": "ios-simulator", "configurePreset": "ios-simulator", "configuration": "Release" },
     { "name": "android-release", "configurePreset": "android-release", "targets": ["apk"] },
     { "name": "android-release-bundle", "configurePreset": "android-release", "targets": ["aab"] },
-    { "name": "android-emulator", "configurePreset": "android-emulator", "targets": ["apk"] }
+    { "name": "android-emulator", "configurePreset": "android-emulator", "targets": ["apk"] },
+    { "name": "web-release", "configurePreset": "web-release" }
   ],
   "testPresets": [
     { "name": "linux-debug", "configurePreset": "linux-debug", "output": { "outputOnFailure": true } },
