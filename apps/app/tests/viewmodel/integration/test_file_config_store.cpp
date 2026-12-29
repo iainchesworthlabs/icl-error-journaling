@@ -6,6 +6,7 @@
 #include "error_journaling/configuration.hpp"
 #include "error_journaling/memory_log_repository.hpp"
 #include "support/test_environment.hpp"
+#include "viewmodel/chosen_file.hpp"
 #include "viewmodel/file_config_store.hpp"
 #include "viewmodel/settings_model.hpp"
 #include "viewmodel/storage_gateway.hpp"
@@ -234,6 +235,37 @@ TEST_CASE("A file is written for the person as a unit", "[viewmodel][settings][f
 
     CHECK(read_all(out) == "second");
     CHECK(files_in(dir) == QStringList{"exported.json"});
+}
+
+// The sandbox of the Mac App Store gives the application the chosen file and nothing else in its folder. A folder that
+// takes no new file is the same to it on the Mac and Linux (not for an administrator, who may write everywhere).
+TEST_CASE("A file is written for the person where no other file can be made", "[viewmodel][settings][file]")
+{
+    const QTemporaryDir dir;
+    FileConfigStore store(path_in(dir, "configuration.json"));
+    const auto out = path_in(dir, "exported.json");
+    write_all(out, "a first text that is longer");
+    REQUIRE(QFile::setPermissions(dir.path(), QFile::ReadOwner | QFile::ExeOwner));
+
+    const auto written = store.write_file(out.string(), "second");
+
+    REQUIRE(QFile::setPermissions(dir.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    CHECK(written.has_value());
+    CHECK(read_all(out) == "second");
+    CHECK(files_in(dir) == QStringList{"exported.json"});
+}
+
+TEST_CASE("Writing in place makes the file or replaces what is in it", "[viewmodel][settings][file]")
+{
+    const QTemporaryDir dir;
+    const QString out = dir.filePath(QStringLiteral("log.txt"));
+
+    CHECK(ej::viewmodel::write_in_place(out, QByteArrayView("a first text that is longer")));
+    CHECK(ej::viewmodel::write_in_place(out, QByteArrayView("second")));
+    CHECK(read_all(path_in(dir, "log.txt")) == "second");
+
+    CHECK_FALSE(ej::viewmodel::write_in_place(dir.filePath(QStringLiteral("missing/log.txt")), QByteArrayView("text")));
+    CHECK(files_in(dir) == QStringList{"log.txt"});
 }
 
 // ------------------------------------------------------------------------------------- SettingsModel on a real thread

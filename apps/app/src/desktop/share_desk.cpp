@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "desktop/share_desk.hpp"
 
+#include "viewmodel/chosen_file.hpp"
+
 #include <QByteArray>
 #include <QClipboard>
 #include <QFile>
@@ -74,7 +76,11 @@ bool ShareDesk::save(const bridge::ShareRequest& request, const QString& path)
     }
     // The file that was there stays whole until the new one is complete.
     QSaveFile file(path);
-    return file.open(QIODevice::WriteOnly) && file.write(content) == content.size() && file.commit();
+    if (!file.open(QIODevice::WriteOnly))
+    {
+        return viewmodel::write_in_place(path, content);
+    }
+    return file.write(content) == content.size() && file.commit();
 }
 
 void ShareDesk::finish(bridge::ShareOutcome outcome)

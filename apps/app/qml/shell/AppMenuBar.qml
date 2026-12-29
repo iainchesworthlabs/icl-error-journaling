@@ -12,6 +12,12 @@ MenuBar {
     required property ShellKeys keys
 
     objectName: "appMenuBar"
+    // The person sees the system's bar, and a screen reader reads that one. This item draws nothing on a Mac, so neither it
+    // nor its titles are controls of the window.
+    Accessible.ignored: true
+    delegate: MenuBarItem {
+        Accessible.ignored: true
+    }
 
     Menu {
         title: qsTr("File")

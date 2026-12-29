@@ -3,6 +3,7 @@
 
 #include "error_journaling/configuration.hpp"
 #include "error_journaling/profiling/zones.hpp"
+#include "viewmodel/chosen_file.hpp"
 
 #include <QByteArray>
 #include <QDir>
@@ -192,7 +193,14 @@ Result<std::string, StorageError> FileConfigStore::read_file(std::string_view pa
 Result<void, StorageError> FileConfigStore::write_file(std::string_view path, std::string_view text)
 {
     EJ_PROFILE_ZONE("setup: write other file");
-    return replace_file(from_utf8(path), text, []() -> std::optional<StorageError> { return std::nullopt; });
+    const QString place = from_utf8(path);
+    // The person chose this file, and the system may give the application that file only.
+    if (!QSaveFile(place).open(QIODevice::WriteOnly) &&
+        write_in_place(place, QByteArrayView(text.data(), static_cast<qsizetype>(text.size()))))
+    {
+        return {};
+    }
+    return replace_file(place, text, []() -> std::optional<StorageError> { return std::nullopt; });
 }
 
 std::filesystem::path FileConfigStore::next_invalid_copy() const

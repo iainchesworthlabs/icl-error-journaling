@@ -79,6 +79,23 @@ TEST_CASE("A saved text is the file, byte for byte, and counts as shared", "[sha
     CHECK(content_of(path) == QByteArray("Tester: Sam Ex\u00E1mple\n09:42 Wrong Response"));
 }
 
+// The sandbox of the Mac App Store gives the application the chosen file and nothing else in its folder. A folder that
+// takes no new file is the same to it on the Mac and Linux (not for an administrator, who may write everywhere).
+TEST_CASE("A text is saved where no other file can be made", "[share-desk]")
+{
+    Rig rig;
+    const QString path = rig.folder.filePath(QStringLiteral("log.txt"));
+    QFile before(path);
+    REQUIRE(before.open(QIODevice::WriteOnly));
+    before.close();
+    REQUIRE(QFile::setPermissions(rig.folder.path(), QFile::ReadOwner | QFile::ExeOwner));
+    rig.share_text();
+    rig.desk.saveTo(QUrl::fromLocalFile(path));
+    REQUIRE(QFile::setPermissions(rig.folder.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    CHECK(rig.ends == std::vector{ShareOutcome::SHARED});
+    CHECK(content_of(path) == QByteArray("Tester: Sam Ex\u00E1mple\n09:42 Wrong Response"));
+}
+
 TEST_CASE("A place that cannot be written is a failure and not a share", "[share-desk]")
 {
     Rig rig;
