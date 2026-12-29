@@ -82,6 +82,12 @@ case "press":  // press <text> [count] [right]: the first control whose label co
         if ["AXButton", "AXRadioButton", "AXTab", "AXCell", "AXTextField", "AXCheckBox"].contains(r), label(e).contains(a[2]) { hit = e; return true }; return false } }
     guard let h = hit else { print("NOT FOUND:", a[2]); exit(1) }
     let f = frame(h); print("press", a[2], f); click(CGPoint(x: f.midX, y: f.midY), a.count > 3 ? Int(a[3])! : 1, a.count > 4)
+case "at":  // what accessibility finds at a point, and its parents
+    let ax = AXUIElementCreateApplication(app()!.processIdentifier); var h: AXUIElement?
+    let r = AXUIElementCopyElementAtPosition(ax, Float(a[2])!, Float(a[3])!, &h)
+    print("at", a[2], a[3], "result", r.rawValue)
+    while let e = h { print("   ", attr(e, "AXRole") as? String ?? "?", label(e).prefix(60), frame(e), "children:", (attr(e, "AXChildren") as? [AnyObject])?.count ?? -1); h = attr(e, "AXParent").map { $0 as! AXUIElement } }
+    let f = attr(ax, "AXFocusedUIElement").map { $0 as! AXUIElement }; if let f { print("    focused:", attr(f, "AXRole") as? String ?? "?", label(f)) }
 case "scroll": post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: Double(a[2])!, y: Double(a[3])!), mouseButton: .left)); for _ in 0..<8 { post(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(a[4])!, wheel2: 0, wheel3: 0)) }
 case "click": click(CGPoint(x: Double(a[2])!, y: Double(a[3])!), a.count > 4 ? Int(a[4])! : 1, a.count > 5)
 case "type": for c in a[2].utf16 { for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down); var u = c; e?.flags = []; e?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &u); post(e) } }
