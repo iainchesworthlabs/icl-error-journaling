@@ -29,6 +29,16 @@ func walk(_ e: AXUIElement, _ d: Int, _ f: (AXUIElement, Int) -> Bool) -> Bool {
 }
 switch a[1] {
 case "trusted": print("accessibility:", AXIsProcessTrusted(), "screen:", CGPreflightScreenCaptureAccess(), "scale:", NSScreen.main?.backingScaleFactor ?? 0, NSScreen.main?.frame ?? .zero)
+case "modes", "mode":
+    let m = CGMainDisplayID()
+    let all = CGDisplayCopyAllDisplayModes(m, [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary) as! [CGDisplayMode]
+    if a[1] == "modes" { print(Set(all.map { "\($0.width)x\($0.height)@\($0.pixelWidth / max(1, $0.width))" }).sorted().joined(separator: " ")) }
+    else if let k = all.first(where: { $0.width == Int(a[2])! && $0.height == Int(a[3])! && $0.pixelWidth == $0.width * Int(a[4])! }) {
+        var c: CGDisplayConfigRef?; CGBeginDisplayConfiguration(&c); CGConfigureDisplayWithDisplayMode(c, m, k, nil)
+        print("mode:", CGCompleteDisplayConfiguration(c, .permanently).rawValue) } else { print("NO MODE") }
+case "enhance":
+    let ax = AXUIElementCreateApplication(app()!.processIdentifier)
+    print("enhanced:", AXUIElementSetAttributeValue(ax, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue).rawValue, "manual:", AXUIElementSetAttributeValue(ax, "AXManualAccessibility" as CFString, kCFBooleanTrue).rawValue)
 case "window":
     for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]] where w["kCGWindowLayer"] as? Int == 0 {
         if (w["kCGWindowOwnerPID"] as? Int32) == app()?.processIdentifier { print(w["kCGWindowNumber"]!); break }
