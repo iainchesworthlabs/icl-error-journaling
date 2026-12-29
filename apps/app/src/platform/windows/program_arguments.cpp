@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "program_arguments.hpp"
 
-#include <shellapi.h>
 #include <windows.h>
+
+// Needs the types of windows.h, so it stays in a group of its own after it.
+#include <shellapi.h>
 
 namespace ej::app
 {
