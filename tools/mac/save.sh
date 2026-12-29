@@ -26,9 +26,12 @@ details() { "$d" key 18 cmd; on "Sam Example"; sleep 0.6; [ "$1" = - ] || { on "
 open "$app"; sleep 5; for i in 1 2; do "$d" size 60 60 1440 900; done
 open -a "$app" "$RUNNER_TEMP/demo-setup.ejconfig"; sleep 2; on "Use this setup"; sleep 1.5; at 794 188
 on "Audio Dropout" 2; sleep 6
-say save; "$d" key 1 cmd shift; sleep 2; on "Save as a text file"; sleep 2.5; "$d" key 36; pic 01-saved; words | grep -i "saved\|shared\|could\|again"
-"$d" key 19 cmd; pic 02-review
-say export; osascript -e 'tell application "System Events" to tell process "Field Test" to click menu item "Export Setup…" of menu "File" of menu bar 1'; sleep 2; desk; show "$out/desk.png" 03-export; "$d" key 36; sleep 2.5; desk; show "$out/desk.png" 04-exported
-say files; find ~ -newer "$RUNNER_TEMP/demo-setup.ejconfig" \( -name "field-test*" -o -name "*.ejconfig*" -o -name "*.txt" \) -not -path "*/Library/Caches/*" 2>/dev/null | head -20; ls -la ~/Documents
-log show --last 2m --predicate 'eventMessage CONTAINS "deny" AND eventMessage CONTAINS "ield"' --style compact 2>/dev/null | cut -c1-260 | sort -u -k6 | head -40
+sudo fs_usage -w -f pathname field-test > "$out/fs.txt" 2>&1 & 
+sleep 1; say save; "$d" key 1 cmd shift; sleep 2; on "Save as a text file"; sleep 2.5; "$d" key 36; sleep 1.5; desk; show "$out/desk.png" 01-saved
+"$d" key 1 cmd shift; sleep 2; on "Save as a text file"; sleep 2.5; "$d" key 36; sleep 1.5; desk; show "$out/desk.png" 02-again
+sudo pkill fs_usage
+say user; id; stat -f "%Su" /dev/console; ls /Users
+say trace; grep -i "Documents\|field-test-20" "$out/fs.txt" | cut -c1-230 | head -60
+say files; sudo find /Users /private/var/folders /private/tmp -name "field-test-20*" 2>/dev/null | head
+sudo log show --last 1m --predicate 'process == "field-test" OR eventMessage CONTAINS "field-test("' --style compact 2>/dev/null | grep -i "sandbox\|save\|panel\|powerbox\|deny\|error" | cut -c1-260 | tail -40
 kill %1
