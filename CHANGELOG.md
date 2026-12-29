@@ -3,6 +3,16 @@
 All notable changes are listed here. Each release section is assembled from the
 fragments in `changelog.d/`.
 
+## [1.2.1] - 2026-12-29
+
+### Fixed
+
+- **A screen reader gets the contents of the window.** The start of the app switched off the part of Qt that describes the window to a screen reader. Tested with the accessibility interface of macOS and on Linux. Not yet run on an iPhone or iPad.
+
+- **A setup file that you open while the app runs is not missed.** On Windows, another program can have the request open for a moment. The app now tries again.
+
+- **The Mac version saves files.** A log, a setup and a CSV file are saved in the folder that you select. "Save as a text file" marks the log as shared only after the file is saved. The Mac version is not public yet.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added

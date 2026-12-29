@@ -11,6 +11,10 @@ import QtQuick
 QtObject {
     readonly property var releases: [
         {
+            "version": "1.2.1",
+            "changes": [qsTr("Screen readers, for example VoiceOver, now read the tiles, the log and the other controls."), qsTr("On a computer, the app does not miss a setup file that you open while the app is open."), qsTr("On a computer or on an iPad with a keyboard, use the Tab key, the arrow keys, Return and shortcuts.")]
+        },
+        {
             "version": "1.2.0",
             "changes": [qsTr("Field Test is now an app for computers too."), qsTr("On a computer, double-click a tile to log an error, and right-click an entry to edit, copy or delete it."), qsTr("On a computer or on an iPad with a keyboard, use the Tab key, the arrow keys, Return and shortcuts."), qsTr("On a computer, double-click a setup file to open it in the app."), qsTr("On a computer, share a log from Review, or a past log from History.")]
         },
