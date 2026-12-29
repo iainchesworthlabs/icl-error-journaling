@@ -13,7 +13,7 @@ func click(_ p: CGPoint, _ n: Int, _ right: Bool) {
         }
     }
 }
-func app() -> NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: "com.iainchesworthlabs.fieldtest").first }
+func app() -> NSRunningApplication? { if let p = ProcessInfo.processInfo.environment["EJ_PID"] { return NSRunningApplication(processIdentifier: pid_t(p)!) }; return NSRunningApplication.runningApplications(withBundleIdentifier: "com.iainchesworthlabs.fieldtest").first }
 func attr(_ e: AXUIElement, _ n: String) -> CFTypeRef? { var v: CFTypeRef?; AXUIElementCopyAttributeValue(e, n as CFString, &v); return v }
 func frame(_ e: AXUIElement) -> CGRect {
     var p = CGPoint.zero, s = CGSize.zero
