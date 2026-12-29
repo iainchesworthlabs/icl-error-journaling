@@ -33,13 +33,13 @@ logs "0931 Timed Out" "1010 Slow Response" "1344 Timed Out"
 panel() { "$d" key 1 cmd shift; sleep 1.5; for k in 1 2 3 4 5; do on "$1" && break; done; sleep 2.5; }
 ask() { say "$1: the question of the next day"; words | grep -i "log\|shared"; pic "$2"; }
 say cancel; panel "Save as a text"; "$d" key 53; sleep 1.5; D=1225; clock 12250858; newday; ask "after a cancelled save, must offer Share first" c1
-on "Start a new log"; sleep 1; logs "0915 Audio Dropout"
+"$d" press "Start a new log"; sleep 1.5; logs "0915 Audio Dropout"
 say save; panel "Save as a text"; "$d" key 36; sleep 2; ls ~/Documents; D=1226; clock 12260858; newday; ask "after a save, no Share first" c2
-on "Start a new log"; sleep 1; logs "0915 Audio Dropout"
+"$d" press "Start a new log"; sleep 1.5; logs "0915 Audio Dropout"
 say copy; panel "Copy the text"; pbpaste | tail -2; D=1227; clock 12270858; newday; ask "after a copy, no Share first" c3
-on "Start a new log"; sleep 1; logs "0915 Audio Dropout"
+"$d" press "Start a new log"; sleep 1.5; logs "0915 Audio Dropout"
 say close the menu; "$d" key 1 cmd shift; sleep 2; "$d" key 53; sleep 1; D=1228; clock 12280858; newday; ask "after the menu closed, must offer Share first" c4
-on "Start a new log"; sleep 1; logs "0915 Audio Dropout"; "$d" key 20 cmd; words; pic c5
+"$d" press "Start a new log"; sleep 1.5; logs "0915 Audio Dropout"; "$d" key 20 cmd; words; pic c5
 sudo date -r $((U0 + SECONDS - T0)) +%m%d%H%M | xargs sudo date > /dev/null
 say trace; /usr/bin/log show --predicate 'eventMessage CONTAINS "EJTRACE"' --style compact --last 10d 2>&1 | tail -40
 kill %1
