@@ -73,7 +73,7 @@ elseif(NOT IOS AND NOT ANDROID)
     target_compile_features(ej_desktop PUBLIC cxx_std_23)
     target_link_libraries(ej_desktop
         PUBLIC ej_storage ej_ios_bridge Qt6::Gui
-        PRIVATE ej_profiling icl::warnings icl::hardening icl::coverage)
+        PRIVATE ej_viewmodel ej_profiling icl::warnings icl::hardening icl::coverage)
     icl_relax_generated_warnings(ej_desktop)
     if(ICL_PLATFORM STREQUAL "macos")
         # Objective-C++ with reference counting, for the share menu.
@@ -84,7 +84,7 @@ elseif(NOT IOS AND NOT ANDROID)
     endif()
 endif()
 
-# Where the data is kept differs on Windows only.
+# Where the data is kept, and how the arguments are read, differ on Windows only.
 set(ej_app_platform default)
 if(ICL_PLATFORM STREQUAL "windows")
     set(ej_app_platform windows)
@@ -94,6 +94,8 @@ qt_add_executable(ej_app
     src/main.cpp
     src/data_folder.hpp
     "src/platform/${ej_app_platform}/data_folder.cpp"
+    src/program_arguments.hpp
+    "src/platform/${ej_app_platform}/program_arguments.cpp"
     src/profiling/frame_profiler.cpp
     src/profiling/frame_profiler.hpp
     src/qt_clipboard.cpp

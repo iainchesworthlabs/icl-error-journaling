@@ -30,6 +30,7 @@ using ej::bridge::ShareResult;
     ShareCallback _done;
     NSSharingServicePicker* _picker;
     NSWindow* _window;
+    NSArray<NSSharingService*>* _own;
 }
 
 - (instancetype)initWithRequest:(ShareRequest)request done:(ShareCallback)done
@@ -146,6 +147,7 @@ using ej::bridge::ShareResult;
                                action:^{
                                  [self save];
                                }]];
+    _own = [services copy];
     [services addObjectsFromArray:proposed];
     return services;
 }
@@ -171,8 +173,9 @@ using ej::bridge::ShareResult;
                            delegateForSharingService:(NSSharingService*)service
 {
     (void)picker;
-    (void)service;
-    return self;
+    // The system calls a service of our own done as soon as its handler has returned, which is before the person has
+    // answered the save panel. Copy and save say themselves how they ended.
+    return [_own containsObject:service] ? nil : self;
 }
 
 - (void)sharingServicePicker:(NSSharingServicePicker*)picker didChooseSharingService:(NSSharingService*)service
