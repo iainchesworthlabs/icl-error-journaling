@@ -19,6 +19,7 @@
 #include "error_journaling/timestamp.hpp"
 #include "error_journaling/version.hpp"
 #include "profiling/frame_profiler.hpp"
+#include "program_arguments.hpp"
 #include "qt_clipboard.hpp"
 #include "shell_behaviour.hpp"
 #include "viewmodel/about_model.hpp"
@@ -64,8 +65,9 @@ constexpr bool DEBUG_BUILD = EJ_DEBUG_BUILD != 0;
 
 int main(int argc, char* argv[])
 {
-    // --help, --version and a mistake in the options need no window system, so they are dealt with first by an
-    // application that has none.
+    // The options are read before there is an application object. One that is made and destroyed here takes Qt's
+    // accessibility with it (QCoreApplication's destructor clears the list that Qt Quick has put itself in), and a
+    // screen reader then finds an empty window.
     const QCommandLineOption smoke_test{QStringLiteral("smoke-test"),
                                         QStringLiteral("Exit after the first frame has been shown.")};
     const QCommandLineOption data_dir{QStringLiteral("data-dir"),
@@ -76,7 +78,6 @@ int main(int argc, char* argv[])
     const std::unique_ptr<ej::app::ShellBehaviour> shell = ej::app::make_shell_behaviour();
     QString data_path;
     {
-        const QCoreApplication core(argc, argv);
         name_the_program();
         QCommandLineParser parser;
         parser.setApplicationDescription(QStringLiteral("Field Test"));
@@ -88,7 +89,14 @@ int main(int argc, char* argv[])
         // event.
         parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("A setup file to import."),
                                      QStringLiteral("[file]"));
-        parser.process(core);
+        const bool understood = parser.parse(ej::app::program_arguments(argc, argv));
+        if (!understood || parser.isSet(QStringLiteral("help")) || parser.isSet(QStringLiteral("help-all")) ||
+            parser.isSet(QStringLiteral("version")))
+        {
+            // These need no window system, so an application that has none deals with them. It ends the program.
+            const QCoreApplication core(argc, argv);
+            parser.process(core);
+        }
         data_path = parser.isSet(data_dir) ? parser.value(data_dir) : ej::app::default_data_folder();
         // Before anything touches the data or the temporary files, which a copy that is running may be using.
         if (const auto exit_code = shell->claim(data_path, parser.positionalArguments().value(0)))
@@ -382,6 +390,12 @@ int main(int argc, char* argv[])
         auto* window = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(roots.first());
         if (window == nullptr)
         {
+            return 1;
+        }
+        // A screen reader starts from here. Without it the window is empty for one, and no test of a screen shows that.
+        if (window->accessibleRoot() == nullptr)
+        {
+            qCritical("The window gives nothing to a screen reader.");
             return 1;
         }
         QObject::connect(window, &QQuickWindow::frameSwapped, &app, [] { QCoreApplication::quit(); });
