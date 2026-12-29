@@ -60,6 +60,9 @@ case "window":
     for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]] where w["kCGWindowLayer"] as? Int == 0 {
         if (w["kCGWindowOwnerPID"] as? Int32) == app()?.processIdentifier { print(w["kCGWindowNumber"]!); break }
     }
+case "menus":
+    let ax = AXUIElementCreateApplication(app()!.processIdentifier)
+    _ = walk(attr(ax, "AXMenuBar") as! AXUIElement, 0) { e, d in let l = label(e); if !l.isEmpty, d > 0 { print(String(repeating: " ", count: d), l, (attr(e, "AXEnabled") as? Bool ?? true) ? "" : "(off)", attr(e, "AXMenuItemCmdChar") as? String ?? "") }; return false }
 case "size":
     let ax = AXUIElementCreateApplication(app()!.processIdentifier)
     let w = (attr(ax, "AXWindows") as! [AXUIElement])[0]
@@ -80,7 +83,7 @@ case "press":  // press <text> [count] [right]: the first control whose label co
     guard let h = hit else { print("NOT FOUND:", a[2]); exit(1) }
     let f = frame(h); print("press", a[2], f); click(CGPoint(x: f.midX, y: f.midY), a.count > 3 ? Int(a[3])! : 1, a.count > 4)
 case "click": click(CGPoint(x: Double(a[2])!, y: Double(a[3])!), a.count > 4 ? Int(a[4])! : 1, a.count > 5)
-case "type": for c in a[2].utf16 { for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down); var u = c; e?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &u); post(e) } }
+case "type": for c in a[2].utf16 { for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down); var u = c; e?.flags = []; e?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &u); post(e) } }
 case "key":    // key <code> [cmd] [shift]
     for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(a[2])!, keyDown: down); var f: CGEventFlags = []; if a.contains("cmd") { f.insert(.maskCommand) }; if a.contains("shift") { f.insert(.maskShift) }; e?.flags = f; post(e) }
 default: exit(2)
