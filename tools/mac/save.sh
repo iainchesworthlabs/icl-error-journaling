@@ -30,8 +30,8 @@ panel() { "$d" key 1 cmd shift; sleep 1.5; for k in 1 2 3 4 5; do on "Save as a 
 state() { "$d" key 19 cmd; sleep 1; words | grep -i "shared\|entry" ; "$d" key 18 cmd; sleep 0.5; }
 say cancel; panel; "$d" key 53; sleep 1.5; pic 01-cancelled; ls -la ~/Documents
 say save; panel; "$d" key 36; sleep 1.5; pic 02-saved; ls -la ~/Documents; cat ~/Documents/field-test-20*
-say save over it; on "Timed Out" 2; sleep 1; panel; "$d" key 36; sleep 1.5; desk; show "$out/desk.png" 03-replace; "$d" key 36; sleep 1; ondesk "Replace"; sleep 1.5; cat ~/Documents/field-test-20*
+say save over it; on "Timed Out" 2; sleep 1; panel; "$d" key 36; sleep 1.5; desk; show "$out/desk.png" 03-replace; "$d" key 36; sleep 1; "$d" press "Replace"; sleep 1.5; cat ~/Documents/field-test-20*
 say export the setup; osascript -e 'tell application "System Events" to tell process "Field Test" to click menu item "Export Setup…" of menu "File" of menu bar 1'; sleep 2.5; "$d" key 36; sleep 2; pic 04-exported; ls -la ~/Documents; head -c 200 ~/Documents/*.ejconfig
-say VoiceOver; open -a VoiceOver; sleep 4; "$d" tree | cut -c1-120 | head -70; "$d" at 160 560; "$d" at 1000 200; pkill -x VoiceOver
+say VoiceOver; open -a VoiceOver; sleep 4; "$d" tree | cut -c1-120 | head -14; "$d" at 160 480; pkill -x VoiceOver
 "$d" key 12 cmd; sleep 2; pgrep -fl field-test
 rm -rf ~/Library/Containers/com.iainchesworthlabs.fieldtest/Data/Library/"Application Support"/*; kill %1; sleep 2
