@@ -1,0 +1,60 @@
+// Clicks, keys and window numbers for the pictures of the Mac app.
+import AppKit
+import ApplicationServices
+let a = CommandLine.arguments
+func post(_ e: CGEvent?) { e?.post(tap: .cghidEventTap); usleep(40_000) }
+func click(_ p: CGPoint, _ n: Int, _ right: Bool) {
+    post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left))
+    for i in 1...n {
+        for t in right ? [CGEventType.rightMouseDown, .rightMouseUp] : [.leftMouseDown, .leftMouseUp] {
+            let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: right ? .right : .left)
+            e?.setIntegerValueField(.mouseEventClickState, value: Int64(i)); post(e)
+        }
+    }
+}
+func app() -> NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: "com.iainchesworthlabs.fieldtest").first }
+func attr(_ e: AXUIElement, _ n: String) -> CFTypeRef? { var v: CFTypeRef?; AXUIElementCopyAttributeValue(e, n as CFString, &v); return v }
+func frame(_ e: AXUIElement) -> CGRect {
+    var p = CGPoint.zero, s = CGSize.zero
+    if let v = attr(e, "AXPosition") { AXValueGetValue(v as! AXValue, .cgPoint, &p) }
+    if let v = attr(e, "AXSize") { AXValueGetValue(v as! AXValue, .cgSize, &s) }
+    return CGRect(origin: p, size: s)
+}
+func label(_ e: AXUIElement) -> String { ["AXTitle", "AXDescription", "AXValue"].compactMap { attr(e, $0) as? String }.filter { !$0.isEmpty }.joined(separator: " / ") }
+func walk(_ e: AXUIElement, _ d: Int, _ f: (AXUIElement, Int) -> Bool) -> Bool {
+    if f(e, d) { return true }
+    guard d < 40, let c = attr(e, "AXChildren") as? [AXUIElement] else { return false }
+    for x in c where walk(x, d + 1, f) { return true }
+    return false
+}
+switch a[1] {
+case "trusted": print("accessibility:", AXIsProcessTrusted(), "screen:", CGPreflightScreenCaptureAccess(), "scale:", NSScreen.main?.backingScaleFactor ?? 0, NSScreen.main?.frame ?? .zero)
+case "window":
+    for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]] where w["kCGWindowLayer"] as? Int == 0 {
+        if (w["kCGWindowOwnerPID"] as? Int32) == app()?.processIdentifier { print(w["kCGWindowNumber"]!); break }
+    }
+case "size":
+    let ax = AXUIElementCreateApplication(app()!.processIdentifier)
+    let w = (attr(ax, "AXWindows") as! [AXUIElement])[0]
+    var p = CGPoint(x: Double(a[2])!, y: Double(a[3])!), s = CGSize(width: Double(a[4])!, height: Double(a[5])!)
+    AXUIElementSetAttributeValue(w, "AXPosition" as CFString, AXValueCreate(.cgPoint, &p)!)
+    AXUIElementSetAttributeValue(w, "AXSize" as CFString, AXValueCreate(.cgSize, &s)!)
+    usleep(500_000); print("window:", frame(w))
+case "tree":
+    let ax = AXUIElementCreateApplication(app()!.processIdentifier)
+    for w in attr(ax, "AXWindows") as? [AXUIElement] ?? [] { _ = walk(w, 0) { e, d in
+        let l = label(e); if !l.isEmpty { print(String(repeating: " ", count: d), attr(e, "AXRole") as? String ?? "", l.prefix(70), frame(e)) }; return false } }
+case "press":  // press <text> [count] [right]: the first control whose label contains the text
+    let ax = AXUIElementCreateApplication(app()!.processIdentifier)
+    var hit: AXUIElement?
+    for w in attr(ax, "AXWindows") as? [AXUIElement] ?? [] { _ = walk(w, 0) { e, _ in
+        let r = attr(e, "AXRole") as? String ?? ""
+        if ["AXButton", "AXRadioButton", "AXTab", "AXCell", "AXTextField", "AXCheckBox"].contains(r), label(e).contains(a[2]) { hit = e; return true }; return false } }
+    guard let h = hit else { print("NOT FOUND:", a[2]); exit(1) }
+    let f = frame(h); print("press", a[2], f); click(CGPoint(x: f.midX, y: f.midY), a.count > 3 ? Int(a[3])! : 1, a.count > 4)
+case "click": click(CGPoint(x: Double(a[2])!, y: Double(a[3])!), a.count > 4 ? Int(a[4])! : 1, a.count > 5)
+case "type": for c in a[2].utf16 { for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down); var u = c; e?.keyboardSetUnicodeString(stringLength: 1, unicodeString: &u); post(e) } }
+case "key":    // key <code> [cmd] [shift]
+    for down in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(a[2])!, keyDown: down); var f: CGEventFlags = []; if a.contains("cmd") { f.insert(.maskCommand) }; if a.contains("shift") { f.insert(.maskShift) }; e?.flags = f; post(e) }
+default: exit(2)
+}
