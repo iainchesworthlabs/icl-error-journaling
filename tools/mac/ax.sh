@@ -20,4 +20,4 @@ expr -l objc -O -- (id)[(id)[[(NSWindow*)[[[NSApplication sharedApplication] win
 detach
 quit
 L
-sudo DevToolsSecurity -enable; timeout 60 sudo lldb -p $p -b -s "$RUNNER_TEMP/l" 2>&1 | cut -c1-400 | tail -60
+sudo DevToolsSecurity -enable; (sleep 70; sudo pkill lldb) & sudo lldb -p $p -b -s "$RUNNER_TEMP/l" 2>&1 | cut -c1-500 | tail -80

@@ -26,9 +26,9 @@ details() { "$d" key 18 cmd; on "Sam Example"; sleep 0.6; [ "$1" = - ] || { on "
 open "$app"; sleep 5; for i in 1 2; do "$d" size 60 60 1440 900; done
 open -a "$app" "$RUNNER_TEMP/demo-setup.ejconfig"; sleep 2; on "Use this setup"; sleep 1.5; at 794 188
 on "Audio Dropout" 2; sleep 6
-sudo fs_usage -w -f pathname field-test > "$out/fs.txt" 2>&1 & 
-sleep 1; say save; "$d" key 1 cmd shift; sleep 2; on "Save as a text file"; sleep 2.5; "$d" key 36; sleep 1.5; desk; show "$out/desk.png" 01-saved
-"$d" key 1 cmd shift; sleep 2; on "Save as a text file"; sleep 2.5; "$d" key 36; sleep 1.5; desk; show "$out/desk.png" 02-again
+n=4; sudo fs_usage -w -f pathname field-test > "$out/fs.txt" 2>&1 & 
+sleep 1; say save; "$d" key 1 cmd shift; sleep 2; for k in 1 2 3 4; do on "Save as a text" && break; done; sleep 2.5; desk; show "$out/desk.png" 0$((++n))-panel; "$d" key 36; sleep 1.5; desk; show "$out/desk.png" 01-saved
+"$d" key 1 cmd shift; sleep 2; for k in 1 2 3 4; do on "Save as a text" && break; done; sleep 2.5; desk; show "$out/desk.png" 0$((++n))-panel; "$d" key 36; sleep 1.5; desk; show "$out/desk.png" 02-again
 sudo pkill fs_usage
 say user; id; stat -f "%Su" /dev/console; ls /Users
 say trace; grep -i "Documents\|field-test-20" "$out/fs.txt" | cut -c1-230 | head -60
