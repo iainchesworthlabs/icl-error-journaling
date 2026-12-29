@@ -1,6 +1,7 @@
 // Clicks, keys and window numbers for the pictures of the Mac app.
 import AppKit
 import ApplicationServices
+import Vision
 let a = CommandLine.arguments
 func post(_ e: CGEvent?) { e?.post(tap: .cghidEventTap); usleep(40_000) }
 func click(_ p: CGPoint, _ n: Int, _ right: Bool) {
@@ -29,6 +30,22 @@ func walk(_ e: AXUIElement, _ d: Int, _ f: (AXUIElement, Int) -> Bool) -> Bool {
 }
 switch a[1] {
 case "trusted": print("accessibility:", AXIsProcessTrusted(), "screen:", CGPreflightScreenCaptureAccess(), "scale:", NSScreen.main?.backingScaleFactor ?? 0, NSScreen.main?.frame ?? .zero)
+case "text", "find":  // text <png>: all words; find <png> <x> <y> <words> [count] [right]: click on them
+    let r = VNRecognizeTextRequest(); r.recognitionLevel = .accurate; r.usesLanguageCorrection = false
+    let img = NSImage(contentsOfFile: a[2])!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+    try! VNImageRequestHandler(cgImage: img).perform([r])
+    let scale = Double(a.count > 4 ? a[4] : "1")!
+    var found = false
+    for o in r.results ?? [] { let t = o.topCandidates(1)[0].string
+        if a[1] == "text" { print("  |", t); continue }
+        if t.lowercased().contains(a[5].lowercased()), !found { found = true
+            let ox = Double(a[3].split(separator: ",")[0])!, oy = Double(a[3].split(separator: ",")[1])!
+            let p = CGPoint(x: ox + o.boundingBox.midX * Double(img.width) / scale, y: oy + (1 - o.boundingBox.midY) * Double(img.height) / scale)
+            print("click \"\(t)\" at", Int(p.x), Int(p.y)); click(p, a.count > 6 ? Int(a[6])! : 1, a.count > 7) } }
+    if a[1] == "find" && !found { print("NOT FOUND:", a[5]); exit(1) }
+case "bounds":
+    for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]] where w["kCGWindowLayer"] as? Int == 0 {
+        if (w["kCGWindowOwnerPID"] as? Int32) == app()?.processIdentifier { let b = w["kCGWindowBounds"] as! [String: Any]; print("\(b["X"]!),\(b["Y"]!)"); break } }
 case "modes", "mode":
     let m = CGMainDisplayID()
     let all = CGDisplayCopyAllDisplayModes(m, [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary) as! [CGDisplayMode]
@@ -53,7 +70,7 @@ case "size":
 case "tree":
     let ax = AXUIElementCreateApplication(app()!.processIdentifier)
     for w in attr(ax, "AXWindows") as? [AXUIElement] ?? [] { _ = walk(w, 0) { e, d in
-        let l = label(e); if !l.isEmpty { print(String(repeating: " ", count: d), attr(e, "AXRole") as? String ?? "", l.prefix(70), frame(e)) }; return false } }
+        let l = label(e); do { print(String(repeating: " ", count: d), attr(e, "AXRole") as? String ?? "", l.prefix(70), frame(e)) }; return false } }
 case "press":  // press <text> [count] [right]: the first control whose label contains the text
     let ax = AXUIElementCreateApplication(app()!.processIdentifier)
     var hit: AXUIElement?
