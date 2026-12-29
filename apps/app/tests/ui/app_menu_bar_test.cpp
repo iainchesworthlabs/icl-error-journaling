@@ -5,8 +5,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QAccessible>
 #include <QMetaObject>
 #include <QQuickItem>
+#include <QQuickWindow>
 #include <QSignalSpy>
 #include <QString>
 
@@ -64,4 +66,12 @@ TEST_CASE("app_menu_bar.menus: File, Edit, View and Help hold the commands of th
     REQUIRE(QMetaObject::invokeMethod(host, "click", 2, 1));
     REQUIRE(asked.count() == 1);
     CHECK(asked.at(0).at(0).toInt() == 1);
+
+    // The bar of the system is the one that a screen reader reads: the titles are not in the window a second time.
+    QAccessibleInterface* window = QAccessible::queryAccessibleInterface(host->window());
+    REQUIRE(window != nullptr);
+    for (int index = 0; index < window->childCount(); ++index)
+    {
+        CHECK(window->child(index)->role() != QAccessible::MenuBar);
+    }
 }
