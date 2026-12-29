@@ -31,13 +31,13 @@ say day 1; details 12 "North Site" 1.4.1; pic 01-details; words | tail -12; on "
 logs "0931 Timed Out" "1010 Slow Response" "1344 Timed Out"
 say share by Copy the text; "$d" key 1 cmd shift; sleep 2; "$d" press "Copy the text"; sleep 1; pbpaste
 say day 2; D=1228; clock 12280858; "$d" key 19 cmd; "$d" key 18 cmd; sleep 2; pic 02-newday; words | tail -15
-on "Start a new day" || on "new day"; sleep 1; details 27 "South Site" 1.4.2; on "Start logging"
+on "Start a new log"; sleep 1; details 27 "South Site" 1.4.2; on "Start logging"
 logs "0915 Audio Dropout" "0948 Wrong Response" "1105 Lost Connection" "1420 Audio Dropout"
 say undo with the key; "$d" key 6 cmd; pic 03-undo; words | grep -i entr
 say save as a text file; "$d" key 1 cmd shift; sleep 2; "$d" press "Save as a text file"; sleep 2.5; desk; show "$out/desk.png" 04-save; "$d" key 36; sleep 2
 sudo find ~/Documents ~/Desktop ~/Downloads ~/Library/Containers/com.iainchesworthlabs.fieldtest -name "*.txt" -print -exec cat {} \; 2>/dev/null
 say day 3; D=1229; clock 12290902; "$d" key 19 cmd; "$d" key 18 cmd; sleep 2
-on "Start a new day" || on "new day"; sleep 1; details 27 "North Site" 1.4.2; on "Start logging"
+on "Start a new log"; sleep 1; details 27 "North Site" 1.4.2; on "Start logging"
 logs "0914 Wrong Response" "0941 Audio Dropout"
 "$d" key 45 cmd; sleep 0.4; "$d" type "Restarted the unit"; on "Restarted the unit"; clock 12290943; at 775 123
 logs "1022 Slow Response" "1047 Lost Connection" "1115 Audio Dropout" "1138 Sequence Out" "1206 Step Skipped"
