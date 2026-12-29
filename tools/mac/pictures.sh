@@ -29,12 +29,12 @@ open "$app"; sleep 5; for i in 1 2; do "$d" size 60 60 1440 900; done
 open -a "$app" "$RUNNER_TEMP/demo-setup.ejconfig"; sleep 2; on "Use this setup"; sleep 1.5; at 794 188
 say day 1; details 12 "North Site" 1.4.1 9f8e7d6; pic 01-details; words | tail -12; on "Start logging"
 logs "0931 Timed Out" "1010 Slow Response" "1344 Timed Out"
-say share by Copy the text; "$d" key 1 cmd shift; sleep 2; on "Copy the text"; sleep 1; pbpaste
+say share by Copy the text; "$d" key 1 cmd shift; sleep 2; for k in 1 2 3 4 5; do on "Copy the text" && break; done; sleep 1; pbpaste
 say day 2; D=1228; clock 12280858; "$d" key 19 cmd; "$d" key 18 cmd; sleep 2; pic 02-newday; words | tail -15
-on "Start a new log"; sleep 1; details 27 "South Site" 1.4.2 a1b2c3d; on "Start logging"
+{ for k in 1 2 3 4 5 6; do on "Start a new log" && break; sleep 1; done; }; sleep 1; details 27 "South Site" 1.4.2 a1b2c3d; on "Start logging"
 logs "0915 Audio Dropout" "0948 Wrong Response" "1105 Lost Connection" "1420 Audio Dropout"
 say undo with the key; "$d" key 6 cmd; pic 03-undo; words | grep -i entr
-say save as a text file; "$d" key 1 cmd shift; sleep 2; on "Save as a text file"; sleep 2.5; desk; show "$out/desk.png" 04-save; "$d" key 36; sleep 2
+say save as a text file; "$d" key 1 cmd shift; sleep 2; for k in 1 2 3 4 5; do on "Save as a text" && break; done; sleep 2.5; desk; show "$out/desk.png" 04-save; "$d" key 36; sleep 2
 pic 04b-saved; for f in ~/Documents ~/Desktop ~/Library/Containers/com.iainchesworthlabs.fieldtest/Data/Documents; do echo "$f:"; ls -la "$f" 2>&1 | tail -4; done; cat ~/Documents/field-test-* 2>&1
 say day 3; D=1229; clock 12290902; "$d" key 19 cmd; "$d" key 18 cmd; sleep 2
 on "Start a new log"; sleep 1; details 27 "North Site" 1.4.2 a1b2c3d; on "Start logging"

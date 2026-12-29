@@ -75,39 +75,29 @@ env:
 jobs:
   pictures:
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 45
     permissions:
       contents: read
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Fetch the application that develop built
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download 52024848390 --name field-test-mac-arm64 --dir app
-          ditto -x -k app/field-test-mac-arm64.zip app
-      - name: Use it
-        run: bash tools/mac/save.sh "$PWD/app/Field Test.app"
-  ax:
-    runs-on: macos-26
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - name: Set up CMake
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-cmake@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+
       - name: Set up Qt
         uses: iainchesworthlabs/icl-common-infra/actions/setup-qt@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
-      - name: Fetch the application that develop built
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download 52024848390 --name field-test-mac-arm64 --dir app
-          ditto -x -k app/field-test-mac-arm64.zip app
+
+      - name: Set up vcpkg
+        uses: iainchesworthlabs/icl-common-infra/actions/setup-vcpkg@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
+
+      # The tests run on a Mac in ci.yml.
+      - name: Configure
+        run: cmake --preset macos-app-store -DERROR_JOURNALING_MACOS_BUILD_NUMBER="$GITHUB_RUN_NUMBER"
+
+      - name: Build
+        run: cmake --build --preset macos-app-store
       - name: Use it
-        run: bash tools/mac/ax.sh "$PWD/app/Field Test.app"
+        run: |
+          cmake --install build/macos-app-store --prefix dist
+          for s in save pictures; do env -u QT_ROOT_DIR -u QT_PLUGIN_PATH -u QML2_IMPORT_PATH -u DYLD_LIBRARY_PATH -u DYLD_FRAMEWORK_PATH bash "tools/mac/$s.sh" "$PWD/dist/Field Test.app"; done
