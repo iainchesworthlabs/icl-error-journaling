@@ -30,7 +30,7 @@ using ej::bridge::ShareResult;
     ShareCallback _done;
     NSSharingServicePicker* _picker;
     NSWindow* _window;
-    NSArray<NSSharingService*>* _own;
+    BOOL _ownChosen;
 }
 
 - (instancetype)initWithRequest:(ShareRequest)request done:(ShareCallback)done
@@ -147,7 +147,6 @@ using ej::bridge::ShareResult;
                                action:^{
                                  [self save];
                                }]];
-    _own = [services copy];
     [services addObjectsFromArray:proposed];
     return services;
 }
@@ -164,6 +163,7 @@ using ej::bridge::ShareResult;
                                              image:image
                                     alternateImage:nil
                                            handler:^{
+                                             self->_ownChosen = YES;
                                              // After the menu has closed: the save panel is a sheet of the window.
                                              dispatch_async(dispatch_get_main_queue(), action);
                                            }];
@@ -173,9 +173,8 @@ using ej::bridge::ShareResult;
                            delegateForSharingService:(NSSharingService*)service
 {
     (void)picker;
-    // The system calls a service of our own done as soon as its handler has returned, which is before the person has
-    // answered the save panel. Copy and save say themselves how they ended.
-    return [_own containsObject:service] ? nil : self;
+    (void)service;
+    return self;
 }
 
 - (void)sharingServicePicker:(NSSharingServicePicker*)picker didChooseSharingService:(NSSharingService*)service
@@ -194,7 +193,12 @@ using ej::bridge::ShareResult;
 {
     (void)service;
     (void)items;
-    [self finish:ShareResult{ShareOutcome::SHARED, {}, {}}];
+    // The system calls a service of our own done as soon as its handler has returned, which is before the person has
+    // answered the save panel. Copy and save say themselves how they ended.
+    if (!_ownChosen)
+    {
+        [self finish:ShareResult{ShareOutcome::SHARED, {}, {}}];
+    }
 }
 
 - (void)sharingService:(NSSharingService*)service didFailToShareItems:(NSArray*)items error:(NSError*)error
