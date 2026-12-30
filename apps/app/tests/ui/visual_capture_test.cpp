@@ -74,6 +74,7 @@
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <utility>
 #include <vector>
 
 using namespace ej;
@@ -644,17 +645,24 @@ void interaction(Phone& phone, const QString& type, const QStringList& people, i
     }
 }
 
+/// Alex Sample and Jordan Placeholder in the list of people; their ids.
+std::pair<QString, QString> add_people(Phone& phone)
+{
+    auto& people = *phone.services.root().people();
+    for (const QString& name : {QStringLiteral("Alex Sample"), QStringLiteral("Jordan Placeholder")})
+    {
+        REQUIRE(people.addPerson(name, QString()));
+        phone.services.settle();
+    }
+    return {person_named(phone, QStringLiteral("Alex Sample")),
+            person_named(phone, QStringLiteral("Jordan Placeholder"))};
+}
+
 /// A day with errors and interactions; the third interaction was skipped, so it has no person.
 void interaction_day(Phone& phone)
 {
     fill_header(phone);
-    auto& people = *phone.services.root().people();
-    REQUIRE(people.addPerson(QStringLiteral("Alex Sample"), QString()));
-    phone.services.settle();
-    REQUIRE(people.addPerson(QStringLiteral("Jordan Placeholder"), QString()));
-    phone.services.settle();
-    const QString alex = person_named(phone, QStringLiteral("Alex Sample"));
-    const QString jordan = person_named(phone, QStringLiteral("Jordan Placeholder"));
+    const auto [alex, jordan] = add_people(phone);
     record(phone, QStringLiteral("Wrong Response"), 7, 9, 42);
     interaction(phone, PAIRED_WITH, {alex}, 10, 10);
     interaction(phone, PLAYED_SONG, {}, 10, 30, QStringLiteral("1"));
@@ -672,8 +680,14 @@ void scene_review_interactions(Phone& phone)
 /// The Observations board after a morning's work: five observations of four types and one error.
 void scene_observations(Phone& phone)
 {
-    interaction_day(phone);
-    interaction(phone, ENTERED_ROOM, {}, 11, 55);
+    fill_header(phone);
+    const auto [alex, jordan] = add_people(phone);
+    interaction(phone, ENTERED_ROOM, {}, 9, 30);
+    interaction(phone, PAIRED_WITH, {alex}, 9, 42);
+    interaction(phone, PLAYED_SONG, {}, 10, 10, QStringLiteral("1"));
+    record(phone, QStringLiteral("Wrong Response"), 7, 10, 30);
+    interaction(phone, HELPED, {}, 11, 2);
+    interaction(phone, PAIRED_WITH, {jordan}, 11, 40);
     phone.services.advance(6s);
     phone.tap(QStringLiteral("tabInteractions"));
     phone.play();
