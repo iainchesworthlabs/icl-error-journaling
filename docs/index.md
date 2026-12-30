@@ -44,13 +44,22 @@ description: "Log the errors that occur in software and hardware tests, and shar
 
 <div class="ft-row ft-row--flip">
 <div>
+<h3>Observations (optional)</h3>
+<p>Observations is a second board for the work that you did. It has its own tab. If you do not use it, set it to off in Settings.</p>
+<p>An observation can include a person. Type a name one time, for example Alex Sample, then select it from your list. If you set Observations to off, the app does not delete your entries.</p>
+</div>
+<figure class="icl-device"><img src="guide/img/observations-board.png" width="402" height="874" loading="lazy" alt="The Observations board: a strip with its name and six tiles, with a count on each tile that has observations."></figure>
+</div>
+
+<div class="ft-row">
+<div>
 <h3>Notes</h3>
 <p>Type a note, or hold a tile to log the error with a note. Use note templates for the text that you write each day, for example the task that you started. If your phone can recognise speech without a connection, you can dictate a note.</p>
 </div>
 <figure class="icl-device"><img src="guide/img/log-template-value.png" width="402" height="874" loading="lazy" alt="The Began task sheet with the answer 1 typed and the line in the log below it."></figure>
 </div>
 
-<div class="ft-row">
+<div class="ft-row ft-row--flip">
 <div>
 <h3>The day's log</h3>
 <p>The log has a header with the tester, date, unit, location and software version. If the software changes during the day, the app logs the change with its time. The entries before the change keep the previous version.</p>
@@ -60,7 +69,7 @@ description: "Log the errors that occur in software and hardware tests, and shar
 <figure class="icl-device"><img src="guide/img/review.png" width="402" height="874" loading="lazy" alt="Review: the log header and the entries, one per line with its time, and a Share log button."></figure>
 </div>
 
-<div class="ft-row ft-row--flip">
+<div class="ft-row">
 <div>
 <h3>History</h3>
 <p>All past logs stay on your device until you delete them. If you change a log after you share it, the app shows "Changed since sharing". Then you can share the log again.</p>
@@ -76,13 +85,11 @@ description: "Log the errors that occur in software and hardware tests, and shar
 
 <section class="icl-section icl-section--tint"><div class="icl-wrap ft-two">
 <div>
-<h2>Observations (optional)</h2>
-<p>Observations is a second board for the work that you did. It has its own tab. If you do not use it, set it to off in Settings.</p>
-<p>An observation can include a person. Type a name one time, for example Alex Sample, then select it from your list. If you set Observations to off, the app does not delete your entries.</p>
-</div>
-<div>
 <h2>Users</h2>
 <p>Field Test is for testers who do software or hardware test sessions. It gives them a list of the errors and the time of each error.</p>
+</div>
+<div>
+<h2>Limits</h2>
 <p>Field Test does not do project tracking, team dashboards or cloud sync. It keeps the log of one person on one device. That person can share the log as text.</p>
 </div>
 </div></section>

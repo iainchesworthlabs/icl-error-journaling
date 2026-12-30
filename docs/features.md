@@ -22,6 +22,15 @@ description: "The functions of Field Test: double-tap to log, notes, the day's l
 
 <div class="ft-row ft-row--flip">
 <div>
+<h2>Observations (optional)</h2>
+<p>Observations is a second board for the work that you did. If you do not use it, set it to off in Settings. An observation can include a person from your list.</p>
+<p><a href="../guide/observations/">Guide: Observations</a></p>
+</div>
+<figure class="icl-device"><img src="../guide/img/observations-board.png" width="402" height="874" loading="lazy" alt="The Observations board: a strip with its name and six tiles, with a count on each tile that has observations."></figure>
+</div>
+
+<div class="ft-row">
+<div>
 <h2>Notes</h2>
 <p>Type a note, or hold a tile to log the error with a note. Use note templates for the text that you write each day, for example the task that you started. If your phone can recognise speech without a connection, you can dictate a note.</p>
 <p><a href="../guide/logging/#notes">Guide: notes</a></p>
@@ -29,7 +38,7 @@ description: "The functions of Field Test: double-tap to log, notes, the day's l
 <figure class="icl-device"><img src="../guide/img/log-hold-note.png" width="402" height="874" loading="lazy" alt="The Edit entry sheet for a Wrong Response entry at 10:20, with an empty note field and the line for the shared log."></figure>
 </div>
 
-<div class="ft-row">
+<div class="ft-row ft-row--flip">
 <div>
 <h2>The day's log</h2>
 <p>The log has a header with the tester, date, unit, location and software version. If the software changes during the day, the app logs the change with its time. The entries before the change keep the previous version.</p>
@@ -38,7 +47,7 @@ description: "The functions of Field Test: double-tap to log, notes, the day's l
 <figure class="icl-device"><img src="../guide/img/todays-details.png" width="402" height="874" loading="lazy" alt="Today's details: tester, date, unit number, number suffix, location and software version, with a Start logging button."></figure>
 </div>
 
-<div class="ft-row ft-row--flip">
+<div class="ft-row">
 <div>
 <h2>Share as plain text</h2>
 <p>Each entry is one line. It has the time, a marker, the error and your note. The downstream ticket indexer reads the marker. If your tool uses a different marker, change it in Settings. You can share the log to a chat app, Mail or Files, or copy it.</p>
@@ -58,7 +67,6 @@ description: "The functions of Field Test: double-tap to log, notes, the day's l
 <li><h3>Details and phrases</h3><p>An error type can ask for a maximum of two details, for example "Expected" and "Actual". It can also have its own phrase for the log.</p></li>
 <li><h3>A board for each location</h3><p>A location can have its own board. The error types are the same for all locations.</p></li>
 <li><h3>Note templates</h3><p>A template is a chip above the note field. Tap the chip and answer its question. The app shows the line, then adds it to the log.</p></li>
-<li><h3>Observations (optional)</h3><p>Observations is a second board for the work that you did. If you do not use it, set it to off in Settings. An observation can include a person from your list.</p></li>
 <li><h3>Setup and appearance</h3><p>Set up the app by hand, or import a file from a Mac or a different device. The app has a light and a dark appearance, and you can make the text larger.</p></li>
 <li><h3>On iPad</h3><p>In landscape, the app shows the board adjacent to the log.</p></li>
 </ul>
