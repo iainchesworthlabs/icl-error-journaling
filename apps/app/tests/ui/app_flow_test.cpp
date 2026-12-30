@@ -3708,6 +3708,19 @@ TEST_CASE("shell.new_install: the first launch has the second board on, and a se
     }
 }
 
+TEST_CASE("shell.back_label: Back on Today's details has the name of the tab it goes to", "[ui][app][shell]")
+{
+    const bool second_board = GENERATE(false, true);
+    CAPTURE(second_board);
+    App app(true, false);
+    app.with_boards(second_board);
+    app.load();
+    app.tap(QStringLiteral("logHeaderCard"));
+    app.play();
+    CHECK(app.need(QStringLiteral("headerNav"))->property("leadingText").toString() ==
+          (second_board ? QStringLiteral("Errors") : QStringLiteral("Log")));
+}
+
 TEST_CASE("shell.last_board: the app reopens on the board last used", "[ui][app][shell]")
 {
     SECTION("the last board was Interactions")

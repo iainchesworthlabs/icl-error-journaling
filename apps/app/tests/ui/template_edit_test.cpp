@@ -87,15 +87,15 @@ TEST_CASE("editor.templates: an existing template shows its name, question and l
 
     // One sentence says what a template is for, and each field says what it is.
     CHECK(shows_text(world,
-                     QStringLiteral("Templates are quick notes that you log frequently. Tap a template on the Log "
-                                    "screen and answer one question."),
+                     QStringLiteral("Templates are quick notes that you log frequently. Tap a template above the "
+                                    "note field and answer one question."),
                      page));
     CHECK(item(world, QStringLiteral("nameField"))->property("label").toString() == QStringLiteral("Name"));
     CHECK(item(world, QStringLiteral("promptField"))->property("label").toString() ==
           QStringLiteral("Question to ask"));
     CHECK(item(world, QStringLiteral("patternField"))->property("label").toString() ==
           QStringLiteral("Line in the log"));
-    CHECK(shows_text(world, QStringLiteral("This text is on the chip on the Log screen."), page));
+    CHECK(shows_text(world, QStringLiteral("This text is on the chip above the note field."), page));
     CHECK(shows_text(world, QStringLiteral("The app shows this question when you tap the chip."), page));
     CHECK(shows_text(world, QStringLiteral("The app writes this text. Tap Insert answer to put [answer] in the line."),
                      page));
