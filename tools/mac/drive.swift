@@ -38,7 +38,7 @@ case "text", "find":  // text <png>: all words; find <png> <x> <y> <words> [coun
     var found = false
     // A double click is for a tile, which is to the left of the line of the same name in the log.
     let tile = a[1] == "find" && a.count == 7 && a[6] == "2"
-    for o in (r.results ?? []).sorted(by: { tile && $0.boundingBox.midX < $1.boundingBox.midX }) { let t = o.topCandidates(1)[0].string
+    for o in (r.results ?? []).sorted(by: { tile ? $0.boundingBox.midX < $1.boundingBox.midX : a[1] == "find" && $0.topCandidates(1)[0].string.count < $1.topCandidates(1)[0].string.count }) { let t = o.topCandidates(1)[0].string
         if a[1] == "text" { print("  |", t); continue }
         if t.lowercased().contains(a[5].lowercased()), !found { found = true
             let ox = Double(a[3].split(separator: ",")[0])!, oy = Double(a[3].split(separator: ",")[1])!
