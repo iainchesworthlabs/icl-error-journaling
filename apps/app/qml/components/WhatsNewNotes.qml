@@ -11,8 +11,8 @@ import QtQuick
 QtObject {
     readonly property var releases: [
         {
-            "version": "1.2.1",
-            "changes": [qsTr("Screen readers, for example VoiceOver, now read the tiles, the log and the other controls."), qsTr("On a computer, the app does not miss a setup file that you open while the app is open."), qsTr("On a computer or on an iPad with a keyboard, use the Tab key, the arrow keys, Return and shortcuts.")]
+            "version": "1.3.0",
+            "changes": [qsTr("When you install the app, the second board, Observations, is now on. Use it to log the work that you did, for example “Paired with [person]”."), qsTr("An update does not change your boards. To show or hide Observations, go to Settings, Second board."), qsTr("Screen readers, for example VoiceOver, now read the tiles, the log and the other controls."), qsTr("On a computer or on an iPad with a keyboard, use the Tab key, the arrow keys, Return and shortcuts."), qsTr("On a computer, the app does not miss a setup file that you open while the app is open.")]
         },
         {
             "version": "1.2.0",

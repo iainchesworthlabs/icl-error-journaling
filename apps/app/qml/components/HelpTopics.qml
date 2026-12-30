@@ -39,28 +39,28 @@ QtObject {
         {
             "id": "board",
             "title": qsTr("Setting up the board"),
-            "paragraphs": [qsTr("Your board has 11 tiles and the <b>Other…</b> tile. You cannot move the <b>Other…</b> tile."), qsTr("<b>Hold and drag</b> a tile to move it."), qsTr("<b>Tap</b> a tile to change its error type. If the type is on the board, the two tiles interchange positions."), qsTr("Tap <b>+</b> in an empty position to add a type. To make a type, select <b>New error type…</b>."), qsTr("Types that are not on the board are in <b>Other…</b> on the Log screen.")],
+            "paragraphs": [qsTr("Your board has 11 tiles and the <b>Other…</b> tile. You cannot move the <b>Other…</b> tile."), qsTr("<b>Hold and drag</b> a tile to move it."), qsTr("<b>Tap</b> a tile to change its error type. If the type is on the board, the two tiles interchange positions."), qsTr("Tap <b>+</b> in an empty position to add a type. To make a type, select <b>New error type…</b>."), qsTr("Types that are not on the board are in <b>Other…</b>.")],
             "page": "guide/setup/",
             "anchor": "your-board"
         },
         {
             "id": "errorTypes",
             "title": qsTr("Error types"),
-            "paragraphs": [qsTr("<b>Error types</b> shows all the errors that you can log. Tap <b>Add an error type</b> to make a new one."), qsTr("The first 11 types in the list are on the board, in the same sequence. The other types are in <b>Other…</b> on the Log screen."), qsTr("To change the sequence, drag the handle or use the arrows. Tap a type to change its name or its colour."), qsTr("When you retire a type, the app removes it from the board and from Other. The type stays on the entries that you logged before.")],
+            "paragraphs": [qsTr("<b>Error types</b> shows all the errors that you can log. Tap <b>Add an error type</b> to make a new one."), qsTr("The first 11 types in the list are on the board, in the same sequence. The other types are in <b>Other…</b>."), qsTr("To change the sequence, drag the handle or use the arrows. Tap a type to change its name or its colour."), qsTr("When you retire a type, the app removes it from the board and from Other. The type stays on the entries that you logged before.")],
             "page": "guide/setup/",
             "anchor": "error-types"
         },
         {
             "id": "templates",
             "title": qsTr("Note templates"),
-            "paragraphs": [qsTr("A template is a note that you log frequently. Its chip is above the note field on the Log screen."), qsTr("<b>Name</b> is the text on the chip. <b>Question to ask</b> is the question that the app shows when you tap the chip, for example “Which task?”."), qsTr("<b>Line in the log</b> is the text that the app writes. Tap <b>Insert answer</b> to put the answer in the line, for example “Began task [answer]”."), qsTr("The <b>Example</b> at the bottom shows how the line will look.")],
+            "paragraphs": [qsTr("A template is a note that you log frequently. Its chip is above the note field."), qsTr("<b>Name</b> is the text on the chip. <b>Question to ask</b> is the question that the app shows when you tap the chip, for example “Which task?”."), qsTr("<b>Line in the log</b> is the text that the app writes. Tap <b>Insert answer</b> to put the answer in the line, for example “Began task [answer]”."), qsTr("The <b>Example</b> at the bottom shows how the line will look.")],
             "page": "guide/setup/",
             "anchor": "note-templates"
         },
         {
             "id": "details",
             "title": qsTr("Today’s details"),
-            "paragraphs": [qsTr("The card at the top of the Log screen shows the header of the log. The header has the unit, the location, the software version, the date and your name. You can log an error when some fields are empty."), qsTr("<b>Unit number:</b> type only the number. The app adds the unit prefix from Settings."), qsTr("<b>Software version:</b> type only numbers and dots, for example 1.4.2. <b>Commit</b> is the short code that identifies the build. If you do not know the commit, keep this field empty."), qsTr("If the version changes during the day, change it here. Then select <b>It changed during the day</b>. The entries before the change keep the previous version.")],
+            "paragraphs": [qsTr("The card above the board shows the header of the log. The header has the unit, the location, the software version, the date and your name. You can log an error when some fields are empty."), qsTr("<b>Unit number:</b> type only the number. The app adds the unit prefix from Settings."), qsTr("<b>Software version:</b> type only numbers and dots, for example 1.4.2. <b>Commit</b> is the short code that identifies the build. If you do not know the commit, keep this field empty."), qsTr("If the version changes during the day, change it here. Then select <b>It changed during the day</b>. The entries before the change keep the previous version.")],
             "page": "guide/todays-details/",
             "anchor": ""
         },

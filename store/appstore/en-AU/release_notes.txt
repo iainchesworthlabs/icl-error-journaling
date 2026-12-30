@@ -1,3 +1,5 @@
+- When you install the app, the second board, Observations, is now on. Use it to log the work that you did, for example “Paired with [person]”.
+- An update does not change your boards. To show or hide Observations, go to Settings, Second board.
 - Screen readers, for example VoiceOver, now read the tiles, the log and the other controls.
-- On a computer, the app does not miss a setup file that you open while the app is open.
 - On a computer or on an iPad with a keyboard, use the Tab key, the arrow keys, Return and shortcuts.
+- On a computer, the app does not miss a setup file that you open while the app is open.

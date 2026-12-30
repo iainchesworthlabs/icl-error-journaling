@@ -228,6 +228,9 @@
           ]
         },
         {
+          "name": "Observations"
+        },
+        {
           "name": "ReviewInteractions"
         },
         {
@@ -361,6 +364,12 @@
         },
         {
           "name": "Main.ipad-landscape"
+        },
+        {
+          "name": "Observations.ipad-portrait"
+        },
+        {
+          "name": "Observations.ipad-landscape"
         },
         {
           "name": "Review.ipad-portrait"

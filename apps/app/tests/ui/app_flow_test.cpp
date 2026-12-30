@@ -3680,6 +3680,47 @@ TEST_CASE("shell.default_off: with the second board off the shell is the shell o
     }
 }
 
+TEST_CASE("shell.new_install: the first launch has the second board on, and a set-up app keeps what it had",
+          "[ui][app][shell]")
+{
+    SECTION("not set up: the shell says that the install is new")
+    {
+        App app(false, false);
+        app.with_boards(false);
+        app.load();
+        CHECK(app.shown(QStringLiteral("firstLaunch")));
+        CHECK(app.boards->property("newInstalls").toInt() == 1);
+        CHECK(app.boards->property("interactionsEnabled").toBool());
+        // The setup is done: the five tabs are there, and the app is on Errors.
+        app.services.import_sample_configuration();
+        app.ui.settle();
+        app.play();
+        CHECK(app.shown(QStringLiteral("tabInteractions")));
+        CHECK(shell_tab(app) == 0);
+    }
+    SECTION("set up already, as after an update: nothing is said, and the board stays off")
+    {
+        App app(true, false);
+        app.with_boards(false);
+        app.load();
+        CHECK(app.boards->property("newInstalls").toInt() == 0);
+        CHECK_FALSE(app.shown(QStringLiteral("tabInteractions")));
+    }
+}
+
+TEST_CASE("shell.back_label: Back on Today's details has the name of the tab it goes to", "[ui][app][shell]")
+{
+    const bool second_board = GENERATE(false, true);
+    CAPTURE(second_board);
+    App app(true, false);
+    app.with_boards(second_board);
+    app.load();
+    app.tap(QStringLiteral("logHeaderCard"));
+    app.play();
+    CHECK(app.need(QStringLiteral("headerNav"))->property("leadingText").toString() ==
+          (second_board ? QStringLiteral("Errors") : QStringLiteral("Log")));
+}
+
 TEST_CASE("shell.last_board: the app reopens on the board last used", "[ui][app][shell]")
 {
     SECTION("the last board was Interactions")

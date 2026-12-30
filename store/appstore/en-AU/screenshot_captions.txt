@@ -1,4 +1,5 @@
 Double-tap to log the error and the time
+Log the work that you did on the Observations board
 The board is clear in light or dark appearance
 Note templates for the text that you write each day
 All the entries of the day, in time sequence

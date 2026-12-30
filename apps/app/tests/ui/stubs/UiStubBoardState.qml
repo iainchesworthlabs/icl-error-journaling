@@ -11,6 +11,14 @@ QtObject {
     property bool interactionsEnabled: false
     property string lastBoard: "errors"
 
+    // How often the shell said that this is a new install. The real one turns the board on unless a choice is stored.
+    property int newInstalls: 0
+
+    function turnOnForNewInstall(): void {
+        newInstalls += 1;
+        interactionsEnabled = true;
+    }
+
     onInteractionsEnabledChanged: {
         if (!interactionsEnabled && lastBoard === "interactions")
             lastBoard = "errors";
