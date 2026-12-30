@@ -14,8 +14,8 @@ ON THE BOARD
 
 When you dictate a note, your device changes the speech into text. The app does not send sound or text.
 
-OPTIONAL OBSERVATIONS BOARD
-Observations is an optional second board. To use it, set it to on in Settings. Use this board for the work that you did near the unit. You can make your own tile types, for example "Paired with [person]". Then, you can select the person from a short list.
+A SECOND BOARD FOR OBSERVATIONS
+Use the Observations board for the work that you did near the unit. Make your own tile types, for example "Paired with [person]". Then, double-tap a tile and select the person from a short list. If you do not use this board, set it to off in Settings.
 
 The list of names stays on your device. The names are not in a setup file. A shared log shows initials, unless you select a different option in Settings.
 

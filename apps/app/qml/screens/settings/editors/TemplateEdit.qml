@@ -135,7 +135,7 @@ EditorPage {
                 font: Theme.font.description.font
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Theme.font.description.linePitch
-                text: Words.forInput(qsTr("Templates are quick notes that you log frequently. Tap a template on the Log screen and answer one question."))
+                text: Words.forInput(qsTr("Templates are quick notes that you log frequently. Tap a template above the note field and answer one question."))
                 wrapMode: Text.WordWrap
             }
 
@@ -150,7 +150,7 @@ EditorPage {
                 border: true
                 label: qsTr("Name")
                 text: root.draftName
-                hint: qsTr("This text is on the chip on the Log screen.")
+                hint: qsTr("This text is on the chip above the note field.")
                 inputMethodHints: Qt.ImhNoPredictiveText
                 onTextEdited: text => root.nameEdited(text)
             }

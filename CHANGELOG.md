@@ -3,7 +3,11 @@
 All notable changes are listed here. Each release section is assembled from the
 fragments in `changelog.d/`.
 
-## [1.2.1] - 2026-12-29
+## [1.3.0] - 2026-12-30
+
+### Changed
+
+- **A new installation has the second board, Observations, on.** The Observations tab is there from the start, and the first tab has the name Errors. The board is empty until it has observation types, and "Second board: Observations" in Settings hides it. An update does not change the setting: the board stays off for a person who did not turn it on. Not yet run on a device.
 
 ### Fixed
 
@@ -11,7 +15,7 @@ fragments in `changelog.d/`.
 
 - **A setup file that you open while the app runs is not missed.** On Windows, another program can have the request open for a moment. The app now tries again.
 
-- **The Mac version saves files.** A log, a setup and a CSV file are saved in the folder that you select. "Save as a text file" marks the log as shared only after the file is saved. The Mac version is not public yet.
+- **The Mac version saves files.** A log, a setup and a CSV file are saved in the folder that you select. "Save as a text file" marks the log as shared only after the file is saved.
 
 ## [1.2.0] - 2026-12-26
 

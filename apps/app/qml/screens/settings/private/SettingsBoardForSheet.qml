@@ -58,7 +58,7 @@ Sheet {
                 x: Theme.space.screenMargin
                 width: flick.width - 2 * x
                 surface: Theme.colour.surfaceRaised
-                footer: qsTr("The Log screen shows the board of the location in Today’s details. The error types are the same everywhere, so counts do not change.")
+                footer: qsTr("The app shows the board of the location in Today’s details. The error types are the same everywhere, so counts do not change.")
 
                 ListRow {
                     objectName: "boardForAll"

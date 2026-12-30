@@ -16,11 +16,11 @@ HOW TO DO A TEST OF THE APP (APPROXIMATELY TWO MINUTES)
 Option 1, manual setup:
 1. When the app first starts, select "Set up by hand".
 2. Add two or three error types, for example "Wrong Response" and "Step Skipped".
-3. On the Log screen, double-tap a tile. The count increases and a message with Undo shows for five seconds. Tap Undo.
+3. On the Errors tab, double-tap a tile. The count increases and a message with Undo shows for five seconds. Tap Undo.
 4. Double-tap a tile again. Then, add a note or use a note template.
 5. Open Review to see the entries in time sequence. Edit or delete one entry.
 6. Tap Share log. The share sheet opens with the log as plain text.
-7. Optional board: in Settings, set "Second board: Observations" to on. Add an observation type, for example "Paired with [person]". The app shows a new tab. Double-tap the tile, then add a person, for example "Alex Sample". The name stays on the device. A shared log shows the initials ("A.S.") by default.
+7. Second board: open the Observations tab and tap "Add observation types". Add a type, for example "Paired with [person]". Open the Observations tab again. Double-tap the tile, then add a person, for example "Alex Sample". The name stays on the device. A shared log shows the initials ("A.S.") by default.
 
 Option 2, demo setup file:
 1. On the review device, open this address in Safari: https://iainchesworthlabs.com/field-test/demo/demo-setup.ejconfig
@@ -28,9 +28,10 @@ Option 2, demo setup file:
 3. Continue from step 3 of option 1.
 The same file is attached to this submission.
 
-NEW IN VERSION 1.2
+NEW IN VERSION 1.3
+In a new installation, the second board, Observations, is now on. An update does not change this setting. If you update from an earlier version, set "Second board: Observations" to on in Settings before step 7.
+VoiceOver now reads the tiles, the log and the other controls.
 On an iPad with a keyboard, the Tab key, the arrow keys, Return and shortcuts operate the app. For example, Command+N opens the note field.
-The What's New text also tells about the app for computers. That is a different download for Windows and Linux.
 
 IPAD
 On iPad, the app operates in portrait and landscape. In landscape, the board and the log are adjacent.

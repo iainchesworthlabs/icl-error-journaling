@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// BoardState (Stage 14, I-5): the second board is off on a fresh install and an upgrade, the last board is remembered,
-// and turning the board off while on it goes back to Errors.
+// BoardState (Stage 14, I-5): the second board is off until it is turned on, a new install turns it on, an upgrade
+// keeps what the person had, the last board is remembered, and turning the board off while on it goes back to Errors.
 #include "viewmodel/board_state.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QFile>
 #include <QSignalSpy>
@@ -34,15 +35,55 @@ struct Fixture
 
 } // namespace
 
-TEST_CASE("shell.default_off: a fresh install has the second board off and opens on Errors", "[unit][shell]")
+TEST_CASE("shell.default_off: without a file, as after an upgrade, the second board is off and the app opens on Errors",
+          "[unit][shell]")
 {
     const Fixture fixture;
     REQUIRE(fixture.m_Dir.isValid());
     const auto state = fixture.open();
     CHECK_FALSE(state->interactions_enabled());
     CHECK(state->last_board() == QStringLiteral("errors"));
-    // An upgrade has no file either, and an empty path keeps nothing.
+    // An empty path keeps nothing.
     CHECK_FALSE(BoardState(QString()).interactions_enabled());
+}
+
+TEST_CASE("shell.new_install: a new install turns the second board on and keeps it", "[unit][shell]")
+{
+    const Fixture fixture;
+    REQUIRE(fixture.m_Dir.isValid());
+    {
+        const auto state = fixture.open();
+        QSignalSpy enabled(state.get(), &BoardState::interactionsEnabledChanged);
+        state->turnOnForNewInstall();
+        state->turnOnForNewInstall();
+        CHECK(state->interactions_enabled());
+        CHECK(state->last_board() == QStringLiteral("errors"));
+        CHECK(enabled.count() == 1);
+    }
+    // The next launch, with the setup done, does not say again that the install is new.
+    CHECK(fixture.open()->interactions_enabled());
+}
+
+TEST_CASE("shell.new_install: a choice that is stored already is kept", "[unit][shell]")
+{
+    const Fixture fixture;
+    REQUIRE(fixture.m_Dir.isValid());
+    const char* const contents = GENERATE("[boards]\nobservationsEnabled=false\nlast=errors\n",
+                                          "[boards]\ninteractionsEnabled=false\nlast=errors\n");
+    QFile file(fixture.file());
+    REQUIRE(file.open(QIODevice::WriteOnly));
+    file.write(contents);
+    file.close();
+    const auto state = fixture.open();
+    state->turnOnForNewInstall();
+    CHECK_FALSE(state->interactions_enabled());
+
+    // So is one made in this run: the person turned the board off before the setup was done.
+    BoardState unsaved{QString()};
+    unsaved.turnOnForNewInstall();
+    unsaved.set_interactions_enabled(false);
+    unsaved.turnOnForNewInstall();
+    CHECK_FALSE(unsaved.interactions_enabled());
 }
 
 TEST_CASE("shell.last_board: the board last used is what the app reopens on", "[unit][shell]")

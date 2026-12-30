@@ -3,11 +3,13 @@
 
 // Which boards the app has and which one it reopens on.
 //
-// `interactionsEnabled` is the optional second board, off until the person turns it on in Settings. `lastBoard` is the
-// board in use when the app was left, "errors" or "interactions", so that the app reopens on it. Like HelpState this is
-// a setting of the application and not a part of a log: it lives in its own small file beside the data, outside the
-// store, the journals and the setup file. A file that cannot be read or written is treated as empty (second board off,
-// Errors), which is how a v1 install looks, so the person is never told.
+// `interactionsEnabled` is the optional second board. A new install has it on (from 1.3.0): the shell calls
+// `turnOnForNewInstall()` when the first-launch screen shows. A person who updates keeps what they had: the choice in
+// the file, or off without one, because the earlier versions wrote the file only when the switch was used.
+// `lastBoard` is the board in use when the app was left, "errors" or "interactions", so that the
+// app reopens on it. Like HelpState this is a setting of the application and not a part of a log: it lives in its own
+// small file beside the data, outside the store, the journals and the setup file. A file that cannot be read or written
+// is treated as empty (second board off, Errors), which is how a v1 install looks, so the person is never told.
 //
 // Turning the board off keeps everything: the entries, the types and the people are not this class's, and it touches
 // none of them. If the person was on the Interactions board, the last board becomes "errors" at once.
@@ -42,6 +44,9 @@ public:
     /// Remembers the board in use. "interactions" is ignored while the second board is off, and any other word is
     /// "errors".
     void set_last_board(const QString& board);
+    /// Turns the second board on and stores that, unless a choice is stored already. For a person who has not set the
+    /// app up yet; called again at each launch until they have.
+    Q_INVOKABLE void turnOnForNewInstall();
 
 signals:
     void interactionsEnabledChanged();
@@ -53,6 +58,8 @@ private:
 
     QString m_File;
     bool m_Enabled = false;
+    /// The file (or, without one, this run) has a choice about the second board.
+    bool m_Chosen = false;
     QString m_Last = ERRORS;
 };
 
