@@ -25,7 +25,10 @@
 #include "about_support.hpp"
 #include "support/rig.hpp"
 #include "viewmodel/board_model.hpp"
+#include "viewmodel/board_state.hpp"
 #include "viewmodel/day_watcher.hpp"
+#include "viewmodel/export_preferences.hpp"
+#include "viewmodel/interaction_board_model.hpp"
 #include "viewmodel/log_session.hpp"
 #include "viewmodel/settings_model.hpp"
 #include "viewmodel/share_service.hpp"
@@ -129,6 +132,10 @@ Item {
     // The tool pages of History.
     property var errorCounts: null
     property var csvExport: null
+    // The second board, on as in a new install, with its model and how a shared log shows a name.
+    property var boards: null
+    property var interactionBoard: null
+    property var exportPreferences: null
 
     SafeArea.additionalMargins.top: %1
     SafeArea.additionalMargins.bottom: %2
@@ -152,6 +159,9 @@ Item {
         people: wrap.people
         errorCounts: wrap.errorCounts
         csvExport: wrap.csvExport
+        boards: wrap.boards
+        interactionBoard: wrap.interactionBoard
+        exportPreferences: wrap.exportPreferences
     }
 }
 )";
@@ -340,6 +350,7 @@ struct Phone
         chooser.reset(component.create());
         REQUIRE(chooser != nullptr);
         whats_new.markSeen();
+        boards.turnOnForNewInstall();
         load();
     }
 
@@ -366,7 +377,10 @@ struct Phone
                            {QStringLiteral("whatsNew"), object(whats_new)},
                            {QStringLiteral("people"), object(*root.people())},
                            {QStringLiteral("errorCounts"), object(*root.error_counts())},
-                           {QStringLiteral("csvExport"), object(*root.csv_export())}};
+                           {QStringLiteral("csvExport"), object(*root.csv_export())},
+                           {QStringLiteral("boards"), object(boards)},
+                           {QStringLiteral("interactionBoard"), object(*root.interaction_board())},
+                           {QStringLiteral("exportPreferences"), object(export_preferences)}};
     }
 
     void load()
@@ -496,6 +510,9 @@ struct Phone
     /// What's New, seen already, so that no scene starts under it. The version is after every note, so that a scene can
     /// show them before the project has their version.
     ej::viewmodel::WhatsNewState whats_new{QString(), QStringLiteral("999.0.0")};
+    /// Nothing stored. The second board is turned on below, as in a new install.
+    ej::viewmodel::BoardState boards{QString()};
+    ej::viewmodel::ExportPreferences export_preferences{QString()};
     UiRig ui;
     std::unique_ptr<QObject> chooser;
     Device m_Device;
@@ -588,6 +605,7 @@ void review_day(Phone& phone)
 
 const QString PAIRED_WITH = QStringLiteral("00000000-0000-4000-8000-0000000000d1");
 const QString PLAYED_SONG = QStringLiteral("00000000-0000-4000-8000-0000000000d2");
+const QString ENTERED_ROOM = QStringLiteral("00000000-0000-4000-8000-0000000000d3");
 const QString HELPED = QStringLiteral("00000000-0000-4000-8000-0000000000d6");
 
 /// The id of the person in the list whose name is `name`.
@@ -649,6 +667,16 @@ void interaction_day(Phone& phone)
 void scene_review_interactions(Phone& phone)
 {
     interaction_day(phone);
+}
+
+/// The Observations board after a morning's work: five observations of four types and one error.
+void scene_observations(Phone& phone)
+{
+    interaction_day(phone);
+    interaction(phone, ENTERED_ROOM, {}, 11, 55);
+    phone.services.advance(6s);
+    phone.tap(QStringLiteral("tabInteractions"));
+    phone.play();
 }
 
 void scene_edit_interaction(Phone& phone)
@@ -1551,6 +1579,12 @@ void scene_board_locations(Phone& phone)
 std::vector<Scene> extra_scenes()
 {
     return {
+        {QStringLiteral("Observations"), TODAY_WITH_PEOPLE, scene_observations,
+         QStringLiteral("The Observations board with the sample's six types; five observations and one error logged.")},
+        {QStringLiteral("Observations.ipad-portrait"), TODAY_WITH_PEOPLE, scene_observations,
+         QStringLiteral("The Observations board in an iPad window."), IPAD_PORTRAIT},
+        {QStringLiteral("Observations.ipad-landscape"), TODAY_WITH_PEOPLE, scene_observations,
+         QStringLiteral("The Observations board in an iPad window."), IPAD_LANDSCAPE},
         {QStringLiteral("ReviewInteractions"), TODAY_WITH_PEOPLE, scene_review_interactions,
          QStringLiteral("Review with errors and interactions; the third interaction was skipped and has no person.")},
         {QStringLiteral("EditInteraction"), TODAY_WITH_PEOPLE, scene_edit_interaction,

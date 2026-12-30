@@ -27,7 +27,7 @@ open "$app"; sleep 5; for i in 1 2; do "$d" size 60 60 1440 900; done
 open -a "$app" "$RUNNER_TEMP/demo-setup.ejconfig"; sleep 2; on "Use this setup"; sleep 1.5; at 794 188
 on "Audio Dropout" 2; sleep 6
 panel() { "$d" key 1 cmd shift; sleep 1.5; for k in 1 2 3 4 5; do on "Save as a text" && break; done; sleep 2.5; }
-state() { "$d" key 19 cmd; sleep 1; words | grep -i "shared\|entry" ; "$d" key 18 cmd; sleep 0.5; }
+state() { "$d" key 20 cmd; sleep 1; words | grep -i "shared\|entry" ; "$d" key 18 cmd; sleep 0.5; }
 say cancel; panel; "$d" key 53; sleep 1.5; pic 01-cancelled; ls -la ~/Documents
 say save; panel; "$d" key 36; sleep 1.5; pic 02-saved; ls -la ~/Documents; cat ~/Documents/field-test-20*
 say save over it; on "Timed Out" 2; sleep 1; panel; "$d" key 36; sleep 1.5; desk; show "$out/desk.png" 03-replace; "$d" key 36; sleep 1; "$d" press "Replace"; sleep 1.5; cat ~/Documents/field-test-20*

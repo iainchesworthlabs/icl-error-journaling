@@ -46,6 +46,7 @@ void BoardState::set_interactions_enabled(bool enabled)
         return;
     }
     m_Enabled = enabled;
+    m_Chosen = true;
     const bool left_board = !enabled && m_Last == INTERACTIONS;
     if (left_board)
     {
@@ -71,6 +72,14 @@ void BoardState::set_last_board(const QString& board)
     emit lastBoardChanged();
 }
 
+void BoardState::turnOnForNewInstall()
+{
+    if (!m_Chosen)
+    {
+        set_interactions_enabled(true);
+    }
+}
+
 void BoardState::load()
 {
     if (m_File.isEmpty())
@@ -82,6 +91,7 @@ void BoardState::load()
     const QString enabled = settings.contains(KEY_ENABLED) ? settings.value(KEY_ENABLED).toString()
                                                            : settings.value(LEGACY_KEY_ENABLED).toString();
     m_Enabled = enabled == QStringLiteral("true");
+    m_Chosen = m_Enabled || enabled == QStringLiteral("false");
     m_Last = (m_Enabled && stored_is_second_board(settings.value(KEY_LAST).toString())) ? INTERACTIONS : ERRORS;
 }
 

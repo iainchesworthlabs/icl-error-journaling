@@ -46,7 +46,6 @@ using ej::bridge::ShareResult;
 
 - (void)finish:(ShareResult)result
 {
-    NSLog(@"EJTRACE finish %d", static_cast<int>(result.m_Outcome));
     // Taken first: the callback may start another share.
     const ShareCallback done = std::exchange(_done, nullptr);
     if (done)
@@ -164,7 +163,7 @@ using ej::bridge::ShareResult;
                                              image:image
                                     alternateImage:nil
                                            handler:^{
-                                             self->_ownChosen = YES; NSLog(@"EJTRACE handler");
+                                             self->_ownChosen = YES;
                                              // After the menu has closed: the save panel is a sheet of the window.
                                              dispatch_async(dispatch_get_main_queue(), action);
                                            }];
@@ -181,7 +180,7 @@ using ej::bridge::ShareResult;
 - (void)sharingServicePicker:(NSSharingServicePicker*)picker didChooseSharingService:(NSSharingService*)service
 {
     (void)picker;
-    NSLog(@"EJTRACE didChoose %@", service.title);
+    // No service: the menu was closed.
     if (service == nil)
     {
         [self finish:ShareResult{ShareOutcome::CANCELLED, {}, {}}];
@@ -196,7 +195,6 @@ using ej::bridge::ShareResult;
     (void)items;
     // The system calls a service of our own done as soon as its handler has returned, which is before the person has
     // answered the save panel. Copy and save say themselves how they ended.
-    NSLog(@"EJTRACE didShare own=%d", _ownChosen);
     if (!_ownChosen)
     {
         [self finish:ShareResult{ShareOutcome::SHARED, {}, {}}];

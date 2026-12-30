@@ -1,5 +1,5 @@
-- Field Test is now an app for computers too.
-- On a computer, double-click a tile to log an error, and right-click an entry to edit, copy or delete it.
+- When you install the app, the second board, Observations, is now on. Use it to log the work that you did, for example “Paired with [person]”.
+- An update does not change your boards. To show or hide Observations, go to Settings, Second board.
+- Screen readers, for example VoiceOver, now read the tiles, the log and the other controls.
 - On a computer or on an iPad with a keyboard, use the Tab key, the arrow keys, Return and shortcuts.
-- On a computer, double-click a setup file to open it in the app.
-- On a computer, share a log from Review, or a past log from History.
+- On a computer, the app does not miss a setup file that you open while the app is open.

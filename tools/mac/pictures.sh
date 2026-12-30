@@ -41,11 +41,12 @@ say day 3; D=1229; clock 12290902; newday; pic 04c-newday
 on "Start a new log"; sleep 1; details 27 "North Site" 1.4.2 a1b2c3d; on "Start logging"
 logs "0914 Wrong Response" "0941 Audio Dropout"
 "$d" key 45 cmd; sleep 0.4; "$d" type "Restarted the unit"; on "Restarted the unit"; clock 12290943; at 775 123
+"$d" key 19 cmd; logs "1005 Start task" "1010 Entered room 1"; "$d" key 18 cmd
 logs "1022 Slow Response" "1047 Lost Connection" "1115 Audio Dropout" "1138 Sequence Out" "1206 Step Skipped"
-sleep 8; full 1-log; "$d" key 19 cmd; full 2-review
-"$d" key 20 cmd; full 3-history; "$d" key 21 cmd; full 4-settings; "$d" key 18 cmd
+"$d" key 19 cmd; logs "1210 End task"; sleep 8; full 2-observations; "$d" key 18 cmd; full 1-log; "$d" key 20 cmd; full 3-review
+"$d" key 21 cmd; full 4-history; "$d" key 23 cmd; full 5-settings; "$d" key 18 cmd
 on "Restarted the unit" 1 right; pic 05-menu; "$d" key 53; sleep 0.5
-osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; sleep 1; full 5-log-dark
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'; sleep 1; full 6-log-dark
 say VoiceOver; open -a VoiceOver; sleep 4; "$d" at 160 560; "$d" at 1000 200; "$d" at 460 150; "$d" tree | head -40; osascript -e 'tell application "System Events" to tell process "Field Test" to get entire contents of window 1' 2>&1 | cut -c1-600; pkill -x VoiceOver
 sudo date -r $((U0 + SECONDS - T0)) +%m%d%H%M | xargs sudo date > /dev/null
 kill %1

@@ -100,4 +100,4 @@ jobs:
       - name: Use it
         run: |
           cmake --install build/macos-app-store --prefix dist
-          for s in cancel; do env -u QT_ROOT_DIR -u QT_PLUGIN_PATH -u QML2_IMPORT_PATH -u DYLD_LIBRARY_PATH -u DYLD_FRAMEWORK_PATH bash "tools/mac/$s.sh" "$PWD/dist/Field Test.app"; done
+          for s in pictures save; do env -u QT_ROOT_DIR -u QT_PLUGIN_PATH -u QML2_IMPORT_PATH -u DYLD_LIBRARY_PATH -u DYLD_FRAMEWORK_PATH bash "tools/mac/$s.sh" "$PWD/dist/Field Test.app"; done
