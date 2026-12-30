@@ -1,0 +1,26 @@
+THE FUNCTION OF THE APP
+Field Test is a log for a tester who does software and hardware tests. The tester double-clicks a tile each time the system under test makes a known type of error. The app logs the error with the local time. At the end of the day, the tester shares the log as plain text, usually to a team chat. The board is a grid of tiles. There is no game, wager, score or prize. The iPhone and iPad version of this app is on the App Store.
+
+NO ACCOUNT, NO INTERNET, NO HARDWARE
+The app has no sign-in, and a demo account is not necessary. The app has no internet access and no server. It does not connect to the system under test. All logs, notes and names stay on the Mac. They go out of the app only when the user shares or copies a log, or exports a file.
+
+PERMISSIONS
+The app is in the App Sandbox. Its only other entitlement gives access to files that the user selects: to import and export a setup file, and to save a log. The app does not ask for the microphone, the local network or other permissions.
+
+HOW TO DO A TEST OF THE APP (APPROXIMATELY TWO MINUTES)
+Option 1, manual setup:
+1. When the app first starts, select "Set up by hand".
+2. Add two or three error types, for example "Wrong Response" and "Step Skipped".
+3. On the Errors tab, double-click a tile. One click only shows a hint. The count increases and a message with Undo shows for five seconds. Click Undo, or press Command-Z.
+4. Double-click a tile again. Then type a note and click Add.
+5. Open Review to see the entries in time sequence. Click a line to edit it. Right-click a line to copy or delete it.
+6. Click Share log. The Share menu of the Mac opens with the log as plain text. The menu also has "Copy the text" and "Save as a text file".
+7. Second board: open the Observations tab and click "Add observation types". Add a type, for example "Paired with [person]". Open the Observations tab again. Double-click the tile, then add a person, for example "Alex Sample". The name stays on the Mac. A shared log shows the initials ("A.S.") by default.
+
+Option 2, demo setup file:
+1. Open this address in Safari: https://iainchesworthlabs.com/field-test/demo/demo-setup.ejconfig
+2. Open the file in Field Test (File, then "Import Setup…"), then select "Use this setup". The board shows 11 error types.
+3. Continue from step 3 of option 1.
+
+OPEN SOURCE
+The source code of the app is public at https://github.com/iainchesworthlabs/icl-error-journaling

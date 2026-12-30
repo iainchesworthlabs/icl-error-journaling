@@ -1,0 +1,43 @@
+Field Test is an error log for persons who do software and hardware tests.
+
+Each common error has its own tile on the board. Double-click the tile to log the error with the local time. The log also contains your notes and the changes to the header, for example a new software version. All the entries are in time sequence.
+
+At the end of the day, share the log as plain text from the Share menu, copy it, or save it as a file.
+
+ON THE BOARD
+• A maximum of 11 error tiles and the Other tile, each with a colour and a count
+• Undo for an accidental entry
+• Optional details for an error type, for example "Expected" and "Actual"
+• Notes, and note templates for the text that you write each day
+
+FOR THE MAC
+• The board and the log at the same time in a wide window
+• Keys for the tabs, the note field, Undo, Copy and Share, and a menu bar that shows them
+• A right-click on an entry to edit, copy or delete it
+• The full app without a mouse: the arrow keys move between tiles, and Return logs the error
+
+A SECOND BOARD FOR OBSERVATIONS
+Use the Observations board for the work that you did near the unit. Make your own tile types, for example "Paired with [person]". Then, double-click a tile and select the person from a short list. If you do not use this board, set it to off in Settings.
+
+The list of names stays on your Mac. The names are not in a setup file. A shared log shows initials, unless you select a different option in Settings.
+
+THE LOG FOR THE DAY
+• A header with the tester, date, unit, location and software version
+• An optional suffix for the unit number, for example UNIT-27-prod
+• The versions of other software, for example a phone app
+• An entry with the time for each change to the header
+• Functions to review, edit, copy or delete an entry
+• The logs of previous days in History
+• The number of errors of each type for the last 7 days, the last 30 days or all days
+• A CSV file of the entries of several days, for a spreadsheet
+
+YOUR SETUP
+• Set up the board manually, or import a setup file from a different device
+• Use a different board for each location
+• Use the light or dark appearance, and larger text
+
+PRIVACY
+Field Test has no account, no internet access, no analytics and no advertising. Your log stays on your Mac. The log goes out of the Mac only when you share or export it.
+
+OPEN SOURCE
+The source code is available on GitHub. The licence is the GNU General Public License, version 3 or later.
