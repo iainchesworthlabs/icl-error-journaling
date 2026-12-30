@@ -11,7 +11,9 @@ fragments in `changelog.d/`.
 
 ### Fixed
 
-- **A screen reader gets the contents of the window.** The start of the app switched off the part of Qt that describes the window to a screen reader. Tested with the accessibility interface of macOS and on Linux. Not yet run on an iPhone or iPad.
+- **A screen reader gets the contents of the window.** The start of the app switched off the part of Qt that describes the window to a screen reader. Tested with the accessibility interface of macOS and on Linux, and tried with VoiceOver on an iPhone.
+
+- **Back on Today's details has the name of the tab that it goes to.** It always said "Log", also when the tab was Errors, Observations or Review.
 
 - **A setup file that you open while the app runs is not missed.** On Windows, another program can have the request open for a moment. The app now tries again.
 
