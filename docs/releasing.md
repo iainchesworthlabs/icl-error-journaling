@@ -20,7 +20,9 @@
    in that version, which happens when `develop` changes a workflow before `main` moves.
 4. The Release workflow archives the source at the tag and, when `SIGN_IOS_UPLOAD` is `true`, builds, signs and uploads the
    iOS application to TestFlight ([below](#ios-and-testflight)). When `RELEASE_DESKTOP` is `true`, it also builds the Windows
-   and Linux packages ([below](#windows-and-linux)).
+   and Linux packages ([below](#windows-and-linux)). If a manual run already uploaded a build from the tagged commit, the
+   run does not build or upload it again: that build is the build of the release. To have one build number from the test to
+   the App Store, run the workflow on `develop` with `upload_testflight`, test that build, submit it, and tag its commit.
 5. The publish job waits for approval in the `release` environment, then writes `SHA512SUMS`,
    detached GPG signatures, an SPDX SBOM and build provenance, creates the GitHub Release, and for a
    final release fast-forwards `main` to the tag. The GitHub Release of a final version is a draft.
@@ -68,6 +70,7 @@ release workflow has put the build in TestFlight:
 1. Run **Store metadata** (`gh workflow run store-metadata.yml --ref v1.2.0 -f store=appstore -f version=1.2.0 -f
    build=<run number> -f phased=true`). It puts the listing text and the review notes on that version in App
    Store Connect (and the screenshots, with `-f screenshots_run=<ci run>`), then attaches the build and reads it back.
+   The build number is the number of the run that uploaded it. The summary of the tag's run names it.
    The build must be in TestFlight and processed: the run says so and fails when it is not, and can be run again. Run
    it with `-f inspect=true` to see which build each version holds. `phased` asks for a phased release (decision D10).
    `first_release` was for 1.0.0 only, because App Store Connect refuses What's New on a first version: leave it false, and
@@ -143,7 +146,9 @@ kit's. The iPhone is portrait only and the iPad turns to all four orientations a
   release is made without iOS. It imports the certificate and profile (`import-ios-signing`), configures with the build
   number of the run, archives and exports an App Store IPA (`export-ios-ipa`), checks the IPA with `verify_app.sh
   --signed --store`, and hands it to `upload-testflight`. A tag, or a manual run with `upload_testflight`, uploads; any
-  other run (`gh workflow run release.yml --ref <branch>`) has Apple validate the IPA and stops. The IPA is a workflow
+  other run (`gh workflow run release.yml --ref <branch>`) has Apple validate the IPA and stops. A tag does not run this
+  job when `tools/ci/find_testflight_builds.py` finds an upload from the same commit; an upload without the Lock Screen
+  widget does not count. The `mac` job has the same rule. The IPA is a workflow
   artifact for 7 days under the name `ios-appstore`, and is never put on the release.
 - **One identifier.** `ERROR_JOURNALING_APPLICATION_ID` in `CMakeLists.txt` is the bundle identifier
   (`com.iainchesworthlabs.fieldtest`) and the Android application id. The workflows repeat it as
