@@ -18,11 +18,12 @@
       "size": [1320, 2868],
       "shots": [
         {"file": "01-log-board", "state": "Main", "mode": "light", "class": "phone"},
-        {"file": "02-log-board-dark", "state": "Main", "mode": "dark", "class": "phone"},
-        {"file": "03-note-template", "state": "TemplateValue", "mode": "light", "class": "phone"},
-        {"file": "04-review", "state": "Review", "mode": "light", "class": "phone"},
-        {"file": "05-history", "state": "History", "mode": "light", "class": "phone"},
-        {"file": "06-board-setup", "state": "BoardSettings", "mode": "light", "class": "phone"}
+        {"file": "02-observations", "state": "Observations", "mode": "light", "class": "phone"},
+        {"file": "03-log-board-dark", "state": "Main", "mode": "dark", "class": "phone"},
+        {"file": "04-note-template", "state": "TemplateValue", "mode": "light", "class": "phone"},
+        {"file": "05-review", "state": "Review", "mode": "light", "class": "phone"},
+        {"file": "06-history", "state": "History", "mode": "light", "class": "phone"},
+        {"file": "07-board-setup", "state": "BoardSettings", "mode": "light", "class": "phone"}
       ]
     },
     {
@@ -32,11 +33,12 @@
       "size": [1206, 2622],
       "shots": [
         {"file": "01-log-board", "state": "Main", "mode": "light", "class": "phone"},
-        {"file": "02-log-board-dark", "state": "Main", "mode": "dark", "class": "phone"},
-        {"file": "03-note-template", "state": "TemplateValue", "mode": "light", "class": "phone"},
-        {"file": "04-review", "state": "Review", "mode": "light", "class": "phone"},
-        {"file": "05-history", "state": "History", "mode": "light", "class": "phone"},
-        {"file": "06-board-setup", "state": "BoardSettings", "mode": "light", "class": "phone"}
+        {"file": "02-observations", "state": "Observations", "mode": "light", "class": "phone"},
+        {"file": "03-log-board-dark", "state": "Main", "mode": "dark", "class": "phone"},
+        {"file": "04-note-template", "state": "TemplateValue", "mode": "light", "class": "phone"},
+        {"file": "05-review", "state": "Review", "mode": "light", "class": "phone"},
+        {"file": "06-history", "state": "History", "mode": "light", "class": "phone"},
+        {"file": "07-board-setup", "state": "BoardSettings", "mode": "light", "class": "phone"}
       ]
     },
     {
@@ -46,10 +48,11 @@
       "size": [2064, 2752],
       "shots": [
         {"file": "01-log-board", "state": "Main.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
-        {"file": "02-log-board-dark", "state": "Main.ipad-portrait", "mode": "dark", "class": "ipad-portrait"},
-        {"file": "03-review", "state": "Review.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
-        {"file": "04-history", "state": "History.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
-        {"file": "05-board-setup", "state": "BoardSettings.ipad-portrait", "mode": "light", "class": "ipad-portrait"}
+        {"file": "02-observations", "state": "Observations.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
+        {"file": "03-log-board-dark", "state": "Main.ipad-portrait", "mode": "dark", "class": "ipad-portrait"},
+        {"file": "04-review", "state": "Review.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
+        {"file": "05-history", "state": "History.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
+        {"file": "06-board-setup", "state": "BoardSettings.ipad-portrait", "mode": "light", "class": "ipad-portrait"}
       ]
     },
     {
@@ -59,7 +62,8 @@
       "size": [2752, 2064],
       "shots": [
         {"file": "01-board-and-log", "state": "Main.ipad-landscape", "mode": "light", "class": "ipad-landscape"},
-        {"file": "02-board-and-log-dark", "state": "Main.ipad-landscape", "mode": "dark", "class": "ipad-landscape"}
+        {"file": "02-observations", "state": "Observations.ipad-landscape", "mode": "light", "class": "ipad-landscape"},
+        {"file": "03-board-and-log-dark", "state": "Main.ipad-landscape", "mode": "dark", "class": "ipad-landscape"}
       ]
     },
     {
@@ -69,11 +73,12 @@
       "size": [1080, 1920],
       "shots": [
         {"file": "01-log-board", "state": "Main", "mode": "light", "class": "phone"},
-        {"file": "02-log-board-dark", "state": "Main", "mode": "dark", "class": "phone"},
-        {"file": "03-note-template", "state": "TemplateValue", "mode": "light", "class": "phone"},
-        {"file": "04-review", "state": "Review", "mode": "light", "class": "phone"},
-        {"file": "05-history", "state": "History", "mode": "light", "class": "phone"},
-        {"file": "06-board-setup", "state": "BoardSettings", "mode": "light", "class": "phone"}
+        {"file": "02-observations", "state": "Observations", "mode": "light", "class": "phone"},
+        {"file": "03-log-board-dark", "state": "Main", "mode": "dark", "class": "phone"},
+        {"file": "04-note-template", "state": "TemplateValue", "mode": "light", "class": "phone"},
+        {"file": "05-review", "state": "Review", "mode": "light", "class": "phone"},
+        {"file": "06-history", "state": "History", "mode": "light", "class": "phone"},
+        {"file": "07-board-setup", "state": "BoardSettings", "mode": "light", "class": "phone"}
       ]
     },
     {
@@ -83,9 +88,10 @@
       "size": [1440, 2560],
       "shots": [
         {"file": "01-log-board", "state": "Main.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
-        {"file": "02-review", "state": "Review.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
-        {"file": "03-history", "state": "History.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
-        {"file": "04-board-setup", "state": "BoardSettings.ipad-portrait", "mode": "light", "class": "ipad-portrait"}
+        {"file": "02-observations", "state": "Observations.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
+        {"file": "03-review", "state": "Review.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
+        {"file": "04-history", "state": "History.ipad-portrait", "mode": "light", "class": "ipad-portrait"},
+        {"file": "05-board-setup", "state": "BoardSettings.ipad-portrait", "mode": "light", "class": "ipad-portrait"}
       ]
     },
     {
@@ -95,9 +101,10 @@
       "size": [2560, 1440],
       "shots": [
         {"file": "01-board-and-log", "state": "Main.ipad-landscape", "mode": "light", "class": "ipad-landscape"},
-        {"file": "02-review", "state": "Review.ipad-landscape", "mode": "light", "class": "ipad-landscape"},
-        {"file": "03-history", "state": "History.ipad-landscape", "mode": "light", "class": "ipad-landscape"},
-        {"file": "04-board-setup", "state": "BoardSettings.ipad-landscape", "mode": "light", "class": "ipad-landscape"}
+        {"file": "02-observations", "state": "Observations.ipad-landscape", "mode": "light", "class": "ipad-landscape"},
+        {"file": "03-review", "state": "Review.ipad-landscape", "mode": "light", "class": "ipad-landscape"},
+        {"file": "04-history", "state": "History.ipad-landscape", "mode": "light", "class": "ipad-landscape"},
+        {"file": "05-board-setup", "state": "BoardSettings.ipad-landscape", "mode": "light", "class": "ipad-landscape"}
       ]
     }
   ]

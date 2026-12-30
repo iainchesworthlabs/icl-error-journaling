@@ -271,8 +271,8 @@ int main(int argc, char* argv[])
     ej::viewmodel::WhatsNewState whats_new(QDir(data_path).filePath(QStringLiteral("whats-new.ini")),
                                            error_journaling::version_text());
 
-    // Which boards there are (the optional second board is off until it is turned on in Settings) and which was used
-    // last. Its own small file beside the data, outside the store (Stage 14, I-5).
+    // Which boards there are (the optional second board is on in a new install, and as it was after an update) and
+    // which was used last. Its own small file beside the data, outside the store (Stage 14, I-5).
     ej::viewmodel::BoardState boards(QDir(data_path).filePath(QStringLiteral("board-state.ini")));
 
     QQmlApplicationEngine engine;

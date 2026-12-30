@@ -88,7 +88,7 @@ Item {
                         objectName: "templateGroup"
                         width: parent.width
                         visible: repeater.count > 0
-                        title: qsTr("Chips on the Log screen · %1").arg(repeater.count)
+                        title: qsTr("Chips above the note field · %1").arg(repeater.count)
                         footer: Words.forInput(qsTr("When you tap a chip, the app shows its question and adds a note to the log."))
 
                         Repeater {

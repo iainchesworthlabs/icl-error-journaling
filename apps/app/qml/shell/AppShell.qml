@@ -10,7 +10,7 @@ import ErrorJournalingApp
 //
 //     tab bar     Log, Review, History, Settings. Tab state is in memory and starts on Log. Tapping the tab that is
 //                 selected pops it to its root.
-//     second board  with `boards.interactionsEnabled` (Stage 14, package I-5; off until the person turns it on in Settings)
+//     second board  with `boards.interactionsEnabled` (Stage 14, package I-5; on in a new install, and as it was after an update)
 //                 the bar has five tabs, Errors, Interactions, Review, History and Settings, and Interactions is the
 //                 Log screen again with `activeBoard` "interactions": one header card, one composer, one Last bar. The
 //                 tabs have stable numbers (`logIndex` and the rest, `interactionsIndex` is 4), whatever their place in
@@ -222,9 +222,14 @@ Item {
     }
 
     // Nothing is new to a person who has not used the app: a new install counts as having seen its own version.
-    function skipWhatsNewOnFirstLaunch(): void {
-        if (firstLaunchShown && whatsNew !== null)
+    // It also has the second board on; an update leaves the board as the person had it.
+    function prepareNewInstall(): void {
+        if (!firstLaunchShown)
+            return;
+        if (whatsNew !== null)
             whatsNew.markSeen();
+        if (boards !== null)
+            boards.turnOnForNewInstall();
     }
 
     function selectTab(index: int): void {
@@ -451,7 +456,7 @@ Item {
     Component.onCompleted: {
         if (interactionsOn && boards.lastBoard === "interactions")
             currentTab = interactionsIndex;
-        skipWhatsNewOnFirstLaunch();
+        prepareNewInstall();
         // After the first frame's work, so that the sheet costs the launch nothing.
         Qt.callLater(offerWhatsNew);
         // The request that started the app.
@@ -459,7 +464,7 @@ Item {
             receiveLogRequest();
     }
     onFirstLaunchShownChanged: {
-        skipWhatsNewOnFirstLaunch();
+        prepareNewInstall();
         Qt.callLater(serveLogRequests);
     }
     onWhatsNewMayOpenChanged: Qt.callLater(offerWhatsNew)
@@ -877,6 +882,7 @@ Item {
 
         HeaderScreen {
             objectName: "headerScreen"
+            backLabel: tabBar.tabs[root.positionOf(root.currentTab)].label
             session: root.session
             settings: root.settings
             timeline: root.timeline

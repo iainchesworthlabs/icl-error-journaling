@@ -41,7 +41,7 @@ TEST_CASE("editor.templates: the templates are listed with their question and li
     REQUIRE(first != nullptr);
     CHECK(first->property("detail").toString() == QStringLiteral("Asks: Which task? · Logs: Began task [answer]"));
     CHECK(item(world, QStringLiteral("templateGroup"))->property("title").toString() ==
-          QStringLiteral("Chips on the Log screen · 2"));
+          QStringLiteral("Chips above the note field · 2"));
 
     world.m_Ui.tap(label_of(first));
     settle_page(world);

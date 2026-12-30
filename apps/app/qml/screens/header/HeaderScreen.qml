@@ -51,7 +51,10 @@ SheetHost {
     // The ShareService, for "Share this log first"; null where the screen has none (a test), and the button is not offered.
     property var share: null
 
-    // "Log" or "Start logging" was pressed: the shell leaves this screen.
+    // The name of the tab that Back goes to: the first tab is Errors while the second board is on.
+    property string backLabel: qsTr("Log")
+
+    // Back or "Start logging" was pressed: the shell leaves this screen.
     signal closeRequested
     // The help button was activated: the id of the topic (HelpTopics).
     signal helpRequested(string topic)
@@ -355,8 +358,8 @@ SheetHost {
             title: qsTr("Today’s details")
             large: true
             scrollPosition: scroller.contentY + scroller.topMargin
-            leadingText: qsTr("Log")
-            leadingAccessibleName: qsTr("Back to Log")
+            leadingText: root.backLabel
+            leadingAccessibleName: qsTr("Back to %1").arg(root.backLabel)
             leadingBack: true
             helpName: qsTr("Help with today’s details")
             onHelpTriggered: root.helpRequested("details")

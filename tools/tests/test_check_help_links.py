@@ -86,7 +86,7 @@ class HelpLinksCheck(unittest.TestCase):
 
     def test_a_topic_needs_two_to_five_paragraphs(self) -> None:
         self.topics(
-            '"paragraphs": [qsTr("A template is a note that you log frequently. Its chip is above the note field on the Log screen."), ',
+            '"paragraphs": [qsTr("A template is a note that you log frequently. Its chip is above the note field."), ',
             '"paragraphs": [',
         )
         self.topics(
