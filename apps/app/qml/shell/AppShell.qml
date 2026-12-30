@@ -882,6 +882,7 @@ Item {
 
         HeaderScreen {
             objectName: "headerScreen"
+            backLabel: tabBar.tabs[root.positionOf(root.currentTab)].label
             session: root.session
             settings: root.settings
             timeline: root.timeline
