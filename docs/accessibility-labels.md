@@ -23,7 +23,7 @@ Apple asks that the common tasks can be done with the feature on. For Field Test
 5. Start a new day and open a past log from History.
 6. Change today's details (the unit, the place, the software version, the tester).
 7. Change the board and the error types in Settings, and import or export the setup file.
-8. On the Observations board (when it is switched on): log an observation and name the people.
+8. On the Observations board: log an observation and name the people.
 
 ## Summary
 
@@ -167,8 +167,8 @@ Voice Control (Settings, Accessibility, Voice Control, on):
 2. Say "Tap Stopped Responding" (or any tile). One entry is logged, the toast appears once, and there is no "Double-tap to log"
    hint. Say it again: a second entry. Say the number of a tile: the same.
 3. Say "Tap Undo" while the toast shows. The entry is gone.
-4. Say "Tap Other": the list opens. Say "Tap Cancel" or "Tap Done" on a sheet. Say "Tap Settings", "Tap Review" and "Tap Log".
-5. Switch on the Observations board and repeat step 2 on it.
+4. Say "Tap Other": the list opens. Say "Tap Cancel" or "Tap Done" on a sheet. Say "Tap Settings", "Tap Review" and "Tap Errors".
+5. Open the Observations board and repeat step 2 on it.
 6. With a note being typed, say "Tap Stopped Responding". Voice Control offers numbers for the tile and "Log … with note".
 7. Add a note by dictation in a field.
 

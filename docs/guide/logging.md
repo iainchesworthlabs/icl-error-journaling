@@ -1,7 +1,7 @@
 # A day of logging
 
-You use the Log screen during the day. From the top, it has **Today's details**, the note chips and the note field, the
-**Last** bar, and the board.
+You use the **Errors** tab during the day. If the second board is off, the name of this tab is **Log**. From the top, it has
+**Today's details**, the note chips and the note field, the **Last** bar, and the board.
 
 ![The Log screen: the purple Today's details card, note chips, the note field with an Add button, the Last bar and the tiles.](img/log-board.png){ width="270" }
 
@@ -132,8 +132,8 @@ If you retire an error type or change its name, change the shortcut or the widge
 
 ## The Observations board (optional)
 
-If the second board is on (see [Setup](setup.md#the-second-board-observations-optional)), the **Observations** tab shows a board
-for the work that you did. [Observations](observations.md) explains how the two boards are different. **Double-tap** a tile to
+The **Observations** tab shows a board for the work that you did. You can hide or show it (see
+[Setup](setup.md#the-second-board-observations-optional)). [Observations](observations.md) explains how the two boards are different. **Double-tap** a tile to
 log an observation. The count, the undo message and the hold gesture are the same as on the Errors board. The **Other** tile
 shows the observation types that are not on the board.
 

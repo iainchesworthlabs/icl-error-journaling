@@ -9,6 +9,14 @@ description: "Release notes for Field Test."
 </div></section>
 
 <section class="ft-text">
+<h2>1.3</h2>
+<ul>
+<li>When you install the app, the second board, Observations, is on. Use it to log the work that you did. <a href="../guide/observations/">Guide: Observations</a></li>
+<li>An update does not change your boards. To show or hide Observations, open Settings, then Second board.</li>
+<li>Screen readers, for example VoiceOver, now read the tiles, the log and the other controls.</li>
+<li>On a computer, the app does not miss a setup file that you open while the app is open.</li>
+</ul>
+
 <h2>1.2</h2>
 <p>Field Test is now also an app for <a href="../downloads/">Windows and Linux</a>, and it is free there.</p>
 <ul>

@@ -21,7 +21,7 @@ The source code is public. Its licence is the GNU General Public License, versio
 
 - **Your logs.** The entries of each day, the notes that you type, and the details of the day. The details are the unit, the
   location, the software versions, the date and your name as the tester.
-- **People that you add.** Only if you set the second board to on and type a name (see below).
+- **People that you add.** Only if you type a name for the second board (see below).
 - **Your setup.** The error types, locations and note templates that you make, and your preferences, for example the time
   format.
 - **Some settings of the app.** For example: if you closed the tip on the Log screen, if the second board is on, and which
@@ -31,7 +31,7 @@ The source code is public. Its licence is the GNU General Public License, versio
 
 ## People you add
 
-If you set the second board (Observations) to on, you can keep a short list of people. You type a name one time, then you
+For the second board (Observations), you can keep a short list of people. You type a name one time, then you
 can select it from the list. The app does not add names to the list. If you do not add a person to a log, the app does not
 add a name to that log.
 

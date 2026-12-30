@@ -227,7 +227,7 @@ This file is the sample setup for the tests of the app. The names in it are not 
 | `time_format` | Optional | How the app shows the time. | An object, below. Without this key: 24-hour clock, no seconds. |
 | `include_totals` | Optional | If a shared log ends with a totals line. | `true` or `false`. Without this key: `false`. |
 | `error_prefix` | Optional | The text before the name of the error on each error line of a shared log. | Text, a maximum of 12 characters, on one line. It can be empty. Without this key: `T|`. |
-| `observations_board_enabled` | Optional | If the second board, Observations, is on. | `true` or `false`. Without this key, the setting in the app does not change (the default is off). |
+| `observations_board_enabled` | Optional | If the second board, Observations, is on. | `true` or `false`. Without this key, the setting in the app does not change (it is on in a new installation). |
 | `interactions_board_enabled` | Optional | The previous name of `observations_board_enabled`, in older files. | The same. The app can read it. Use only one of the two keys. The app does not import a file that has both. The app writes `observations_board_enabled`. |
 
 ### Time format

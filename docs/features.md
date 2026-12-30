@@ -58,7 +58,7 @@ description: "The functions of Field Test: double-tap to log, notes, the day's l
 <li><h3>Details and phrases</h3><p>An error type can ask for a maximum of two details, for example "Expected" and "Actual". It can also have its own phrase for the log.</p></li>
 <li><h3>A board for each location</h3><p>A location can have its own board. The error types are the same for all locations.</p></li>
 <li><h3>Note templates</h3><p>A template is a chip above the note field. Tap the chip and answer its question. The app shows the line, then adds it to the log.</p></li>
-<li><h3>Observations (optional)</h3><p>Observations is a second board for the work that you did. It is off until you set it to on in Settings. An observation can include a person from your list.</p></li>
+<li><h3>Observations (optional)</h3><p>Observations is a second board for the work that you did. If you do not use it, set it to off in Settings. An observation can include a person from your list.</p></li>
 <li><h3>Setup and appearance</h3><p>Set up the app by hand, or import a file from a Mac or a different device. The app has a light and a dark appearance, and you can make the text larger.</p></li>
 <li><h3>On iPad</h3><p>In landscape, the app shows the board adjacent to the log.</p></li>
 </ul>

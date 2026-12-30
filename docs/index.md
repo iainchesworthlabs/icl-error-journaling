@@ -77,8 +77,8 @@ description: "Log the errors that occur in software and hardware tests, and shar
 <section class="icl-section icl-section--tint"><div class="icl-wrap ft-two">
 <div>
 <h2>Observations (optional)</h2>
-<p>Observations is a second board for the work that you did. It is off at first. To use it, set it to on in Settings.</p>
-<p>An observation can include a person. Type a name one time, for example Alex Sample, then select it from your list. If you set Observations to off again, the app does not delete your entries.</p>
+<p>Observations is a second board for the work that you did. It has its own tab. If you do not use it, set it to off in Settings.</p>
+<p>An observation can include a person. Type a name one time, for example Alex Sample, then select it from your list. If you set Observations to off, the app does not delete your entries.</p>
 </div>
 <div>
 <h2>Users</h2>

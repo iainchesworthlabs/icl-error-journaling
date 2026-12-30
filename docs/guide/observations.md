@@ -1,7 +1,10 @@
 # Observations
 
-Observations is an optional second board. Use it for the work that you did near the unit. For example, log the
-person that you paired with, the task that you started, or the room that you entered. It is **off** until you set it to on.
+Observations is the second board. Use it for the work that you did near the unit. For example, log the
+person that you paired with, the task that you started, or the room that you entered. It is **on** in
+a new installation of version 1.3 or later.
+
+![The Observations board: a strip with its name and six tiles, with a count on each tile that has observations.](img/observations-board.png){ width="270" }
 
 This page is a summary. The other pages have the procedures.
 
@@ -19,11 +22,14 @@ This page is a summary. The other pages have the procedures.
 The header card, the note field and the **Last** bar are the same on the two boards. Thus, there is only one draft of a note,
 and **Last** shows the latest entry from the two boards.
 
-## Turn it on
+## Turn it off or on
 
-In **Settings**, set **Second board: Observations** to on. A fifth tab shows, and the name of the first tab becomes
-**Errors**. When you set it to off, the app hides the board and the tab. It does not delete the entries. They stay in the log,
-in Review and in History. [Setting up the board](setup.md#the-second-board-observations-optional) has the procedure.
+If you do not use the board, set **Second board: Observations** to off in **Settings**. The app then hides the board and its
+tab, and the name of the first tab becomes **Log**. It does not delete the entries. They stay in the log, in Review and in
+History. [Setting up the board](setup.md#the-second-board-observations-optional) has the procedure.
+
+In versions before 1.3, the board was off until you set it to on. An update does not change this setting. Thus, if you do not
+see the **Observations** tab after an update, set **Second board: Observations** to on.
 
 The app does not contain observation types. The board is empty until you make a type or import a setup file that has types.
 
