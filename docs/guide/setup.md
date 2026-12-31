@@ -17,7 +17,7 @@ prefix.
 
 ## Your board
 
-**Your board** at the top of Settings is a small copy of the tiles on the Log screen. The board has a maximum of 11 error types
+**Your board** at the top of Settings is a small copy of the tiles on the Errors board. The board has a maximum of 11 error types
 and the **Other…** tile. You cannot move the **Other…** tile.
 
 - **To move a tile:** hold the tile and drag it to a different position. The type keeps its colour.
@@ -36,13 +36,13 @@ All locations use the same board until you give a location its own board. This r
 
 ![The Board for sheet: All locations, North Site, which has its own board, and South Site, which uses the board for all locations.](img/board-for.png){ width="270" }
 
-The Log screen shows the board of the location in [Today's details](todays-details.md). The error types are the same for all
+The app shows the board of the location in [Today's details](todays-details.md). The error types are the same for all
 locations, so your logs and counts do not change. To remove the board of a location, tap **Use the board for all locations here**.
 
 ## Error types
 
 **Error types** shows all the errors that you can log. To add a type, tap **Add an error type**. The first 11 types in the list
-are on the board, in the same sequence. The other types are in **Other** on the Log screen.
+are on the board, in the same sequence. The other types are in **Other**.
 
 - **Sequence:** drag the handle, or use the arrows.
 - **Name and colour:** tap a type to change its name or its colour.
@@ -79,14 +79,14 @@ always **None**.
 
 ## Note templates
 
-A template is a note that you log frequently. Tap its chip above the note field on the Log screen and answer its question. The
+A template is a note that you log frequently. Tap its chip above the note field and answer its question. The
 app adds the line to the log.
 
 ![The list of note templates: Began task, which asks Which task and logs Began task and the answer, and Entered room, which asks Which room.](img/templates.png){ width="270" }
 
 Each template has three parts:
 
-- **Name:** the text on the chip on the Log screen.
+- **Name:** the text on the chip above the note field.
 - **Question to ask:** the question that the app shows when you tap the chip, for example "Which task?".
 - **Line in the log:** the text that the app writes. Tap **Insert answer** to put `[answer]` in the line, for example
   "Began task [answer]". The **Example** at the bottom of the screen shows how the line will look.
@@ -124,12 +124,13 @@ If the file has errors, the app shows all of them in the sequence of the file. I
 
 ## The second board: Observations (optional)
 
-The app can show a second board, **Observations**, for the work that you did. It is **off** until you set it to on. When it is
-off, the app has four tabs, and the first tab is **Log**.
+The app has a second board, **Observations**, for the work that you did. It is **on** in a new
+installation of version 1.3 or later. An update does not change the setting. The tabs are **Errors**, **Observations**,
+**Review**, **History** and **Settings**.
 
-To use it, open **Settings** and set **Second board: Observations** to on. This switch is in the **Second board** group, above
-the list of setup rows. The app then shows a fifth tab, **Observations**, and the name of the first tab becomes **Errors**. The
-tabs are **Errors**, **Observations**, **Review**, **History** and **Settings**.
+If you do not use the board, open **Settings** and set **Second board: Observations** to off. This switch is in the **Second
+board** group, above the list of setup rows. The app then has four tabs, and the name of the first tab becomes **Log**.
+To see the board again, set the switch to on.
 
 - The header card, the note field and the **Last** bar are the same on the two boards. Thus, there is only one draft of a note,
   and **Last** shows the latest entry from the two boards.

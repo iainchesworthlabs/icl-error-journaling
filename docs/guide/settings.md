@@ -40,7 +40,7 @@ before.
 
 | Setting | Function | Default |
 |---|---|---|
-| **Second board: Observations** | Shows the Observations board and its tab | Off |
+| **Second board: Observations** | Shows the Observations board and its tab | On in a new installation. An update does not change it |
 | **Observation types** | The tiles of that board, and the line for each tile | None. The app does not contain observation types |
 | **People** | The names for an observation | Empty |
 

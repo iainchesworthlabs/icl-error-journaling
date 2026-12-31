@@ -58,7 +58,7 @@ description: "How to use Field Test in three steps: set up the board, double-tap
 <section class="icl-section icl-section--tint"><div class="icl-wrap ft-two">
 <div>
 <h2>Observations</h2>
-<p>To log the work that you did, set the second board to on in Settings. Double-tap a tile to log an observation. See <a href="../guide/setup/#the-second-board-observations-optional">the Guide</a>.</p>
+<p>To log the work that you did, open the Observations tab and add your observation types. Then double-tap a tile to log an observation. See <a href="../guide/setup/#the-second-board-observations-optional">the Guide</a>.</p>
 </div>
 <div>
 <h2>If you have a problem</h2>
