@@ -27,6 +27,10 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read # the earlier runs, for the TestFlight builds of this commit
+    outputs:
+      ios-build: ${{ steps.testflight.outputs.ios }}
+      mac-build: ${{ steps.testflight.outputs.mac }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,6 +56,27 @@ jobs:
           version: ${{ steps.tag.outputs.version }}
           prerelease: ${{ steps.tag.outputs.prerelease }}
           output-file: ${{ runner.temp }}/notes.md
+      # A build that a manual run uploaded from this commit is the build of this release, so the ios and mac jobs do not
+      # make a second one. When GitHub does not answer, this step fails and the release stops: run the failed job again.
+      - name: Find the TestFlight builds of this commit
+        id: testflight
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          builds="$(python3 tools/ci/find_testflight_builds.py "$GITHUB_SHA")"
+          echo "$builds" >> "$GITHUB_OUTPUT"
+          {
+            echo "### TestFlight builds of this commit"
+            while IFS='=' read -r platform number; do
+              if [ -n "$number" ]; then
+                echo "- $platform: build $number, from an earlier run. This run does not upload."
+              else
+                echo "- $platform: none. This run uploads build $GITHUB_RUN_NUMBER, if its job is on."
+              fi
+            done <<< "$builds"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # The source at the tag, which the licence asks to be offered. The iPhone application goes to TestFlight (the ios job)
   # and is never put on the release. The publish job checksums, signs and attests whatever the release-* artifacts hold.
@@ -87,12 +112,13 @@ jobs:
   # repository's own App Store provisioning profile, through the shared signing actions (docs/ios-signing.md in
   # icl-common-infra), and sent to TestFlight. It runs only when the repository variable SIGN_IOS_UPLOAD is `true`; with
   # it unset the release is made without iOS. The build number is the number of this run. A tag, or a manual run with
-  # `upload_testflight`, uploads the build; any other run has Apple validate it and stops there. The IPA is a workflow
+  # `upload_testflight`, uploads the build; any other run has Apple validate it and stops there. A tag on a commit that is
+  # already in TestFlight does not run this job (the version job finds the build). The IPA is a workflow
   # artifact for 7 days and is never put on the release: Testers install from the TestFlight app (docs/releasing.md).
   ios:
     name: Package (iOS)
     needs: version
-    if: ${{ !cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped') && vars.SIGN_IOS_UPLOAD == 'true' }}
+    if: ${{ !cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped') && vars.SIGN_IOS_UPLOAD == 'true' && needs.version.outputs.ios-build == '' }}
     runs-on: xcode-27
     timeout-minutes: 120
     permissions:
@@ -250,6 +276,12 @@ jobs:
           private-key: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
           validate-only: ${{ github.ref_type != 'tag' && inputs.upload_testflight != true }}
 
+      # find_testflight_builds.py looks for this step by name. A build without the widget cannot be a release, so it is
+      # not recorded.
+      - name: Record the TestFlight build
+        if: ${{ (github.ref_type == 'tag' || inputs.upload_testflight == true) && steps.signing.outputs.extra-profiles != '' }}
+        run: echo "Build $GITHUB_RUN_NUMBER of $GITHUB_SHA is uploaded."
+
       - name: Remove the signing keychain and profile
         if: always()
         uses: iainchesworthlabs/icl-common-infra/actions/import-ios-signing@454431c56308a036dc42b60c1c8fcb82c8a8c3fb # v0.1.45
@@ -298,11 +330,12 @@ jobs:
 
   # The Mac application, signed for the App Store and sent to TestFlight. It runs only when the repository variable
   # SIGN_MAC_UPLOAD is `true`, and like the iPhone application it is never put on the release. A tag, or a manual run with
-  # `upload_testflight`, uploads; any other run has Apple validate the package and stops there.
+  # `upload_testflight`, uploads; any other run has Apple validate the package and stops there. A tag on a commit that is
+  # already in TestFlight does not run this job.
   mac:
     name: Package (Mac)
     needs: version
-    if: ${{ !cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped') && vars.SIGN_MAC_UPLOAD == 'true' }}
+    if: ${{ !cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped') && vars.SIGN_MAC_UPLOAD == 'true' && needs.version.outputs.mac-build == '' }}
     runs-on: macos-26
     timeout-minutes: 60
     permissions:
@@ -393,6 +426,11 @@ jobs:
           else
             echo "Apple validated the Mac build. It was not uploaded." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # find_testflight_builds.py looks for this step by name.
+      - name: Record the TestFlight build
+        if: ${{ github.ref_type == 'tag' || inputs.upload_testflight == true }}
+        run: echo "Build $GITHUB_RUN_NUMBER of $GITHUB_SHA is uploaded."
 
       - name: Remove the signing keychain and profile
         if: always()
