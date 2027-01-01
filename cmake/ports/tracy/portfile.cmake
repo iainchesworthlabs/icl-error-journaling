@@ -8,7 +8,9 @@
 #   TRACY_MANUAL_LIFETIME  the profiler exists only between tracy::StartupProfiler() and tracy::ShutdownProfiler(),
 #   TRACY_DELAYED_INIT     which the program calls from its switch (libs/profiling);
 #   no TRACY_ONLY_LOCALHOST: the profiler on a computer reaches an iPhone over the local network;
-#   TRACY_NO_CRASH_HANDLER: the system reports a crash (App Store Connect), not Tracy's signal handlers.
+#   TRACY_NO_CRASH_HANDLER: the system reports a crash (App Store Connect), not Tracy's signal handlers;
+#   TRACY_NO_CODE_TRANSFER: without it, a connected profiler can read any file that the program can open and that is
+#   older than the program.
 # The source is Tracy's release, which can be newer than the one of vcpkg's baseline. fix-debug-install-dirs.patch is
 # vcpkg's (baseline 9eec002d, port tracy 0.14.1#1);
 # delayed-init-option.patch exports TRACY_DELAYED_INIT, which Tracy's CMake has no option for, and
@@ -46,6 +48,7 @@ vcpkg_cmake_configure(
         -DTRACY_DELAYED_INIT=ON
         -DTRACY_ONLY_LOCALHOST=OFF
         -DTRACY_NO_CRASH_HANDLER=ON
+        -DTRACY_NO_CODE_TRANSFER=ON
         -DLEGACY=ON
         -DCMAKE_FIND_PACKAGE_TARGETS_GLOBAL=ON
         -DCMAKE_DISABLE_FIND_PACKAGE_Git=ON

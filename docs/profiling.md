@@ -67,6 +67,8 @@ vcpkg's own port builds Tracy's client without on-demand profiling or a manual l
 - `TRACY_ON_DEMAND`: nothing is recorded until a profiler connects.
 - No `TRACY_ONLY_LOCALHOST`, so that a computer reaches a phone.
 - `TRACY_NO_CRASH_HANDLER`: a crash is the system's to report.
+- `TRACY_NO_CODE_TRANSFER`: without it, a connected profiler can read any file that the program can open and that is older
+  than the program. The profiler cannot show the machine code of a function.
 - `listen-again.patch`: adds `tracy::ListenAgain()`, for the port that iOS took.
 
 ## Zones
