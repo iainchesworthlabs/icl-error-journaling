@@ -7,7 +7,7 @@ layout: prose
 ---
 # Privacy
 
-Last changed: 31 December 2026.
+Last changed: 2 January 2027.
 
 **Field Test does not collect data about you.** It has no accounts, no analytics, no advertising and no crash
 reporting. It does not send data over the internet. This page explains this in more detail.
@@ -92,7 +92,7 @@ Only the data that you send, and only to the location that you select. There are
 - **Shortcuts and Siri, from version 1.1.** On iPhone and iPad, the app gives the names of your error types to the system, so that
   the Shortcuts app and Siri can show them. It does not give your logs or your notes to the system.
 - **[Profiling](#profiling), from version 1.1.** Only while the profiler is on, a computer on the same network can read times
-  and data about your device.
+  and data about your device, and in version 1.3.0 and earlier versions also some files.
 - **Open a link.** The app has links to the pages of the project (this site and the source code). A link opens in your
   browser, and the browser makes the connection. The app does not make a connection to the internet.
 
@@ -111,8 +111,13 @@ same network, can read how much time each part of the app uses. When a computer 
 - The processor, the memory and the system version of your device.
 - The name of your device and the name of the user account, if the system gives them. On a computer, these can include your name.
 
-The profiler does not send your logs, your notes, your setup or the names of people in them. While the profiler is
-on, the app also announces itself on that network. Any computer on that network can connect. The profiler does not use the internet.
+The profiler does not send your logs, your notes, your setup or the names of people in them by itself. But in version 1.3.0 and
+earlier versions, a connected computer can ask for a file by its name. The app then sends the file if the app can open it and the
+file is older than the installed app. This can include a log or a setup from before an update. The next version does not have this
+function. Until then, keep the profiler off if you do not trust all the computers on the network.
+
+While the profiler is on, the app also announces itself on that network. Any computer on that network can connect. The profiler does not
+use the internet.
 
 - **App Store version for iPhone and iPad:** the profiler is off. To turn it on, open Settings, then About Field Test. Tap the version
   to open the changelog, and tap the heading of the newest version five times. Go back, open Developer, and turn on
